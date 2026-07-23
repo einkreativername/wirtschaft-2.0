@@ -12,6 +12,9 @@ import groupRouter from './routes/group.js';
 import productRouter from './routes/product.js';
 import geoRouter from './routes/geo.js';
 import messageRouter from './routes/message.js';
+import { cartRouter } from './routes/cart.js';
+import { orderRouter } from './routes/order.js';
+import { stripeWebhookRouter } from './routes/stripeWebhook.js';
 import { logger } from './lib/logger.js';
 
 export const APP_NAME = 'wirtschaft-server';
@@ -68,6 +71,10 @@ export function createApp(): Express {
       }),
     );
   }
+  // Stripe-Webhook (raw body, signature-verified) — VOR express.json()
+  // damit der raw body für die signature-verification nicht durch express.json() geparst wird
+  app.use('/', stripeWebhookRouter);
+
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
@@ -109,6 +116,16 @@ export function createApp(): Express {
 
   // Message-Routes (auth-required, IDOR-safe)
   app.use('/messages', messageRouter);
+
+  // Cart-Routes (auth-required, Welle 5 Plan 04)
+  app.use('/', cartRouter);
+
+  // Order-Routes (auth-required, Welle 5 Plan 04)
+  app.use('/', orderRouter);
+
+  // Stripe-Webhook (raw body, no auth, signature-verified, Welle 5 Plan 04)
+  // NOTE: Already mounted BEFORE express.json() — see line ~76
+  // app.use('/', stripeWebhookRouter);  // ← moved up
 
   // 404-Handler
   app.use(notFoundHandler);

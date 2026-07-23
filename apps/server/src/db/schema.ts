@@ -427,3 +427,151 @@ export type MessageThread = typeof messageThreads.$inferSelect;
 export type NewMessageThread = typeof messageThreads.$inferInsert;
 export type Message = typeof messages.$inferSelect;
 export type NewMessage = typeof messages.$inferInsert;
+
+// ─── Cart + Orders + Payments (Welle 5 Plan 04) ───────────────
+
+export const CART_STATUSES = ['ACTIVE', 'CONVERTED', 'ABANDONED'] as const;
+export type CartStatus = (typeof CART_STATUSES)[number];
+
+export const ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'COMPLETED', 'CANCELED', 'REFUNDED'] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PAYMENT_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/**
+ * Carts: DB-persistenter Cart pro User.
+ * - Single-Producer pro Cart (1 cart = 1 group = 1 order)
+ * - Unique-Index: nur 1 ACTIVE cart pro user
+ * - status: ACTIVE | CONVERTED (nach Checkout) | ABANDONED (clear)
+ */
+export const carts = pgTable('carts', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  groupId: bigint('group_id', { mode: 'number' }).notNull().references(() => groups.id, { onDelete: 'cascade' }),
+  status: varchar('status', { length: 16 }).$type<CartStatus>().notNull().default('ACTIVE'),
+  convertedToOrderId: bigint('converted_to_order_id', { mode: 'number' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  groupIdIdx: index('idx_carts_group_id').on(t.groupId),
+  userIdIdx: index('idx_user_id_idx').on(t.userId),
+}));
+
+/**
+ * Cart-Items: Items im Cart mit Preis-Snapshot.
+ * - 1 Item pro (cart, product) — UPDATE inkrementiert quantity
+ * - unit_price_cents ist SNAPSHOT (Preis zum Zeitpunkt des Add)
+ */
+export const cartItems = pgTable('cart_items', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  cartId: bigint('cart_id', { mode: 'number' }).notNull().references(() => carts.id, { onDelete: 'cascade' }),
+  productId: bigint('product_id', { mode: 'number' }).notNull().references(() => products.id, { onDelete: 'cascade' }),
+  quantity: integer('quantity').notNull(),
+  unitPriceCents: bigint('unit_price_cents', { mode: 'number' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  productIdIdx: index('idx_cart_items_product_id').on(t.productId),
+}));
+
+/**
+ * Orders: Bestellung mit Status-State-Machine.
+ * - PENDING → CONFIRMED → PREPARING → READY → COMPLETED
+ * - CANCELED + REFUNDED sind terminal
+ * - stripe_payment_intent_id ist UNIQUE (Idempotency für Stripe-Webhooks)
+ */
+export const orders = pgTable('orders', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  consumerId: bigint('consumer_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict' }),
+  groupId: bigint('group_id', { mode: 'number' }).notNull().references(() => groups.id, { onDelete: 'restrict' }),
+  status: varchar('status', { length: 32 }).$type<OrderStatus>().notNull().default('PENDING'),
+  subtotalCents: bigint('subtotal_cents', { mode: 'number' }).notNull(),
+  platformFeeCents: bigint('platform_fee_cents', { mode: 'number' }).notNull(),
+  totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+  currency: varchar('currency', { length: 3 }).notNull().default('EUR'),
+  stripePaymentIntentId: text('stripe_payment_intent_id').unique(),
+  billingAddress: jsonb('billing_address').$type<{
+    name: string;
+    street: string;
+    city: string;
+    zip: string;
+    country: string;
+  }>().notNull(),
+  notes: text('notes'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  canceledAt: timestamp('canceled_at', { withTimezone: true }),
+}, (t) => ({
+  consumerIdIdx: index('idx_orders_consumer_id').on(t.consumerId),
+  groupIdIdx: index('idx_orders_group_id').on(t.groupId),
+  statusIdx: index('idx_orders_status').on(t.status),
+  stripePiIdx: index('idx_orders_stripe_pi_id').on(t.stripePaymentIntentId),
+  createdAtIdx: index('idx_orders_created_at').on(t.createdAt),
+}));
+
+/**
+ * Order-Items: Snapshot der Produkt-Daten zum Bestellzeitpunkt.
+ */
+export const orderItems = pgTable('order_items', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  orderId: bigint('order_id', { mode: 'number' }).notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  productId: bigint('product_id', { mode: 'number' }).notNull().references(() => products.id, { onDelete: 'restrict' }),
+  productName: text('product_name').notNull(),
+  quantity: integer('quantity').notNull(),
+  unitPriceCents: bigint('unit_price_cents', { mode: 'number' }).notNull(),
+  totalCents: bigint('total_cents', { mode: 'number' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  orderIdIdx: index('idx_order_items_order_id').on(t.orderId),
+  productIdIdx: index('idx_order_items_product_id').on(t.productId),
+}));
+
+/**
+ * Payments: Stripe-PaymentIntent-Tracking.
+ */
+export const payments = pgTable('payments', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  orderId: bigint('order_id', { mode: 'number' }).notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  stripePaymentIntentId: text('stripe_payment_intent_id').notNull().unique(),
+  amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+  currency: varchar('currency', { length: 3 }).notNull().default('EUR'),
+  status: varchar('status', { length: 32 }).$type<PaymentStatus>().notNull(),
+  stripeChargeId: text('stripe_charge_id'),
+  failureMessage: text('failure_message'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  orderIdIdx: index('idx_payments_order_id').on(t.orderId),
+}));
+
+/**
+ * Stripe-Webhook-Events: Idempotency-Cache für Stripe-Webhooks.
+ * - eventId ist UNIQUE (Stripe sendet gleiche Events mehrfach)
+ * - Wir verarbeiten jedes Event nur 1x
+ */
+export const stripeWebhookEvents = pgTable('stripe_webhook_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  eventId: text('event_id').notNull().unique(),
+  eventType: varchar('event_type', { length: 64 }).notNull(),
+  payload: jsonb('payload').notNull(),
+  processedAt: timestamp('processed_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  eventTypeIdx: index('idx_stripe_webhook_events_type').on(t.eventType),
+}));
+
+// Type-Exports
+export type Cart = typeof carts.$inferSelect;
+export type NewCart = typeof carts.$inferInsert;
+export type CartItem = typeof cartItems.$inferSelect;
+export type NewCartItem = typeof cartItems.$inferInsert;
+export type Order = typeof orders.$inferSelect;
+export type NewOrder = typeof orders.$inferInsert;
+export type OrderItem = typeof orderItems.$inferSelect;
+export type NewOrderItem = typeof orderItems.$inferInsert;
+export type Payment = typeof payments.$inferSelect;
+export type NewPayment = typeof payments.$inferInsert;
+export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
+export type NewStripeWebhookEvent = typeof stripeWebhookEvents.$inferInsert;
