@@ -5,6 +5,7 @@ import { AppShell } from './components/layout/AppShell.js';
 import { Toaster } from './components/ui/sonner.js';
 import { AuthProvider } from './lib/auth-context.js';
 import { AppRoutes } from './router.js';
+import { ErrorBoundary } from './components/ErrorBoundary.js';
 import './i18n/config.js';
 
 const queryClient = new QueryClient({
@@ -22,9 +23,11 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <BrowserRouter>
-            <AppShell>
-              <AppRoutes />
-            </AppShell>
+            <ErrorBoundary>
+              <AppShell>
+                <AppRoutes />
+              </AppShell>
+            </ErrorBoundary>
             <Toaster />
           </BrowserRouter>
         </AuthProvider>
