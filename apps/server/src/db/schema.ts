@@ -162,3 +162,127 @@ export type ConsumerProfile = typeof consumerProfiles.$inferSelect;
 export type NewConsumerProfile = typeof consumerProfiles.$inferInsert;
 export type MunicipalProfile = typeof municipalProfiles.$inferSelect;
 export type NewMunicipalProfile = typeof municipalProfiles.$inferInsert;
+
+// ─── Group-Architektur (Welle 2 Rev2, ADR-0007-Rev1) ─────────────
+
+/**
+ * Group-Typ-Enum: CONSUMER | MUNICIPAL | BUSINESS
+ */
+export const GROUP_TYPES = ['CONSUMER', 'MUNICIPAL', 'BUSINESS'] as const;
+export type GroupType = (typeof GROUP_TYPES)[number];
+
+/**
+ * Business-Subcategory-Enum (nur für type=BUSINESS)
+ */
+export const BUSINESS_SUBCATEGORIES = [
+  'LANDWIRTSCHAFT',
+  'HANDWERK',
+  'HAUSVERWALTUNG',
+  'DIENSTLEISTUNG',
+  'GASTRO',
+  'GESUNDHEIT',
+  'BILDUNG',
+  'SONSTIGE',
+] as const;
+export type BusinessSubcategory = (typeof BUSINESS_SUBCATEGORIES)[number];
+
+/**
+ * Role-in-Group-Enum
+ */
+export const ROLES_IN_GROUP = ['OWNER', 'STAFF', 'MEMBER', 'VIEWER'] as const;
+export type RoleInGroup = (typeof ROLES_IN_GROUP)[number];
+
+/**
+ * Groups (Profile-Daten + Verification + Geo)
+ * Ersetzt schrittweise producer_profiles / consumer_profiles / municipal_profiles (Welle 7)
+ */
+export const groups = pgTable('groups', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  type: varchar('type', { length: 16 }).$type<GroupType>().notNull(),
+  name: varchar('name', { length: 255 }).notNull(),
+  slug: varchar('slug', { length: 255 }).unique(),
+  description: text('description'),
+  address: text('address'),
+  city: varchar('city', { length: 128 }),
+  postalCode: varchar('postal_code', { length: 16 }),
+  country: varchar('country', { length: 2 }).notNull().default('DE'),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
+  subcategory: varchar('subcategory', { length: 32 }).$type<BusinessSubcategory>(),
+  taxId: varchar('tax_id', { length: 32 }),
+  businessRegistration: varchar('business_registration', { length: 64 }),
+  isVerified: boolean('is_verified').notNull().default(false),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
+  verifiedBy: bigint('verified_by', { mode: 'number' }).references(() => users.id),
+  isActive: boolean('is_active').notNull().default(true),
+  isPublic: boolean('is_public').notNull().default(true),
+  coverImage: text('cover_image'),
+  profileImage: text('profile_image'),
+  memberCount: integer('member_count').notNull().default(0),
+  productCount: integer('product_count').notNull().default(0),
+  totalSalesCents: bigint('total_sales_cents', { mode: 'number' }).notNull().default(0),
+  ratingAvg: real('rating_avg'),
+  ratingCount: integer('rating_count').notNull().default(0),
+  metadata: jsonb('metadata').notNull().default({}),
+  createdBy: bigint('created_by', { mode: 'number' }).references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  typeIdx: index('idx_groups_type').on(t.type),
+  subcategoryIdx: index('idx_groups_subcategory').on(t.subcategory),
+  cityIdx: index('idx_groups_city').on(t.city),
+  isVerifiedIdx: index('idx_groups_is_verified').on(t.isVerified),
+  slugIdx: uniqueIndex('idx_groups_slug').on(t.slug),
+}));
+
+/**
+ * User-Groups (Many-to-Many Memberships)
+ * - role_in_group: OWNER | STAFF | MEMBER | VIEWER
+ * - is_primary: genau 1 pro User (DB-Constraint via partial unique index)
+ */
+export const userGroups = pgTable('user_groups', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  groupId: bigint('group_id', { mode: 'number' }).notNull().references(() => groups.id, { onDelete: 'cascade' }),
+  roleInGroup: varchar('role_in_group', { length: 16 }).$type<RoleInGroup>().notNull().default('MEMBER'),
+  isPrimary: boolean('is_primary').notNull().default(false),
+  invitedBy: bigint('invited_by', { mode: 'number' }).references(() => users.id),
+  invitationAcceptedAt: timestamp('invitation_accepted_at', { withTimezone: true }),
+  joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  userIdGroupIdIdx: uniqueIndex('idx_user_groups_user_group').on(t.userId, t.groupId),
+  userIdIdx: index('idx_user_groups_user_id').on(t.userId),
+  groupIdIdx: index('idx_user_groups_group_id').on(t.groupId),
+  primaryIdx: index('idx_user_groups_primary').on(t.userId, t.isPrimary),
+}));
+
+/**
+ * Group-Invitations (Team-Recruiting per E-Mail)
+ */
+export const groupInvitations = pgTable('group_invitations', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  groupId: bigint('group_id', { mode: 'number' }).notNull().references(() => groups.id, { onDelete: 'cascade' }),
+  email: varchar('email', { length: 255 }).notNull(),
+  roleInGroup: varchar('role_in_group', { length: 16 }).$type<RoleInGroup>().notNull().default('MEMBER'),
+  token: varchar('token', { length: 128 }).notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  invitedBy: bigint('invited_by', { mode: 'number' }).notNull().references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  tokenIdx: uniqueIndex('idx_group_invitations_token').on(t.token),
+  emailIdx: index('idx_group_invitations_email').on(t.email),
+  groupIdIdx: index('idx_group_invitations_group_id').on(t.groupId),
+}));
+
+// Group-Type-Exports
+export type Group = typeof groups.$inferSelect;
+export type NewGroup = typeof groups.$inferInsert;
+export type UserGroup = typeof userGroups.$inferSelect;
+export type NewUserGroup = typeof userGroups.$inferInsert;
+export type GroupInvitation = typeof groupInvitations.$inferSelect;
+export type NewGroupInvitation = typeof groupInvitations.$inferInsert;

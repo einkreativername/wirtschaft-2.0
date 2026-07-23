@@ -6,6 +6,7 @@ import { requestIdMiddleware } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import authRouter from './routes/auth.js';
 import userRouter from './routes/user.js';
+import groupRouter from './routes/group.js';
 
 export const APP_NAME = 'wirtschaft-server';
 export const APP_VERSION = '0.1.0';
@@ -42,6 +43,9 @@ export function createApp(): Express {
 
   // User-Routes (auth-required)
   app.use('/users', userRouter);
+
+  // Group-Routes (auth-required, neue Architektur ADR-0007 Rev1)
+  app.use('/groups', groupRouter);
 
   // 404-Handler
   app.use(notFoundHandler);

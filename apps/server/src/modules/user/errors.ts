@@ -41,3 +41,17 @@ export class ProfileNotFoundError extends UserError {
     this.name = 'ProfileNotFoundError';
   }
 }
+
+export class GroupNotFoundError extends UserError {
+  constructor(message = 'Group not found') {
+    super(message, 'GROUP_NOT_FOUND', 404);
+    this.name = 'GroupNotFoundError';
+  }
+}
+
+export class GroupMembershipError extends UserError {
+  constructor(message: string, code: string = 'GROUP_MEMBERSHIP_ERROR', statusCode: number = 400) {
+    super(message, code, statusCode);
+    this.name = 'GroupMembershipError';
+  }
+}
