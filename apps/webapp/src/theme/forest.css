@@ -1,0 +1,11 @@
+/**
+ * Forest Green (Default Brand)
+ * Primary: #347356 (HSL 152 35% 33%)
+ */
+
+:root {
+  --primary: 152 35% 33%;
+  --primary-foreground: 0 0% 100%;
+  --primary-container: 152 60% 86%;
+  --on-primary-container: 152 50% 12%;
+}

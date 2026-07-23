@@ -1,0 +1,13 @@
+/**
+ * Emerald (Alt Brand, A/B-Test-Ready)
+ * Primary: #059669 (HSL 160 84% 39%)
+ * Override: data-brand="emerald" setzt emerald-Tokens
+ */
+
+:root[data-brand="emerald"] {
+  --primary: 160 84% 39%;
+  --primary-foreground: 0 0% 100%;
+  --primary-container: 160 84% 86%;
+  --on-primary-container: 160 84% 12%;
+  --ring: 160 84% 39%;
+}
