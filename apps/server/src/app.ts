@@ -1,0 +1,43 @@
+import express, { type Express, type Request, type Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { requestIdMiddleware } from './middleware/requestId.js';
+import { errorHandler, notFoundHandler } from './middleware/error.js';
+
+export const APP_NAME = 'wirtschaft-server';
+export const APP_VERSION = '0.1.0';
+
+export function createApp(): Express {
+  const startTime = Date.now();
+  const app = express();
+
+  // Security-Middleware
+  app.use(helmet());
+  app.use(cors());
+  app.use(express.json({ limit: '1mb' }));
+
+  // Custom Middleware
+  app.use(requestIdMiddleware);
+
+  // Health-Endpoints
+  app.get('/health', (_req: Request, res: Response) => {
+    res.json({ status: 'ok', service: APP_NAME });
+  });
+
+  app.get('/health/ready', (_req: Request, res: Response) => {
+    res.json({
+      service: APP_NAME,
+      version: APP_VERSION,
+      uptime: Math.floor((Date.now() - startTime) / 1000),
+      env: process.env.NODE_ENV ?? 'development',
+    });
+  });
+
+  // 404-Handler (vor Error-Handler, da Error-Handler nur bei thrown errors greift)
+  app.use(notFoundHandler);
+
+  // Zentraler Error-Handler (muss am Ende stehen)
+  app.use(errorHandler);
+
+  return app;
+}
