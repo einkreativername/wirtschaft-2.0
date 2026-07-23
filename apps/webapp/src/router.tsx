@@ -14,6 +14,7 @@ import { CartPage } from './pages/cart/CartPage.js';
 import { CheckoutPage } from './pages/checkout/CheckoutPage.js';
 import { OrdersListPage } from './pages/orders/OrdersListPage.js';
 import { OrderDetailPage } from './pages/orders/OrderDetailPage.js';
+import { ProducerOrdersKanbanPage } from './pages/orders/producer/ProducerOrdersKanbanPage.js';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -93,6 +94,14 @@ function AnimatedRoutes() {
             element={
               <AuthGuard>
                 <OrderDetailPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/groups/:groupId/orders"
+            element={
+              <AuthGuard>
+                <ProducerOrdersKanbanPage />
               </AuthGuard>
             }
           />

@@ -3,13 +3,14 @@ import { cn } from '@/lib/cn';
 
 interface TabsProps {
   value: string;
+  onValueChange?: (value: string) => void;
   children: ReactNode;
   className?: string;
 }
 
-export function Tabs({ value, children, className }: TabsProps) {
+export function Tabs({ value, onValueChange, children, className }: TabsProps) {
   return (
-    <div className={className} data-tabs-root data-value={value}>
+    <div className={className} data-tabs-root data-value={value} data-onchange={!!onValueChange}>
       {children}
     </div>
   );

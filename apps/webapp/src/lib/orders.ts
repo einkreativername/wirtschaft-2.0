@@ -11,6 +11,16 @@ export interface OrderSummary {
   createdAt: string;
 }
 
+export interface ProducerOrderSummary {
+  id: number;
+  consumerId: number;
+  consumerName: string;
+  status: string;
+  totalCents: number;
+  itemCount: number;
+  createdAt: string;
+}
+
 export interface OrderDetail extends OrderSummary {
   consumerId: number;
   subtotalCents: number;
@@ -51,6 +61,20 @@ export function useOrders(statusFilter?: string) {
   });
 }
 
+export function useProducerOrders(groupId: number, statusFilter?: string) {
+  const { api } = useAuth();
+  return useQuery({
+    queryKey: ['producer-orders', groupId, statusFilter],
+    queryFn: () => {
+      const url = new URLSearchParams();
+      if (statusFilter) url.set('status', statusFilter);
+      return api.request<{ orders: ProducerOrderSummary[] }>(`/groups/${groupId}/orders?${url.toString()}`);
+    },
+    refetchInterval: 10_000,
+    enabled: !!groupId,
+  });
+}
+
 export function useOrder(id: number) {
   const { api } = useAuth();
   return useQuery({
@@ -58,6 +82,23 @@ export function useOrder(id: number) {
     queryFn: () => api.request<OrderDetail>(`/orders/${id}`),
     refetchInterval: 10_000,
     enabled: !!id,
+  });
+}
+
+export function useUpdateOrderStatus() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { orderId: number; event: 'CONFIRM' | 'START_PREPARING' | 'MARK_READY' | 'COMPLETE' | 'CANCEL' | 'REFUND' }) =>
+      api.request(`/orders/${input.orderId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ event: input.event }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] });
+      qc.invalidateQueries({ queryKey: ['order'] });
+      qc.invalidateQueries({ queryKey: ['producer-orders'] });
+    },
   });
 }
 

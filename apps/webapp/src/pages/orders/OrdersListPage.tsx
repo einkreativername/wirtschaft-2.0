@@ -43,8 +43,8 @@ export function OrdersListPage() {
 
       {isLoading ? (
         <div className="space-y-3">
-          {Array.from({ length: 4 }).map(() => (
-            <Skeleton key={i} className="h-24" />
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <Skeleton key={idx} className="h-24" />
           ))}
         </div>
       ) : data?.orders.length === 0 ? (

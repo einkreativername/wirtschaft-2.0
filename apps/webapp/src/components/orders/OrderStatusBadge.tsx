@@ -10,8 +10,10 @@ const STATUS_MAP = {
   REFUNDED: { variant: 'secondary' as const, icon: 'undo', label: 'Erstattet' },
 };
 
-export function OrderStatusBadge({ status }: { status: keyof typeof STATUS_MAP }) {
-  const cfg = STATUS_MAP[status] ?? STATUS_MAP.PENDING;
+export type OrderStatusKey = keyof typeof STATUS_MAP;
+
+export function OrderStatusBadge({ status }: { status: OrderStatusKey | string }) {
+  const cfg = STATUS_MAP[status as OrderStatusKey] ?? STATUS_MAP.PENDING;
   return (
     <Badge variant={cfg.variant} className="gap-1" data-testid={`order-status-${status}`}>
       <span className="material-symbols-outlined text-sm">{cfg.icon}</span>
