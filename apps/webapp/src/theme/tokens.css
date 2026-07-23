@@ -1,8 +1,13 @@
 /**
- * M3 Design-Tokens (Light + Dark)
+ * ⚠️  GENERATED FROM tokens.json — DO NOT EDIT DIRECTLY
  *
- * HSL-Channels (ohne hsl()) → ermöglicht Opacity-Modifier (bg-primary/50)
- * Forest Green (Default-Brand) ist in forest.css definiert, hier nur Surfaces + neutrals.
+ * Edit src/theme/tokens.json (hex + hsl + role) instead, then
+ * mirror the HSL values here. To verify sync:
+ *   node ../../../scripts/sync-tokens.mjs
+ *
+ * M3 Design-Tokens (Light + Dark) — Surfaces + neutrals.
+ * HSL-Channels (ohne hsl()) → ermöglicht Opacity-Modifier (bg-primary/50).
+ * Forest Green (Default-Brand) ist in forest.css definiert.
  */
 
 :root {

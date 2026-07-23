@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../ui/button.js';
-import { cn } from '../../lib/cn.js';
 
 type Brand = 'forest' | 'emerald';
 const STORAGE_KEY = 'wirtschaft-brand';
@@ -33,13 +32,7 @@ export function BrandToggle() {
       title={`Brand: ${brand === 'forest' ? 'Forest Green' : 'Emerald'}`}
       data-testid="brand-toggle"
     >
-      <span
-        className={cn(
-          'material-symbols-outlined transition-transform duration-200',
-          brand === 'forest' && 'text-[#347356]',
-          brand === 'emerald' && 'text-[#059669]',
-        )}
-      >
+      <span className="material-symbols-outlined text-primary transition-transform duration-200">
         palette
       </span>
     </Button>
