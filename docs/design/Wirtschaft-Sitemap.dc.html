@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wirtschaft 2.0 · Sitemap</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; background: #fafaf7; color: #1a1a17; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .primary { color: #347356; }
+  .bg-primary { background-color: #347356; }
+  .border-primary { border-color: #347356; }
+  ::selection { background: #347356; color: #fff; }
+  .board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .route-card { background: white; border: 1px solid #e5e5e0; border-radius: 10px; padding: 14px; cursor: pointer; transition: all 0.15s; }
+  .route-card:hover { border-color: #347356; box-shadow: 0 2px 8px rgba(52, 115, 86, 0.08); transform: translateY(-1px); }
+  .route-card.highlighted { border-color: #347356; background: #f0f9f3; }
+  .role-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .role-public { background: #f0f0ec; color: #555550; }
+  .role-consumer { background: #ecfeff; color: #0e7490; }
+  .role-producer { background: #f0fdf4; color: #15803d; }
+  .role-municipal { background: #fef3c7; color: #a16207; }
+  .role-admin { background: #fee2e2; color: #b91c1c; }
+  .nav-rail { width: 280px; flex-shrink: 0; }
+  .search-box { background: white; border: 1px solid #e5e5e0; border-radius: 8px; padding: 8px 12px; font-size: 13px; width: 100%; }
+  .search-box:focus { outline: none; border-color: #347356; box-shadow: 0 0 0 3px rgba(52, 115, 86, 0.1); }
+  .hidden { display: none; }
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px; margin: 24px 0 12px; display: flex; align-items: center; gap: 10px; }
+  .count-badge { background: #347356; color: white; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-neutral-200 px-6 py-4 flex items-center gap-4 sticky top-0 z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-lg font-bold" style="background: linear-gradient(135deg, #347356, #2a5a44);">W</div>
+      <div>
+        <h1 class="font-semibold text-base" style="font-family: 'Space Grotesk', sans-serif;">Wirtschaft 2.0 · Sitemap</h1>
+        <p class="text-xs text-neutral-500">Klicke eine Route für Details · Filtere per Rolle · Quelle: welle-4-03-routing-guards.md</p>
+      </div>
+    </div>
+    <input id="search" class="search-box ml-auto" style="max-width: 320px;" placeholder="Suche Route, Page, Feature…" />
+  </header>
+
+  <div class="flex flex-1">
+    <!-- Sidebar (Filter) -->
+    <aside class="nav-rail bg-white border-r border-neutral-200 p-4 overflow-y-auto">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3">Filter</h2>
+      <div id="role-filters" class="space-y-2 mb-6">
+        <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" data-role="ALL" checked class="role-checkbox accent-primary"> Alle Rollen</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" data-role="PUBLIC" checked class="role-checkbox"> Public</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" data-role="CONSUMER" checked class="role-checkbox"> Consumer</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" data-role="PRODUCER" checked class="role-checkbox"> Producer</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" data-role="MUNICIPAL" checked class="role-checkbox"> Municipal (Stub)</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" data-role="ADMIN" checked class="role-checkbox"> Admin</label>
+      </div>
+
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3">Statistik</h2>
+      <div class="space-y-1 text-sm text-neutral-600">
+        <div class="flex justify-between"><span>Routen total</span><span class="font-semibold" id="stat-total">—</span></div>
+        <div class="flex justify-between"><span>Public</span><span class="font-semibold" id="stat-public">—</span></div>
+        <div class="flex justify-between"><span>Consumer</span><span class="font-semibold" id="stat-consumer">—</span></div>
+        <div class="flex justify-between"><span>Producer</span><span class="font-semibold" id="stat-producer">—</span></div>
+        <div class="flex justify-between"><span>Admin</span><span class="font-semibold" id="stat-admin">—</span></div>
+      </div>
+
+      <div class="mt-6 p-3 rounded-lg bg-neutral-100 text-xs text-neutral-600">
+        <p class="font-semibold mb-1">Hinweis</p>
+        <p>Alle Routen mit <code>requireAuth</code> + <code>RoleGuard</code> abgesichert. IDOR-Prevention: User-ID immer in WHERE-Klausel.</p>
+      </div>
+    </aside>
+
+    <!-- Main Board -->
+    <main class="flex-1 p-6 overflow-y-auto">
+      <!-- Public -->
+      <h2 class="section-title">🌐 Public <span class="count-badge" id="count-public">0</span></h2>
+      <div class="board-grid" data-section="PUBLIC"></div>
+
+      <!-- Auth -->
+      <h2 class="section-title">🔐 Auth <span class="count-badge" id="count-auth">0</span></h2>
+      <div class="board-grid" data-section="AUTH"></div>
+
+      <!-- Consumer -->
+      <h2 class="section-title">🛒 Consumer <span class="count-badge" id="count-consumer">0</span></h2>
+      <div class="board-grid" data-section="CONSUMER"></div>
+
+      <!-- Producer -->
+      <h2 class="section-title">🌾 Producer <span class="count-badge" id="count-producer">0</span></h2>
+      <div class="board-grid" data-section="PRODUCER"></div>
+
+      <!-- Municipal -->
+      <h2 class="section-title">🏛️ Municipal (Stub) <span class="count-badge" id="count-municipal">0</span></h2>
+      <div class="board-grid" data-section="MUNICIPAL"></div>
+
+      <!-- Admin -->
+      <h2 class="section-title">⚙️ Admin <span class="count-badge" id="count-admin">0</span></h2>
+      <div class="board-grid" data-section="ADMIN"></div>
+
+      <!-- Profile -->
+      <h2 class="section-title">👤 Profile (alle Rollen) <span class="count-badge" id="count-profile">0</span></h2>
+      <div class="board-grid" data-section="PROFILE"></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const ROUTES = [
+  // Public
+  { path: '/', section: 'PUBLIC', role: 'PUBLIC', title: 'Landing', desc: 'Marketing-Landing mit Hero, Features, Beta-Signup' },
+  { path: '/signin', section: 'AUTH', role: 'PUBLIC', title: 'Sign In', desc: 'Email+Passwort, Google OAuth' },
+  { path: '/signup', section: 'AUTH', role: 'PUBLIC', title: 'Sign Up', desc: 'Registrierung mit Rollen-Wahl' },
+  { path: '/onboarding', section: 'AUTH', role: 'CONSUMER', title: 'Onboarding-Wizard', desc: '3-Schritte-Wizard (Rolle → Profil → Verify)' },
+  { path: '/imprint', section: 'PUBLIC', role: 'PUBLIC', title: 'Impressum', desc: '§ 5 TMG' },
+  { path: '/terms', section: 'PUBLIC', role: 'PUBLIC', title: 'AGB', desc: 'Vertragsbedingungen' },
+  { path: '/privacy', section: 'PUBLIC', role: 'PUBLIC', title: 'Datenschutz', desc: 'DSGVO-konform' },
+  { path: '/cookies', section: 'PUBLIC', role: 'PUBLIC', title: 'Cookie-Richtlinie', desc: 'Welche Cookies, Opt-Out' },
+
+  // Consumer
+  { path: '/consumer', section: 'CONSUMER', role: 'CONSUMER', title: 'Consumer Home', desc: 'Dashboard mit Map-Übersicht' },
+  { path: '/consumer/products', section: 'CONSUMER', role: 'CONSUMER', title: 'Produkt-Browser', desc: 'Grid mit Filter, Category, Search' },
+  { path: '/consumer/products/:id', section: 'CONSUMER', role: 'CONSUMER', title: 'Produkt-Detail', desc: 'Bilder, Preis, Add-to-Cart, Producer-Info' },
+  { path: '/consumer/search', section: 'CONSUMER', role: 'CONSUMER', title: 'Erweiterte Suche', desc: 'Volltext + Filter + Sortierung' },
+  { path: '/consumer/cart', section: 'CONSUMER', role: 'CONSUMER', title: 'Warenkorb', desc: 'Multi-Producer-Cart, Quantity-Edit' },
+  { path: '/consumer/checkout', section: 'CONSUMER', role: 'CONSUMER', title: 'Checkout', desc: 'Adresse → Stripe → Success' },
+  { path: '/consumer/orders', section: 'CONSUMER', role: 'CONSUMER', title: 'Meine Bestellungen', desc: 'Liste mit Status-Filter' },
+  { path: '/consumer/orders/:id', section: 'CONSUMER', role: 'CONSUMER', title: 'Bestellung-Detail', desc: 'Timeline, Items, Live-Status' },
+  { path: '/consumer/locations/:id', section: 'CONSUMER', role: 'PUBLIC', title: 'Standort-Detail', desc: 'Adresse, Slots, Karte' },
+
+  // Producer
+  { path: '/producer', section: 'PRODUCER', role: 'PRODUCER', title: 'Producer Dashboard', desc: 'Stats, Recent-Orders, Stock-Alerts' },
+  { path: '/producer/products', section: 'PRODUCER', role: 'PRODUCER', title: 'Produkte-Liste', desc: 'CRUD + Bulk-Actions' },
+  { path: '/producer/products/new', section: 'PRODUCER', role: 'PRODUCER', title: 'Neues Produkt', desc: 'Form mit react-hook-form + Zod' },
+  { path: '/producer/products/:id', section: 'PRODUCER', role: 'PRODUCER', title: 'Produkt bearbeiten', desc: 'Edit + Delete' },
+  { path: '/producer/offers', section: 'PRODUCER', role: 'PRODUCER', title: 'Angebote', desc: 'Product × Location × Variant' },
+  { path: '/producer/orders', section: 'PRODUCER', role: 'PRODUCER', title: 'Bestellungen (Kanban)', desc: 'Drag-and-Drop Status-Transition' },
+  { path: '/producer/pickup-locations', section: 'PRODUCER', role: 'PRODUCER', title: 'Abholstandorte', desc: 'CRUD' },
+  { path: '/producer/pickup-locations/new', section: 'PRODUCER', role: 'PRODUCER', title: 'Neuer Standort', desc: 'Mit Geo-Fence, Capacity' },
+  { path: '/producer/pickup-locations/:id', section: 'PRODUCER', role: 'PRODUCER', title: 'Standort bearbeiten', desc: 'Slots + Members verwalten' },
+  { path: '/producer/statistics', section: 'PRODUCER', role: 'PRODUCER', title: 'Statistiken', desc: 'Charts: Umsatz, Top-Produkte' },
+
+  // Municipal (Stub)
+  { path: '/municipal', section: 'MUNICIPAL', role: 'MUNICIPAL', title: 'Municipal Dashboard', desc: 'Stub — Coming soon' },
+
+  // Admin
+  { path: '/admin', section: 'ADMIN', role: 'ADMIN', title: 'Admin Dashboard', desc: 'Platform-Stats, KPIs' },
+  { path: '/admin/users', section: 'ADMIN', role: 'ADMIN', title: 'User-Management', desc: 'Liste, Suche, Filter, Bulk-Actions' },
+  { path: '/admin/producers', section: 'ADMIN', role: 'ADMIN', title: 'Producer-Liste', desc: 'Suchen, Status-Filter' },
+  { path: '/admin/producers/:id/verification', section: 'ADMIN', role: 'ADMIN', title: 'Producer-Verifikation', desc: 'Approve/Reject mit Document-Preview' },
+  { path: '/admin/products', section: 'ADMIN', role: 'ADMIN', title: 'Produkt-Moderation', desc: 'Flag, Hide, Delete' },
+  { path: '/admin/pickup-locations', section: 'ADMIN', role: 'ADMIN', title: 'Standort-Moderation', desc: 'Globale Liste' },
+  { path: '/admin/beta-signups', section: 'ADMIN', role: 'ADMIN', title: 'Beta-Leads', desc: 'Marketing-Lead-Verwaltung' },
+  { path: '/admin/media', section: 'ADMIN', role: 'ADMIN', title: 'Media-Library', desc: 'Grid mit allen Bildern' },
+  { path: '/admin/settings', section: 'ADMIN', role: 'ADMIN', title: 'Plattform-Settings', desc: 'Maintenance-Mode, Config' },
+  { path: '/admin/analytics', section: 'ADMIN', role: 'ADMIN', title: 'Analytics-Dashboard', desc: 'KPIs, Trends, Recharts' },
+
+  // Profile
+  { path: '/profile', section: 'PROFILE', role: 'ALL', title: 'Mein Profil', desc: 'Eigene Daten editieren' },
+  { path: '/settings', section: 'PROFILE', role: 'ALL', title: 'Settings', desc: 'Account-Settings' },
+  { path: '/notifications', section: 'PROFILE', role: 'ALL', title: 'Benachrichtigungen', desc: 'In-App Notification-Center' },
+  { path: '/pwa-settings', section: 'PROFILE', role: 'ALL', title: 'PWA-Settings', desc: 'Install-Prompt, Cache-Verwaltung' },
+];
+
+function renderRoute(route) {
+  const roleClass = `role-${route.role.toLowerCase()}`;
+  return `<div class="route-card" data-roles="${route.role}" data-path="${route.path.toLowerCase()}" data-title="${route.title.toLowerCase()}" onclick="showDetail('${route.path}', '${route.title}', '${route.desc.replace(/'/g, "\\'")}')">
+    <div class="flex items-start justify-between mb-1.5">
+      <code class="text-xs text-neutral-500 font-mono">${route.path}</code>
+      <span class="role-pill ${roleClass}">${route.role}</span>
+    </div>
+    <h3 class="font-semibold text-sm text-neutral-900">${route.title}</h3>
+    <p class="text-xs text-neutral-600 mt-1">${route.desc}</p>
+  </div>`;
+}
+
+function renderAll() {
+  const sections = ['PUBLIC', 'AUTH', 'CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN', 'PROFILE'];
+  sections.forEach(s => {
+    const container = document.querySelector(`[data-section="${s}"]`);
+    const routes = ROUTES.filter(r => r.section === s);
+    container.innerHTML = routes.map(renderRoute).join('');
+    document.getElementById(`count-${s.toLowerCase()}`).textContent = routes.length;
+  });
+  updateStats();
+  applyFilters();
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = ROUTES.length;
+  document.getElementById('stat-public').textContent = ROUTES.filter(r => r.role === 'PUBLIC' || r.section === 'AUTH' || r.section === 'PUBLIC').length;
+  document.getElementById('stat-consumer').textContent = ROUTES.filter(r => r.role === 'CONSUMER' || r.section === 'CONSUMER').length;
+  document.getElementById('stat-producer').textContent = ROUTES.filter(r => r.role === 'PRODUCER' || r.section === 'PRODUCER').length;
+  document.getElementById('stat-admin').textContent = ROUTES.filter(r => r.role === 'ADMIN' || r.section === 'ADMIN').length;
+}
+
+function applyFilters() {
+  const query = document.getElementById('search').value.toLowerCase();
+  const activeRoles = Array.from(document.querySelectorAll('.role-checkbox:checked')).map(c => c.dataset.role);
+
+  document.querySelectorAll('.route-card').forEach(card => {
+    const roles = card.dataset.roles;
+    const path = card.dataset.path;
+    const title = card.dataset.title;
+
+    const roleMatch = activeRoles.includes('ALL') || activeRoles.includes(roles);
+    const searchMatch = !query || path.includes(query) || title.includes(query);
+
+    card.classList.toggle('hidden', !(roleMatch && searchMatch));
+  });
+
+  // Update count badges
+  ['PUBLIC', 'AUTH', 'CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN', 'PROFILE'].forEach(s => {
+    const visible = document.querySelectorAll(`[data-section="${s}"] .route-card:not(.hidden)`).length;
+    document.getElementById(`count-${s.toLowerCase()}`).textContent = visible;
+  });
+}
+
+function showDetail(path, title, desc) {
+  alert(`📍 ${path}\n\n${title}\n\n${desc}\n\n→ Spec: docs/superpowers/specs/welle-4/README.md (Welle 4 Plan 03: Routing)`);
+}
+
+document.getElementById('search').addEventListener('input', applyFilters);
+document.querySelectorAll('.role-checkbox').forEach(cb => cb.addEventListener('change', applyFilters));
+
+renderAll();
+</script>
+</body>
+</html>

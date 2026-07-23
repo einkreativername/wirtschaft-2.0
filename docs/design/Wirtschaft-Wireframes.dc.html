@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wirtschaft 2.0 · Wireframes</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; background: #f5f5f0; color: #1a1a17; font-family: 'Inter', system-ui, sans-serif; }
+  ::selection { background: #347356; color: #fff; }
+  .wireframe-frame { background: white; border: 1px solid #d4d4d0; border-radius: 8px; padding: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); max-width: 100%; }
+  .wf-nav { background: #f0f0ec; padding: 6px 10px; font-size: 10px; border-radius: 4px; text-align: center; color: #555550; }
+  .wf-btn { background: #347356; color: white; padding: 6px 12px; border-radius: 4px; font-size: 11px; text-align: center; }
+  .wf-btn-secondary { background: #f0f0ec; color: #1a1a17; padding: 6px 12px; border-radius: 4px; font-size: 11px; text-align: center; }
+  .wf-card { background: white; border: 1px solid #e5e5e0; border-radius: 6px; padding: 8px; }
+  .wf-input { background: #f9f9f4; border: 1px solid #d4d4d0; padding: 6px 8px; border-radius: 4px; font-size: 10px; color: #888880; }
+  .wf-text { font-size: 10px; color: #555550; }
+  .wf-text-bold { font-size: 10px; color: #1a1a17; font-weight: 600; }
+  .wf-text-sm { font-size: 9px; color: #888880; }
+  .nav-tab { padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .nav-tab.active { background: #347356; color: white; }
+  .nav-tab:not(.active) { color: #555550; }
+  .nav-tab:not(.active):hover { background: #f0f0ec; }
+  .device-frame { background: #1a1a17; padding: 12px 8px; border-radius: 24px; }
+  .device-screen { background: white; border-radius: 12px; overflow: hidden; }
+  /* Map */
+  .map-bg { background: linear-gradient(135deg, #c8e6c9, #a5d6a7, #81c784); }
+  .pin { position: absolute; transform: translate(-50%, -100%); }
+  /* Kanban */
+  .kanban-col { background: #f5f5f0; border-radius: 6px; padding: 8px; min-height: 200px; }
+  .kanban-card { background: white; border: 1px solid #d4d4d0; border-radius: 4px; padding: 6px; margin-bottom: 4px; }
+  /* Hero */
+  .hero-bg { background: linear-gradient(135deg, #347356 0%, #2a5a44 100%); }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen">
+<header class="bg-white border-b border-neutral-200 px-6 py-4 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto flex items-center gap-3">
+    <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-lg font-bold" style="background: linear-gradient(135deg, #347356, #2a5a44);">W</div>
+    <div>
+      <h1 class="font-semibold text-base" style="font-family: 'Space Grotesk', sans-serif;">Wirtschaft 2.0 · Wireframes</h1>
+      <p class="text-xs text-neutral-500">6 Key-Pages als Low-Fi-Mockups · Quelle: welle-5-plans</p>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-6 py-8">
+  <div class="flex gap-2 mb-8 border-b border-neutral-200 pb-3 flex-wrap">
+    <div class="nav-tab active" data-tab="landing">1. Landing</div>
+    <div class="nav-tab" data-tab="map">2. Map-Discovery</div>
+    <div class="nav-tab" data-tab="browser">3. Product-Browser</div>
+    <div class="nav-tab" data-tab="checkout">4. Checkout</div>
+    <div class="nav-tab" data-tab="dashboard">5. Producer-Dashboard</div>
+    <div class="nav-tab" data-tab="admin">6. Admin-Verify</div>
+  </div>
+
+  <!-- 1. Landing -->
+  <section data-page="landing">
+    <h2 class="text-2xl font-semibold mb-2">🏠 Marketing-Landing (EINE)</h2>
+    <p class="text-sm text-neutral-600 mb-6">Welle 6 Plan 04 · Hero + Features + HowItWorks + Beta-Signup (alles auf 1 Page, nicht 4 Varianten!)</p>
+
+    <div class="device-frame mx-auto" style="max-width: 1000px;">
+      <div class="device-screen">
+        <!-- Hero -->
+        <div class="hero-bg text-white p-8 text-center">
+          <div class="wf-text-bold text-xs uppercase tracking-wider opacity-80 mb-2">Wirtschaft · Regionale Direktvermarktung</div>
+          <h1 class="text-3xl font-bold mb-3" style="font-family: 'Space Grotesk', sans-serif;">Regionale Produkte direkt vom Erzeuger</h1>
+          <p class="text-sm opacity-90 mb-5 max-w-md mx-auto">Verbinde lokale Produzenten mit Verbrauchern im Umkreis von 50 km. Frische, direkt, ohne Zwischenhändler.</p>
+          <div class="flex gap-2 justify-center">
+            <button class="bg-white text-primary px-4 py-2 rounded font-semibold text-sm">Beta testen →</button>
+            <button class="bg-white/10 border border-white/30 text-white px-4 py-2 rounded text-sm">Wie funktioniert's?</button>
+          </div>
+        </div>
+
+        <!-- Features -->
+        <div class="p-6 bg-white">
+          <div class="grid grid-cols-4 gap-3">
+            <div class="wf-card text-center">
+              <div class="text-2xl mb-1">📍</div>
+              <p class="wf-text-bold">Lokale Produkte</p>
+              <p class="wf-text-sm">50 km Radius</p>
+            </div>
+            <div class="wf-card text-center">
+              <div class="text-2xl mb-1">🌾</div>
+              <p class="wf-text-bold">Vom Erzeuger</p>
+              <p class="wf-text-sm">Direkt-Verkauf</p>
+            </div>
+            <div class="wf-card text-center">
+              <div class="text-2xl mb-1">🌱</div>
+              <p class="wf-text-bold">Frische</p>
+              <p class="wf-text-sm">Kurze Lieferketten</p>
+            </div>
+            <div class="wf-card text-center">
+              <div class="text-2xl mb-1">💚</div>
+              <p class="wf-text-bold">Gemeinschaft</p>
+              <p class="wf-text-sm">Lokale Wirtschaft</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- HowItWorks -->
+        <div class="p-6 bg-neutral-50">
+          <h3 class="wf-text-bold text-base mb-3 text-center">So funktioniert's</h3>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="wf-card text-center">
+              <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold mx-auto mb-2">1</div>
+              <p class="wf-text-bold">Registrieren</p>
+              <p class="wf-text-sm">als Consumer oder Producer</p>
+            </div>
+            <div class="wf-card text-center">
+              <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold mx-auto mb-2">2</div>
+              <p class="wf-text-bold">Finden</p>
+              <p class="wf-text-sm">Produkte in der Nähe</p>
+            </div>
+            <div class="wf-card text-center">
+              <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold mx-auto mb-2">3</div>
+              <p class="wf-text-bold">Bestellen</p>
+              <p class="wf-text-sm">Multi-Producer-Cart, Stripe</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beta-Signup -->
+        <div class="p-6 bg-white">
+          <div class="wf-card max-w-md mx-auto">
+            <p class="wf-text-bold text-center mb-2">Beta-Anmeldung</p>
+            <p class="wf-text-sm text-center mb-3">Sei einer der Ersten, der Wirtschaft testet.</p>
+            <div class="space-y-2">
+              <div class="wf-input">name@beispiel.de</div>
+              <div class="wf-input">Max Mustermann</div>
+              <div class="wf-btn w-full">Anmelden</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-4 bg-neutral-100 border-t text-center wf-text-sm space-x-3">
+          <span>Impressum</span><span>·</span><span>AGB</span><span>·</span><span>Datenschutz</span><span>·</span><span>Cookies</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Map-Discovery -->
+  <section data-page="map" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">🗺️ Map-Discovery (50 km)</h2>
+    <p class="text-sm text-neutral-600 mb-6">Welle 5 Plan 02 · MapLibre + Supercluster + Sidebar-Filter + Marker-Click</p>
+
+    <div class="device-frame mx-auto" style="max-width: 1000px;">
+      <div class="device-screen flex" style="height: 600px;">
+        <!-- Sidebar -->
+        <div class="w-56 bg-white border-r p-3">
+          <h2 class="wf-text-bold text-sm mb-3">🌍 In deiner Nähe</h2>
+          <div class="wf-text-sm mb-2">Radius: <span class="wf-text-bold">50 km</span></div>
+          <div class="w-full h-1 bg-neutral-200 rounded mb-3 relative">
+            <div class="absolute top-0 left-0 h-1 bg-primary rounded" style="width: 50%;"></div>
+          </div>
+          <div class="wf-text-sm mb-2">Kategorie</div>
+          <div class="space-y-1 wf-text-sm">
+            <div>⚪ Alle</div>
+            <div>🟢 Obst</div>
+            <div>🟢 Gemüse</div>
+            <div>🟡 Milchprodukte</div>
+            <div>🔵 Backwaren</div>
+            <div>🟠 Sonstiges</div>
+          </div>
+          <div class="mt-4 wf-card">
+            <p class="wf-text-sm">📍 17 Standorte gefunden</p>
+          </div>
+        </div>
+        <!-- Map -->
+        <div class="flex-1 map-bg relative">
+          <!-- Pins -->
+          <div class="pin" style="left: 30%; top: 40%;">
+            <div class="w-8 h-8 rounded-full bg-white border-2 border-primary flex items-center justify-center text-sm">🍅</div>
+          </div>
+          <div class="pin" style="left: 50%; top: 30%;">
+            <div class="w-8 h-8 rounded-full bg-white border-2 border-primary flex items-center justify-center text-sm">🥛</div>
+          </div>
+          <div class="pin" style="left: 60%; top: 50%;">
+            <div class="w-8 h-8 rounded-full bg-white border-2 border-primary flex items-center justify-center text-sm">🍞</div>
+          </div>
+          <div class="pin" style="left: 35%; top: 65%;">
+            <div class="w-8 h-8 rounded-full bg-white border-2 border-primary flex items-center justify-center text-sm">🍯</div>
+          </div>
+          <!-- Cluster (Zoom-Out) -->
+          <div class="pin" style="left: 75%; top: 60%;">
+            <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">5</div>
+          </div>
+          <!-- User-Location -->
+          <div class="pin" style="left: 45%; top: 45%;">
+            <div class="w-4 h-4 rounded-full bg-blue-500 border-2 border-white"></div>
+            <div class="w-8 h-8 rounded-full bg-blue-500/30 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -ml-2 -mt-2 animate-ping"></div>
+          </div>
+          <!-- Producer-Popup (Hover) -->
+          <div class="absolute bg-white rounded shadow-lg p-2 wf-text-sm" style="left: 32%; top: 25%;">
+            <p class="wf-text-bold">Hof Sonnengruß</p>
+            <p>Bio-Tomaten · 3,50 €/kg</p>
+            <p>🥛 2 weitere Produkte</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Product-Browser -->
+  <section data-page="browser" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">🛒 Product-Browser</h2>
+    <p class="text-sm text-neutral-600 mb-6">Welle 5 Plan 01 · Grid + Category-Filter + Search + Add-to-Cart</p>
+
+    <div class="device-frame mx-auto" style="max-width: 1000px;">
+      <div class="device-screen p-4">
+        <!-- Header -->
+        <div class="flex items-center gap-2 mb-3">
+          <h2 class="wf-text-bold">Produkte finden</h2>
+          <div class="wf-input flex-1">🔍 Suche nach Produkten...</div>
+        </div>
+        <div class="flex gap-4">
+          <!-- Filter-Sidebar -->
+          <div class="w-40 space-y-2 wf-text-sm">
+            <p class="wf-text-bold">Kategorien</p>
+            <div>⚪ Alle</div>
+            <div>🟢 Obst</div>
+            <div>🟢 Gemüse</div>
+            <div>🟡 Milchprodukte</div>
+            <div class="mt-3">
+              <p class="wf-text-bold">Bio</p>
+              <div>☑️ Nur Bio</div>
+            </div>
+            <div class="mt-3">
+              <p class="wf-text-bold">Sortierung</p>
+              <div>📍 Entfernung</div>
+            </div>
+          </div>
+          <!-- Grid -->
+          <div class="flex-1">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="wf-card">
+                <div class="w-full h-16 bg-gradient-to-br from-red-200 to-red-300 rounded mb-2 flex items-center justify-center text-2xl">🍅</div>
+                <p class="wf-text-bold">Bio-Tomaten</p>
+                <p class="wf-text-sm">Hof Sonnengruß</p>
+                <p class="wf-text-bold text-primary">3,50 € / kg</p>
+                <div class="wf-btn mt-1 text-center">🛒 In den Korb</div>
+              </div>
+              <div class="wf-card">
+                <div class="w-full h-16 bg-gradient-to-br from-amber-100 to-amber-200 rounded mb-2 flex items-center justify-center text-2xl">🥛</div>
+                <p class="wf-text-bold">Frische Milch</p>
+                <p class="wf-text-sm">Bauernhof Müller</p>
+                <p class="wf-text-bold text-primary">1,20 € / l</p>
+                <div class="wf-btn mt-1 text-center">🛒 In den Korb</div>
+              </div>
+              <div class="wf-card">
+                <div class="w-full h-16 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded mb-2 flex items-center justify-center text-2xl">🍯</div>
+                <p class="wf-text-bold">Akazienhonig</p>
+                <p class="wf-text-sm">Imkerei Schmitt</p>
+                <p class="wf-text-bold text-primary">12,00 € / 500g</p>
+                <div class="wf-btn mt-1 text-center">🛒 In den Korb</div>
+              </div>
+              <div class="wf-card">
+                <div class="w-full h-16 bg-gradient-to-br from-orange-100 to-orange-200 rounded mb-2 flex items-center justify-center text-2xl">🥕</div>
+                <p class="wf-text-bold">Karotten</p>
+                <p class="wf-text-sm">Hof Sonnengruß</p>
+                <p class="wf-text-bold text-primary">2,80 € / kg</p>
+                <div class="wf-btn mt-1 text-center">🛒 In den Korb</div>
+              </div>
+              <div class="wf-card">
+                <div class="w-full h-16 bg-gradient-to-br from-green-100 to-green-200 rounded mb-2 flex items-center justify-center text-2xl">🥬</div>
+                <p class="wf-text-bold">Salat</p>
+                <p class="wf-text-sm">Gärtnerei Lang</p>
+                <p class="wf-text-bold text-primary">1,80 € / Kopf</p>
+                <div class="wf-btn mt-1 text-center">🛒 In den Korb</div>
+              </div>
+              <div class="wf-card">
+                <div class="w-full h-16 bg-gradient-to-br from-yellow-200 to-yellow-300 rounded mb-2 flex items-center justify-center text-2xl">🧀</div>
+                <p class="wf-text-bold">Bergkäse</p>
+                <p class="wf-text-sm">Almhof</p>
+                <p class="wf-text-bold text-primary">18,50 € / kg</p>
+                <div class="wf-btn mt-1 text-center">🛒 In den Korb</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Checkout -->
+  <section data-page="checkout" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">💳 Checkout (Multi-Step)</h2>
+    <p class="text-sm text-neutral-600 mb-6">Welle 5 Plan 04 · Adresse → Stripe-PaymentElement → Success</p>
+
+    <div class="device-frame mx-auto" style="max-width: 1000px;">
+      <div class="device-screen p-4">
+        <!-- Step-Indicator -->
+        <div class="flex items-center justify-center mb-4">
+          <div class="flex items-center gap-2 wf-text-sm">
+            <div class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs">1</div>
+            <span>Adresse</span>
+            <div class="w-12 h-0.5 bg-primary"></div>
+            <div class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs">2</div>
+            <span>Zahlung</span>
+            <div class="w-12 h-0.5 bg-neutral-200"></div>
+            <div class="w-6 h-6 rounded-full bg-neutral-200 text-neutral-500 flex items-center justify-center text-xs">3</div>
+            <span>Fertig</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4">
+          <!-- Cart-Items -->
+          <div class="col-span-2 space-y-3">
+            <div class="wf-card">
+              <p class="wf-text-bold mb-2">Hof Sonnengruß</p>
+              <div class="space-y-1 wf-text-sm">
+                <div class="flex items-center justify-between">
+                  <span>Bio-Tomaten · 1.5 kg</span>
+                  <span><span class="wf-btn-secondary text-xs px-2 py-0.5">−</span> 1.5 <span class="wf-btn-secondary text-xs px-2 py-0.5">+</span> 5,25 €</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span>Karotten · 2 kg</span>
+                  <span><span class="wf-btn-secondary text-xs px-2 py-0.5">−</span> 2 <span class="wf-btn-secondary text-xs px-2 py-0.5">+</span> 5,60 €</span>
+                </div>
+              </div>
+            </div>
+            <div class="wf-card">
+              <p class="wf-text-bold mb-2">Bauernhof Müller</p>
+              <div class="flex items-center justify-between wf-text-sm">
+                <span>Frische Milch · 3 l</span>
+                <span><span class="wf-btn-secondary text-xs px-2 py-0.5">−</span> 3 <span class="wf-btn-secondary text-xs px-2 py-0.5">+</span> 3,60 €</span>
+              </div>
+            </div>
+            <div class="wf-card">
+              <p class="wf-text-bold mb-2">💳 Zahlung (Stripe PaymentElement)</p>
+              <div class="space-y-2">
+                <div class="wf-input">4242 4242 4242 4242</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="wf-input">12 / 28</div>
+                  <div class="wf-input">123</div>
+                </div>
+                <div class="wf-input">Max Mustermann</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="wf-card h-fit">
+            <p class="wf-text-bold mb-2">Bestellung</p>
+            <div class="space-y-1 wf-text-sm">
+              <div class="flex justify-between"><span>Zwischensumme</span><span>14,45 €</span></div>
+              <div class="flex justify-between"><span>Plattform (5%)</span><span>0,72 €</span></div>
+              <div class="border-t pt-1 flex justify-between wf-text-bold"><span>Gesamt</span><span>15,17 €</span></div>
+            </div>
+            <div class="wf-btn w-full mt-3 text-center">15,17 € zahlen</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Producer-Dashboard -->
+  <section data-page="dashboard" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">📊 Producer-Dashboard</h2>
+    <p class="text-sm text-neutral-600 mb-6">Welle 5 Plan 06 · Stats + Recent-Orders + Stock-Alerts + Quick-Actions</p>
+
+    <div class="device-frame mx-auto" style="max-width: 1100px;">
+      <div class="device-screen p-4">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h1 class="wf-text-bold text-base" style="font-family: 'Space Grotesk', sans-serif;">Hof Sonnengruß</h1>
+            <p class="wf-text-sm">Konstanz · 17 Produkte · 3 Standorte</p>
+          </div>
+          <span class="wf-btn text-xs">✓ Verifiziert</span>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-4 gap-3 mb-4">
+          <div class="wf-card">
+            <p class="wf-text-sm">💰 Umsatz (30d)</p>
+            <p class="wf-text-bold text-lg">2.847 €</p>
+          </div>
+          <div class="wf-card">
+            <p class="wf-text-sm">📋 Bestellungen</p>
+            <p class="wf-text-bold text-lg">42</p>
+          </div>
+          <div class="wf-card">
+            <p class="wf-text-sm">🌾 Produkte</p>
+            <p class="wf-text-bold text-lg">17</p>
+          </div>
+          <div class="wf-card">
+            <p class="wf-text-sm">👥 Kunden</p>
+            <p class="wf-text-bold text-lg">28</p>
+          </div>
+        </div>
+
+        <!-- Two columns -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Recent Orders -->
+          <div class="wf-card">
+            <p class="wf-text-bold mb-2">📋 Letzte Bestellungen</p>
+            <div class="space-y-1 wf-text-sm">
+              <div class="flex justify-between"><span>#1234 · 3 Artikel</span><span style="color: #f59e0b;">⏳ PENDING</span></div>
+              <div class="flex justify-between"><span>#1233 · 5 Artikel</span><span style="color: #10b981;">✓ READY</span></div>
+              <div class="flex justify-between"><span>#1232 · 2 Artikel</span><span style="color: #10b981;">✓ COMPLETED</span></div>
+              <div class="flex justify-between"><span>#1231 · 1 Artikel</span><span style="color: #ef4444;">✗ CANCELED</span></div>
+              <div class="flex justify-between"><span>#1230 · 4 Artikel</span><span style="color: #10b981;">✓ COMPLETED</span></div>
+            </div>
+          </div>
+          <!-- Stock-Alerts -->
+          <div class="wf-card">
+            <p class="wf-text-bold mb-2">🌾 Niedriger Bestand</p>
+            <div class="space-y-1 wf-text-sm">
+              <div class="flex justify-between"><span>Bio-Tomaten</span><span style="color: #ef4444;">2 kg ⚠️</span></div>
+              <div class="flex justify-between"><span>Salat</span><span style="color: #f59e0b;">5 Köpfe</span></div>
+              <div class="flex justify-between"><span>Karotten</span><span style="color: #10b981;">✓ 25 kg</span></div>
+              <div class="flex justify-between"><span>Eier</span><span style="color: #f59e0b;">3 Stück</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick-Actions -->
+        <div class="flex gap-2 mt-4">
+          <button class="wf-btn">+ Neues Produkt</button>
+          <button class="wf-btn-secondary">📋 Alle Bestellungen</button>
+          <button class="wf-btn-secondary">📍 Neue Location</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Admin-Verify -->
+  <section data-page="admin" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">✅ Admin-Producer-Verification</h2>
+    <p class="text-sm text-neutral-600 mb-6">Welle 6 Plan 02 · Document-Preview + Approve/Reject + Notes</p>
+
+    <div class="device-frame mx-auto" style="max-width: 1000px;">
+      <div class="device-screen p-4">
+        <h2 class="wf-text-bold text-base mb-3">Producer-Verifikations-Queue <span class="wf-text-sm">(3 pending)</span></h2>
+
+        <!-- Card -->
+        <div class="wf-card mb-3">
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center font-bold">S</div>
+            <div class="flex-1">
+              <p class="wf-text-bold">Hof Sonnengruß</p>
+              <p class="wf-text-sm">Max Mustermann · max@sonnensgruss.de</p>
+              <p class="wf-text-sm">📍 Hauptstr. 12, 78462 Konstanz</p>
+              <p class="wf-text-sm">🌾 Bio-Gemüse, Eier, Honig</p>
+              <p class="wf-text-sm">📅 Registriert: 2026-07-15</p>
+            </div>
+            <span class="wf-text-sm px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded">PENDING</span>
+          </div>
+
+          <!-- Documents -->
+          <div class="mt-3">
+            <p class="wf-text-bold text-sm mb-1">📄 Verifikations-Dokumente (2)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="wf-card text-center">
+                <div class="w-full h-20 bg-neutral-100 rounded mb-1 flex items-center justify-center text-2xl">📄</div>
+                <p class="wf-text-sm">Gewerbeschein.pdf</p>
+              </div>
+              <div class="wf-card text-center">
+                <div class="w-full h-20 bg-neutral-100 rounded mb-1 flex items-center justify-center text-2xl">📄</div>
+                <p class="wf-text-sm">Bio-Zertifikat.pdf</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="mt-3">
+            <p class="wf-text-bold text-sm mb-1">Admin-Notizen</p>
+            <div class="wf-input">Dokumente sehen vollständig aus. Adresse verifiziert.</div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex gap-2 mt-3">
+            <button class="wf-btn flex-1">✓ Approve</button>
+            <button class="wf-btn flex-1" style="background: #ef4444;">✗ Reject</button>
+          </div>
+        </div>
+
+        <!-- Second Card (collapsed) -->
+        <div class="wf-card">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold">B</div>
+            <div class="flex-1">
+              <p class="wf-text-bold">Bauernhof Müller</p>
+              <p class="wf-text-sm">Hans Müller · hans@bauernhof.de · 1 Doc</p>
+            </div>
+            <span class="wf-text-sm px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded">PENDING</span>
+            <button class="wf-btn-secondary text-xs">Öffnen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const tabs = document.querySelectorAll('.nav-tab');
+const sections = document.querySelectorAll('[data-page]');
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    sections.forEach(s => s.classList.add('hidden'));
+    document.querySelector(`[data-page="${tab.dataset.tab}"]`).classList.remove('hidden');
+  });
+});
+</script>
+</body>
+</html>

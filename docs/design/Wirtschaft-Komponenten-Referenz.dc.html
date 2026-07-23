@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wirtschaft 2.0 · Komponenten-Referenz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; background: #fafaf7; color: #1a1a17; font-family: 'Inter', system-ui, sans-serif; }
+  ::selection { background: #347356; color: #fff; }
+  .card { background: white; border: 1px solid #e5e5e0; border-radius: 12px; padding: 20px; }
+  .component-card { background: white; border: 1px solid #e5e5e0; border-radius: 12px; padding: 18px; transition: all 0.15s; }
+  .component-card:hover { border-color: #347356; box-shadow: 0 4px 16px rgba(52, 115, 86, 0.08); }
+  .preview { background: #f5f5f0; border-radius: 8px; padding: 20px; min-height: 100px; display: flex; align-items: center; justify-content: center; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge-shadcn { background: #ecfeff; color: #0e7490; }
+  .badge-domain { background: #f0fdf4; color: #15803d; }
+  .badge-page { background: #fef3c7; color: #a16207; }
+  .nav-tab { padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .nav-tab.active { background: #347356; color: white; }
+  .nav-tab:not(.active) { color: #555550; }
+  .nav-tab:not(.active):hover { background: #f0f0ec; }
+  .code-block { background: #1a1a17; color: #ecfdf5; border-radius: 6px; padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 11px; overflow-x: auto; }
+  /* Button variants preview */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: #347356; color: white; }
+  .btn-primary:hover { background: #2a5a44; }
+  .btn-secondary { background: #f0f0ec; color: #1a1a17; }
+  .btn-secondary:hover { background: #e5e5e0; }
+  .btn-outline { background: white; border: 1px solid #d4d4d0; color: #1a1a17; }
+  .btn-ghost { background: transparent; color: #1a1a17; }
+  .btn-destructive { background: #ef4444; color: white; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-lg { padding: 12px 24px; font-size: 16px; }
+  /* Card variant */
+  .demo-card { background: white; border-radius: 8px; border: 1px solid #e5e5e0; padding: 16px; max-width: 280px; }
+  /* Badge variants */
+  .demo-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .demo-badge-green { background: #d1fae5; color: #047857; }
+  .demo-badge-yellow { background: #fef3c7; color: #a16207; }
+  .demo-badge-red { background: #fee2e2; color: #b91c1c; }
+  .demo-badge-blue { background: #dbeafe; color: #1e40af; }
+  .demo-badge-gray { background: #f0f0ec; color: #555550; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen">
+<header class="bg-white border-b border-neutral-200 px-6 py-4 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto flex items-center gap-3">
+    <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-lg font-bold" style="background: linear-gradient(135deg, #347356, #2a5a44);">W</div>
+    <div>
+      <h1 class="font-semibold text-base" style="font-family: 'Space Grotesk', sans-serif;">Wirtschaft 2.0 · Komponenten-Referenz</h1>
+      <p class="text-xs text-neutral-500">shadcn/ui Primitives + Domain-Components · Quelle: welle-4-04-ui-i18n.md + welle-5-plans</p>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-6 py-8">
+  <div class="flex gap-2 mb-8 border-b border-neutral-200 pb-3 flex-wrap">
+    <div class="nav-tab active" data-tab="primitives">shadcn-Primitives</div>
+    <div class="nav-tab" data-tab="domain">Domain-Components</div>
+    <div class="nav-tab" data-tab="page">Page-Templates</div>
+    <div class="nav-tab" data-tab="tokens">Design-Tokens</div>
+  </div>
+
+  <!-- Section: shadcn-Primitives -->
+  <section data-tab-content="primitives">
+    <p class="text-sm text-neutral-600 mb-6">Aus <code>shadcn/ui</code> + Radix-Primitives. Alle in <code>src/components/ui/</code>.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Button -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Button</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview flex-col gap-2 items-stretch">
+          <div class="flex gap-2 flex-wrap">
+            <button class="btn btn-primary btn-sm">Primary sm</button>
+            <button class="btn btn-primary">Primary</button>
+            <button class="btn btn-primary btn-lg">Primary lg</button>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button class="btn btn-secondary">Secondary</button>
+            <button class="btn btn-outline">Outline</button>
+            <button class="btn btn-ghost">Ghost</button>
+            <button class="btn btn-destructive">Destructive</button>
+          </div>
+        </div>
+        <div class="code-block mt-3">import { Button } from "@/components/ui/button"
+&lt;Button variant="primary" size="lg"&gt;...&lt;/Button&gt;</div>
+      </div>
+
+      <!-- Card -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Card</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview">
+          <div class="demo-card">
+            <h4 class="font-semibold text-sm mb-1">Card-Title</h4>
+            <p class="text-xs text-neutral-600 mb-3">Card-Description, kurze Info.</p>
+            <button class="btn btn-primary btn-sm">Action</button>
+          </div>
+        </div>
+        <div class="code-block mt-3">&lt;Card&gt;
+  &lt;CardHeader&gt;...&lt;/CardHeader&gt;
+  &lt;CardContent&gt;...&lt;/CardContent&gt;
+&lt;/Card&gt;</div>
+      </div>
+
+      <!-- Input -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Input + Label</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview">
+          <div class="w-full max-w-xs">
+            <label class="text-xs font-medium mb-1 block">E-Mail</label>
+            <input type="email" placeholder="name@beispiel.de" class="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          </div>
+        </div>
+        <div class="code-block mt-3">&lt;Input type="email" placeholder="..." /&gt;</div>
+      </div>
+
+      <!-- Badge -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Badge</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview flex-wrap gap-2">
+          <span class="demo-badge demo-badge-green">Verfügbar</span>
+          <span class="demo-badge demo-badge-yellow">Ausstehend</span>
+          <span class="demo-badge demo-badge-red">Fehler</span>
+          <span class="demo-badge demo-badge-blue">Info</span>
+          <span class="demo-badge demo-badge-gray">Inaktiv</span>
+        </div>
+        <div class="code-block mt-3">&lt;Badge variant="green"&gt;...&lt;/Badge&gt;</div>
+      </div>
+
+      <!-- Dialog -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Dialog (Modal)</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview text-xs text-neutral-500">Modal-Overlay mit Title, Description, Action-Buttons. Für Confirm-Dialogs, Forms, etc.</div>
+        <div class="code-block mt-3">&lt;Dialog&gt;
+  &lt;DialogTrigger /&gt;
+  &lt;DialogContent&gt;...&lt;/DialogContent&gt;
+&lt;/Dialog&gt;</div>
+      </div>
+
+      <!-- Dropdown-Menu -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Dropdown-Menu</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview text-xs text-neutral-500">Für User-Menu (Header), Sort-Options, Bulk-Actions. Radix-basiert, keyboard-accessible.</div>
+        <div class="code-block mt-3">&lt;DropdownMenu&gt;
+  &lt;DropdownMenuTrigger /&gt;
+  &lt;DropdownMenuContent&gt;
+    &lt;DropdownMenuItem /&gt;
+  &lt;/DropdownMenuContent&gt;
+&lt;/DropdownMenu&gt;</div>
+      </div>
+
+      <!-- Toast -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Toast / Sonner</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview flex-col gap-2 items-stretch">
+          <div class="bg-green-50 border border-green-200 text-green-800 text-xs px-3 py-2 rounded">✓ In den Warenkorb hinzugefügt</div>
+          <div class="bg-red-50 border border-red-200 text-red-800 text-xs px-3 py-2 rounded">✗ Netzwerkfehler</div>
+        </div>
+        <div class="code-block mt-3">import { toast } from "sonner"
+toast.success("...");</div>
+      </div>
+
+      <!-- Slider -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Slider</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview">
+          <div class="w-full">
+            <input type="range" min="0" max="100" value="50" class="w-full" />
+          </div>
+        </div>
+        <div class="code-block mt-3">&lt;Slider min={0} max={100} /&gt;</div>
+      </div>
+
+      <!-- Avatar -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Avatar</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview">
+          <div class="flex gap-2">
+            <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-semibold">S</div>
+            <div class="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center text-sm font-semibold">M</div>
+            <div class="w-10 h-10 rounded-full bg-purple-500 text-white flex items-center justify-center text-sm font-semibold">A</div>
+          </div>
+        </div>
+        <div class="code-block mt-3">&lt;Avatar&gt;&lt;AvatarFallback&gt;S&lt;/AvatarFallback&gt;&lt;/Avatar&gt;</div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Tabs</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview">
+          <div class="flex border-b">
+            <div class="px-3 py-1 text-sm border-b-2 border-primary text-primary font-medium">Aktiv</div>
+            <div class="px-3 py-1 text-sm text-neutral-500">Inaktiv</div>
+            <div class="px-3 py-1 text-sm text-neutral-500">Inaktiv</div>
+          </div>
+        </div>
+        <div class="code-block mt-3">&lt;Tabs&gt;
+  &lt;TabsList&gt;...&lt;/TabsList&gt;
+  &lt;TabsContent&gt;...&lt;/TabsContent&gt;
+&lt;/Tabs&gt;</div>
+      </div>
+
+      <!-- Skeleton -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">Skeleton (Loading)</h3>
+          <span class="badge badge-shadcn">shadcn</span>
+        </div>
+        <div class="preview">
+          <div class="w-full space-y-2">
+            <div class="h-3 bg-neutral-200 rounded animate-pulse"></div>
+            <div class="h-3 bg-neutral-200 rounded animate-pulse w-3/4"></div>
+            <div class="h-3 bg-neutral-200 rounded animate-pulse w-1/2"></div>
+          </div>
+        </div>
+        <div class="code-block mt-3">&lt;Skeleton className="h-4 w-full" /&gt;</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Domain-Components -->
+  <section data-tab-content="domain" class="hidden">
+    <p class="text-sm text-neutral-600 mb-6">Domain-spezifische Components, gebaut aus shadcn-Primitives. In <code>src/components/&lt;domain&gt;/</code>.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- ProductCard -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">ProductCard</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <div class="demo-card w-full max-w-[200px]">
+            <div class="w-full h-20 bg-gradient-to-br from-green-200 to-green-300 rounded mb-2 flex items-center justify-center text-2xl">🍅</div>
+            <h4 class="font-semibold text-sm">Bio-Tomaten</h4>
+            <p class="text-xs text-neutral-500">Hof Sonnengruß · 1.2 km</p>
+            <p class="text-primary font-bold text-sm mt-1">3.50 € / kg</p>
+          </div>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">Quelle: welle-5-01-catalog.md</p>
+      </div>
+
+      <!-- KanbanCard -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">KanbanCard (Order)</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <div class="demo-card w-full max-w-[200px]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs text-neutral-500">#1234</span>
+              <span class="demo-badge demo-badge-yellow">PENDING</span>
+            </div>
+            <p class="text-sm font-medium">3 Artikel · Hof Müller</p>
+            <p class="text-xs text-neutral-500">vor 2 Stunden</p>
+            <p class="text-sm font-bold mt-2">27.50 €</p>
+          </div>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">Quelle: welle-5-05-orders.md</p>
+      </div>
+
+      <!-- OrderStatusBadge -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">OrderStatusBadge</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview flex-wrap gap-2">
+          <span class="demo-badge demo-badge-gray">PENDING</span>
+          <span class="demo-badge demo-badge-blue">CONFIRMED</span>
+          <span class="demo-badge demo-badge-yellow">PREPARING</span>
+          <span class="demo-badge demo-badge-green">READY</span>
+          <span class="demo-badge demo-badge-green">COMPLETED</span>
+          <span class="demo-badge demo-badge-red">CANCELED</span>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">State-Machine-Status aus orderStateMachine</p>
+      </div>
+
+      <!-- MapPin -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">MapPin (Marker)</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview bg-gradient-to-br from-green-50 to-amber-50">
+          <div class="text-3xl">📍</div>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">MapLibre-Custom-Marker mit Category-Emoji</p>
+      </div>
+
+      <!-- AddToCartButton -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">AddToCartButton</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <button class="btn btn-primary w-full max-w-[200px]">🛒 In den Warenkorb</button>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">Mit Check-Animation nach Add, Counter für In-Cart-Quantity</p>
+      </div>
+
+      <!-- ProducerVerificationCard -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">ProducerVerificationCard</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <div class="demo-card w-full max-w-[240px]">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm">S</div>
+              <div>
+                <p class="text-sm font-semibold">Hof Sonnengruß</p>
+                <p class="text-xs text-neutral-500">Konstanz</p>
+              </div>
+            </div>
+            <div class="flex gap-1 mb-2">
+              <span class="demo-badge demo-badge-blue">2 Docs</span>
+            </div>
+            <div class="flex gap-1">
+              <button class="btn btn-primary btn-sm flex-1">Approve</button>
+              <button class="btn btn-destructive btn-sm flex-1">Reject</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EmptyState -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">EmptyState</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <div class="text-center">
+            <div class="text-4xl mb-2">🛒</div>
+            <p class="text-sm font-medium">Warenkorb ist leer</p>
+            <p class="text-xs text-neutral-500">Füge Produkte hinzu</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- StatCard -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">StatCard (Dashboard)</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <div class="demo-card w-full max-w-[200px]">
+            <div class="flex items-center gap-3">
+              <div class="text-2xl text-primary">💰</div>
+              <div>
+                <p class="text-xs text-neutral-500">Umsatz (30d)</p>
+                <p class="text-xl font-bold">2.847 €</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CategoryFilter -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">CategoryFilter</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <div class="space-y-1 text-sm">
+            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full border-2 border-primary bg-primary"></div> Alle</div>
+            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full border-2 border-neutral-300"></div> Obst</div>
+            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full border-2 border-neutral-300"></div> Gemüse</div>
+            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full border-2 border-neutral-300"></div> Milchprodukte</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OrderTimeline -->
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">OrderTimeline</h3>
+          <span class="badge badge-domain">Domain</span>
+        </div>
+        <div class="preview">
+          <div class="text-xs space-y-1">
+            <div>✅ Bestellt — vor 2h</div>
+            <div>✅ Bestätigt — vor 1h</div>
+            <div>⏳ In Vorbereitung</div>
+            <div>⏸️ Abholbereit</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Page-Templates -->
+  <section data-tab-content="page" class="hidden">
+    <p class="text-sm text-neutral-600 mb-6">3 Rollen-Shells, die jede Page umhüllen. Layouts aus welle-4-03-routing-guards.md.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">AppLayout (Public)</h3>
+          <span class="badge badge-page">Layout</span>
+        </div>
+        <div class="preview flex-col gap-1 p-2">
+          <div class="w-full bg-white border-b p-2 text-xs flex items-center gap-2">
+            <div class="w-5 h-5 bg-primary rounded text-white text-[10px] flex items-center justify-center">W</div>
+            <span class="font-semibold">WIRtschaft</span>
+            <span class="ml-auto text-[10px] text-neutral-500">Sign in</span>
+          </div>
+          <div class="w-full bg-white p-2 text-[10px] text-neutral-500">Page-Content</div>
+          <div class="w-full bg-white border-t p-1 flex justify-around text-[9px] text-neutral-500">
+            <span>🏠</span><span>🔍</span><span>🛒</span><span>👤</span>
+          </div>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">Mit BottomNav (mobile), Header mit Logo + Auth-Buttons</p>
+      </div>
+
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">ConsumerShell</h3>
+          <span class="badge badge-page">Layout</span>
+        </div>
+        <div class="preview flex-col gap-1 p-2">
+          <div class="w-full bg-white border-b p-2 text-xs flex items-center gap-2">
+            <span class="font-semibold">WIRtschaft</span>
+            <span class="ml-auto text-[10px]">🔔 🛒 👤</span>
+          </div>
+          <div class="flex w-full flex-1">
+            <div class="w-12 bg-neutral-50 border-r p-1 flex flex-col gap-1 text-[9px]">
+              <div>🏠 Home</div>
+              <div>🔍 Search</div>
+              <div>📦 Orders</div>
+              <div>📍 Map</div>
+            </div>
+            <div class="flex-1 bg-white p-2 text-[10px] text-neutral-500">Page-Content</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="component-card">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">ProducerShell</h3>
+          <span class="badge badge-page">Layout</span>
+        </div>
+        <div class="preview flex-col gap-1 p-2">
+          <div class="w-full bg-white border-b p-2 text-xs flex items-center gap-2">
+            <span class="font-semibold">Hof Müller</span>
+            <span class="ml-auto text-[10px]">🔔 👤</span>
+          </div>
+          <div class="flex w-full flex-1">
+            <div class="w-12 bg-neutral-50 border-r p-1 flex flex-col gap-1 text-[9px]">
+              <div>📊</div>
+              <div>📦 Produkte</div>
+              <div>🏷️ Offers</div>
+              <div>📋 Orders</div>
+              <div>📍 Standorte</div>
+              <div>📈 Stats</div>
+            </div>
+            <div class="flex-1 bg-white p-2 text-[10px] text-neutral-500">Page-Content</div>
+          </div>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">Mit Sidebar (Producer-spezifische Items)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Design-Tokens -->
+  <section data-tab-content="tokens" class="hidden">
+    <p class="text-sm text-neutral-600 mb-6">Material-3-konforme Tokens, in <code>src/styles/tokens-light.json</code> + <code>tokens-dark.json</code>.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card">
+        <h3 class="font-semibold mb-3">🎨 Colors (Light)</h3>
+        <div class="space-y-2 text-sm">
+          <div class="flex items-center gap-3"><div class="w-12 h-12 rounded" style="background: #347356;"></div><div><p class="font-medium">primary</p><p class="text-xs text-neutral-500">#347356 · WIRtschaft-Grün</p></div></div>
+          <div class="flex items-center gap-3"><div class="w-12 h-12 rounded" style="background: #f0f9f3;"></div><div><p class="font-medium">primary-container</p><p class="text-xs text-neutral-500">#f0f9f3 · Hintergrund</p></div></div>
+          <div class="flex items-center gap-3"><div class="w-12 h-12 rounded" style="background: #fafaf7;"></div><div><p class="font-medium">surface</p><p class="text-xs text-neutral-500">#fafaf7 · Haupt-Hintergrund</p></div></div>
+          <div class="flex items-center gap-3"><div class="w-12 h-12 rounded border" style="background: #ffffff;"></div><div><p class="font-medium">on-surface</p><p class="text-xs text-neutral-500">#ffffff · Card-Hintergrund</p></div></div>
+          <div class="flex items-center gap-3"><div class="w-12 h-12 rounded" style="background: #ef4444;"></div><div><p class="font-medium">error</p><p class="text-xs text-neutral-500">#ef4444 · Fehler</p></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-semibold mb-3">📐 Spacing & Radius</h3>
+        <div class="space-y-2 text-sm">
+          <div class="flex items-center gap-3"><div class="w-2 h-2 rounded-full bg-primary"></div><p>xs: 4px</p></div>
+          <div class="flex items-center gap-3"><div class="w-4 h-4 rounded-full bg-primary"></div><p>sm: 8px</p></div>
+          <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-primary"></div><p>md: 16px (default)</p></div>
+          <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-full bg-primary"></div><p>lg: 24px</p></div>
+          <div class="flex items-center gap-3"><div class="w-16 h-16 rounded-full bg-primary"></div><p>xl: 32px</p></div>
+        </div>
+        <div class="mt-4 space-y-2 text-sm">
+          <p>Radius: sm=4px, md=8px, lg=16px, xl=28px</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-semibold mb-3">✍️ Typography</h3>
+        <div class="space-y-2">
+          <p style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px;">Space Grotesk</p>
+          <p class="text-xs text-neutral-500">Headlines, Brand-Logo (font-weight 600/700)</p>
+          <p class="mt-2" style="font-family: 'Inter', sans-serif; font-size: 14px;">Inter</p>
+          <p class="text-xs text-neutral-500">Body-Text, UI (font-weight 400/500)</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-semibold mb-3">🌓 Dark-Mode</h3>
+        <p class="text-sm text-neutral-600 mb-3">CSS-Klasse <code>.dark</code> auf <code>&lt;html&gt;</code> triggert Dark-Tokens.</p>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="text-center"><div class="w-full h-12 rounded" style="background: #1a1a17;"></div><p class="text-xs mt-1">surface</p></div>
+          <div class="text-center"><div class="w-full h-12 rounded" style="background: #46957a;"></div><p class="text-xs mt-1">primary</p></div>
+          <div class="text-center"><div class="w-full h-12 rounded" style="background: #fafaf7;"></div><p class="text-xs mt-1">on-surface</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const tabs = document.querySelectorAll('.nav-tab');
+const sections = document.querySelectorAll('[data-tab-content]');
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    sections.forEach(s => s.classList.add('hidden'));
+    document.querySelector(`[data-tab-content="${tab.dataset.tab}"]`).classList.remove('hidden');
+  });
+});
+</script>
+</body>
+</html>

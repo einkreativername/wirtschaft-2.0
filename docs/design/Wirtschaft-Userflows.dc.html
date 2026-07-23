@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wirtschaft 2.0 · Userflows</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; background: #fafaf7; color: #1a1a17; font-family: 'Inter', system-ui, sans-serif; }
+  ::selection { background: #347356; color: #fff; }
+  .flow-step { background: white; border: 1px solid #e5e5e0; border-radius: 12px; padding: 16px; min-width: 200px; max-width: 240px; flex-shrink: 0; }
+  .flow-step.decision { background: #fff8e1; border-color: #f59e0b; }
+  .flow-step.error { background: #fee2e2; border-color: #ef4444; }
+  .flow-step.success { background: #ecfdf5; border-color: #10b981; }
+  .flow-arrow { color: #347356; font-size: 24px; }
+  .flow-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .step-num { width: 28px; height: 28px; border-radius: 50%; background: #347356; color: white; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; flex-shrink: 0; }
+  .step-num.decision { background: #f59e0b; }
+  .step-num.error { background: #ef4444; }
+  .step-num.success { background: #10b981; }
+  .role-tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+  .role-consumer { background: #ecfeff; color: #0e7490; }
+  .role-producer { background: #f0fdf4; color: #15803d; }
+  .role-admin { background: #fee2e2; color: #b91c1c; }
+  .role-system { background: #f0f0ec; color: #555550; }
+  .nav-tab { padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .nav-tab.active { background: #347356; color: white; }
+  .nav-tab:not(.active) { color: #555550; }
+  .nav-tab:not(.active):hover { background: #f0f0ec; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen">
+<header class="bg-white border-b border-neutral-200 px-6 py-4 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto flex items-center gap-3">
+    <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-lg font-bold" style="background: linear-gradient(135deg, #347356, #2a5a44);">W</div>
+    <div>
+      <h1 class="font-semibold text-base" style="font-family: 'Space Grotesk', sans-serif;">Wirtschaft 2.0 · Userflows</h1>
+      <p class="text-xs text-neutral-500">5 Schlüssel-Flows · Quelle: welle-5-plans + ARCHITEKTUR-2.0</p>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-6 py-8">
+  <!-- Tabs -->
+  <div class="flex gap-2 mb-8 border-b border-neutral-200 pb-3">
+    <div class="nav-tab active" data-tab="discovery">1. Consumer-Discovery (Karte)</div>
+    <div class="nav-tab" data-tab="purchase">2. Consumer-Purchase</div>
+    <div class="nav-tab" data-tab="producer-order">3. Producer-Order-Kanban</div>
+    <div class="nav-tab" data-tab="producer-product">4. Producer-Product-CRUD</div>
+    <div class="nav-tab" data-tab="admin-verify">5. Admin-Verification</div>
+  </div>
+
+  <!-- Flow 1: Consumer-Discovery (Karte) -->
+  <section data-flow="discovery">
+    <h2 class="text-2xl font-semibold mb-2">🌍 Consumer-Discovery (Karte)</h2>
+    <p class="text-sm text-neutral-600 mb-6">Consumer öffnet die App, gibt Location frei (oder Default), sieht Standorte in 50 km Radius.</p>
+
+    <div class="bg-white border border-neutral-200 rounded-xl p-6 mb-6">
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">1</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>App öffnen</strong><p class="text-xs text-neutral-600 mt-1">/consumer lädt, AuthContext prüft Token</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">2</span><span class="role-tag role-system">CLIENT</span></div><strong>Location-Request</strong><p class="text-xs text-neutral-600 mt-1">Browser Geolocation API (oder IP-Fallback)</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step decision"><div class="flex items-center gap-2 mb-2"><span class="step-num decision">?</span><span class="role-tag role-system">CLIENT</span></div><strong>Permission?</strong><p class="text-xs text-neutral-600 mt-1">Erlaubnis granted?</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step error"><div class="flex items-center gap-2 mb-2"><span class="step-num error">2a</span></div><strong>Fallback</strong><p class="text-xs text-neutral-600 mt-1">PLZ-Input oder Default-Center (Landkreis Konstanz)</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">3</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Map rendert</strong><p class="text-xs text-neutral-600 mt-1">MapLibre lädt Tiles, User-Marker zentriert</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">4</span><span class="role-tag role-system">CLIENT</span></div><strong>useMapData() Hook</strong><p class="text-xs text-neutral-600 mt-1">GET /api/geo/map-data?lat=&lng=&radius=50</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">5</span><span class="role-tag role-system">SERVER</span></div><strong>mapDataService</strong><p class="text-xs text-neutral-600 mt-1">Bounding-Box-Query (Lat/Lng), dann Haversine-Filter (50km)</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">6</span><span class="role-tag role-system">DB</span></div><strong>PostgreSQL-Query</strong><p class="text-xs text-neutral-600 mt-1">SELECT pickup_locations + offers WHERE is_active AND stock>0</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num">7</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Marker + Cluster</strong><p class="text-xs text-neutral-600 mt-1">Supercluster zeigt Standorte, Click öffnet Producer-Page</p></div>
+      </div>
+    </div>
+
+    <div class="text-xs text-neutral-500 p-3 bg-neutral-100 rounded">
+      <strong>Failure-Modes:</strong> (a) Permission denied → PLZ-Input-Fallback. (b) DB-Timeout → Retry + Toast. (c) Empty result → "Keine Standorte in 50 km" CTA.
+    </div>
+  </section>
+
+  <!-- Flow 2: Consumer-Purchase -->
+  <section data-flow="purchase" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">🛒 Consumer-Purchase-Flow</h2>
+    <p class="text-sm text-neutral-600 mb-6">Vom Browse bis zur abgeschlossenen Bestellung mit Stripe-Split.</p>
+
+    <div class="bg-white border border-neutral-200 rounded-xl p-6 mb-6">
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">1</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Browse Products</strong><p class="text-xs text-neutral-600 mt-1">Grid mit Category-Filter, Search</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">2</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Product-Detail</strong><p class="text-xs text-neutral-600 mt-1">/consumer/products/:id, Add-to-Cart</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">3</span><span class="role-tag role-system">CLIENT</span></div><strong>cartStore (Zustand)</strong><p class="text-xs text-neutral-600 mt-1">Add item, persist to localStorage</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">4</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Cart-Page</strong><p class="text-xs text-neutral-600 mt-1">Multi-Producer-Groups, Quantity-Edit</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">5</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Checkout Step 1</strong><p class="text-xs text-neutral-600 mt-1">Billing-Address (react-hook-form + Zod)</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">6</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Checkout Step 2</strong><p class="text-xs text-neutral-600 mt-1">Stripe PaymentElement (total = Summe + 5% Platform-Fee)</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">7</span><span class="role-tag role-system">CLIENT</span></div><strong>POST /api/orders</strong><p class="text-xs text-neutral-600 mt-1">orderService.createMultiProducer mit producerGroups[]</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">8</span><span class="role-tag role-system">SERVER</span></div><strong>Transaction</strong><p class="text-xs text-neutral-600 mt-1">parentOrder + N childOrders, OrderItems, Stock-Ledger</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">9</span><span class="role-tag role-system">SERVER</span></div><strong>Stripe PaymentIntent</strong><p class="text-xs text-neutral-600 mt-1">Stripe-API-Call mit totalAmount</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">10</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Stripe Hosted Payment</strong><p class="text-xs text-neutral-600 mt-1">3D-Secure, Card-Input</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">11</span><span class="role-tag role-system">STRIPE</span></div><strong>Webhook</strong><p class="text-xs text-neutral-600 mt-1">payment_intent.succeeded → /api/payments/webhook</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">12</span><span class="role-tag role-system">SERVER</span></div><strong>paymentService</strong><p class="text-xs text-neutral-600 mt-1">mark order PAID, enqueue notify-dispatch</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">13</span><span class="role-tag role-system">SERVER</span></div><strong>publishEvent('order:new')</strong><p class="text-xs text-neutral-600 mt-1">Redis Pub/Sub → Socket.io → Producer-Dashboard live-update</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">14</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Order-Success</strong><p class="text-xs text-neutral-600 mt-1">Redirect zu /consumer/orders/:id, clear cart, Email-Confirmation</p></div>
+      </div>
+    </div>
+
+    <div class="text-xs text-neutral-500 p-3 bg-neutral-100 rounded">
+      <strong>Failure-Modes:</strong> (a) Stripe declined → 3D-Retry oder anderes Card. (b) Stock unter 0 → Transaction-Rollback, "Ausverkauft" Toast. (c) Webhook-Timeout → Idempotency-Key, Status bleibt PENDING bis Webhook kommt.
+    </div>
+  </section>
+
+  <!-- Flow 3: Producer-Order-Kanban -->
+  <section data-flow="producer-order" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">📦 Producer-Order-Kanban</h2>
+    <p class="text-sm text-neutral-600 mb-6">Producer sieht neue Bestellung in PENDING, drag-and-drop durch Status-Transitions.</p>
+
+    <div class="bg-white border border-neutral-200 rounded-xl p-6 mb-6">
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">1</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Login + Open Kanban</strong><p class="text-xs text-neutral-600 mt-1">/producer/orders</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">2</span><span class="role-tag role-system">CLIENT</span></div><strong>useProducerOrders() Hook</strong><p class="text-xs text-neutral-600 mt-1">GET /api/orders?producerId=…</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">3</span><span class="role-tag role-system">SERVER</span></div><strong>orderService</strong><p class="text-xs text-neutral-600 mt-1">Filter: childOrders WHERE producer_id = currentUser</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">4</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Kanban rendert</strong><p class="text-xs text-neutral-600 mt-1">5 Spalten: PENDING → CONFIRMED → PREPARING → READY → COMPLETED</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">5</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Drag PENDING → CONFIRMED</strong><p class="text-xs text-neutral-600 mt-1">@hello-pangea/dnd onDragEnd</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step decision"><div class="flex items-center gap-2 mb-2"><span class="step-num decision">?</span><span class="role-tag role-system">CLIENT</span></div><strong>State-Machine-Valid</strong><p class="text-xs text-neutral-600 mt-1">PENDING→CONFIRMED: erlaubt</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">6</span><span class="role-tag role-system">CLIENT</span></div><strong>PATCH /api/orders/:id/status</strong><p class="text-xs text-neutral-600 mt-1">with event='CONFIRM'</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">7</span><span class="role-tag role-system">SERVER</span></div><strong>orderService.updateStatus</strong><p class="text-xs text-neutral-600 mt-1">IDOR-Check: Producer owns order</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">8</span><span class="role-tag role-system">SERVER</span></div><strong>DB-Update</strong><p class="text-xs text-neutral-600 mt-1">status='CONFIRMED', confirmedAt=now()</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">9</span><span class="role-tag role-system">SERVER</span></div><strong>publishEvent + Queue-Job</strong><p class="text-xs text-neutral-600 mt-1">'order:status-changed' + notify-dispatch</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">10</span><span class="role-tag role-consumer">CONSUMER</span></div><strong>Consumer-Browser</strong><p class="text-xs text-neutral-600 mt-1">Socket.io empfängt Event, OrderCard zeigt 'CONFIRMED' Badge</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">11</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Email-Notification</strong><p class="text-xs text-neutral-600 mt-1">"Bestellung #123 bestätigt" → Consumer-Inbox</p></div>
+      </div>
+    </div>
+
+    <div class="text-xs text-neutral-500 p-3 bg-neutral-100 rounded">
+      <strong>State-Machine-Validierung:</strong> PENDING→CONFIRMED ✓, PENDING→PREPARING ✗ (blockiert), COMPLETED→CANCELED ✗ (terminal). FEHLER wird als Toast angezeigt, Karte snappt zurück.
+    </div>
+  </section>
+
+  <!-- Flow 4: Producer-Product-CRUD -->
+  <section data-flow="producer-product" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">🌱 Producer-Product-CRUD</h2>
+    <p class="text-sm text-neutral-600 mb-6">Producer legt Produkt an, lädt Bilder hoch, setzt Offers und Inventory.</p>
+
+    <div class="bg-white border border-neutral-200 rounded-xl p-6 mb-6">
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">1</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Producer-Dashboard</strong><p class="text-xs text-neutral-600 mt-1">"Neues Produkt" Button → /producer/products/new</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">2</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Form ausfüllen</strong><p class="text-xs text-neutral-600 mt-1">react-hook-form + Zod (Name, Preis, Unit, Category, …)</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">3</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Bilder-Upload</strong><p class="text-xs text-neutral-600 mt-1">Drag-Drop oder File-Picker, max 5MB, JPG/PNG/WebP</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">4</span><span class="role-tag role-system">CLIENT</span></div><strong>POST /api/upload/product-images</strong><p class="text-xs text-neutral-600 mt-1">multipart/form-data</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">5</span><span class="role-tag role-system">SERVER</span></div><strong>validateAndProcessUpload</strong><p class="text-xs text-neutral-600 mt-1">Magic-Bytes + EXIF-Strip + safe-filename</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">6</span><span class="role-tag role-system">SERVER</span></div><strong>Supabase Storage</strong><p class="text-xs text-neutral-600 mt-1">Upload to 'product-images' bucket</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">7</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Submit Form</strong><p class="text-xs text-neutral-600 mt-1">"Speichern" Button</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">8</span><span class="role-tag role-system">CLIENT</span></div><strong>POST /api/catalog/products</strong><p class="text-xs text-neutral-600 mt-1">JSON: name, price, quantity, category, imageIds[]</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">9</span><span class="role-tag role-system">SERVER</span></div><strong>productService.create</strong><p class="text-xs text-neutral-600 mt-1">IDOR: producerId=currentUser</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">10</span><span class="role-tag role-system">SERVER</span></div><strong>Transaction</strong><p class="text-xs text-neutral-600 mt-1">INSERT product + INSERT product_images + INSERT stock_ledger (create_initial)</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">11</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Success</strong><p class="text-xs text-neutral-600 mt-1">Redirect zu /producer/products, neue Karte in Liste</p></div>
+      </div>
+    </div>
+
+    <div class="text-xs text-neutral-500 p-3 bg-neutral-100 rounded">
+      <strong>Validations:</strong> (a) Magic-Bytes prüft ECHTES MIME (nicht Client-Header). (b) EXIF wird gestrippt (Privacy). (c) IDOR verhindert Cross-Producer-Updates. (d) Zod validiert ALLE Felder vor DB-Insert.
+    </div>
+  </section>
+
+  <!-- Flow 5: Admin-Verification -->
+  <section data-flow="admin-verify" class="hidden">
+    <h2 class="text-2xl font-semibold mb-2">✅ Admin-Producer-Verification</h2>
+    <p class="text-sm text-neutral-600 mb-6">Admin prüft Verifikations-Dokumente, gibt Producer frei oder lehnt ab.</p>
+
+    <div class="bg-white border border-neutral-200 rounded-xl p-6 mb-6">
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">1</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Request Verification</strong><p class="text-xs text-neutral-600 mt-1">/producer/.../verification-request mit Document-Upload</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">2</span><span class="role-tag role-system">SERVER</span></div><strong>Document-Storage</strong><p class="text-xs text-neutral-600 mt-1">documents-Tabelle mit Supabase-Storage-URL</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">3</span><span class="role-tag role-system">SERVER</span></div><strong>Queue-Notify</strong><p class="text-xs text-neutral-600 mt-1">"new_producer_verification" → Admin-Email</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">4</span><span class="role-tag role-admin">ADMIN</span></div><strong>Admin-Login</strong><p class="text-xs text-neutral-600 mt-1">/admin/producers/:id/verification</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">5</span><span class="role-tag role-admin">ADMIN</span></div><strong>ProducerInfo + Docs</strong><p class="text-xs text-neutral-600 mt-1">Business-Name, Adresse, Geo, Document-Preview</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step decision"><div class="flex items-center gap-2 mb-2"><span class="step-num decision">?</span><span class="role-tag role-admin">ADMIN</span></div><strong>Approve?</strong><p class="text-xs text-neutral-600 mt-1">Dokumente OK?</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">6a</span><span class="role-tag role-admin">ADMIN</span></div><strong>Approve</strong><p class="text-xs text-neutral-600 mt-1">is_verified=true, verifiedAt=now()</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">7</span><span class="role-tag role-system">SERVER</span></div><strong>publishEvent</strong><p class="text-xs text-neutral-600 mt-1">'producer:verified' + Socket-Notify</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step success"><div class="flex items-center gap-2 mb-2"><span class="step-num success">8</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Producer-Browser</strong><p class="text-xs text-neutral-600 mt-1">✓ Verifiziert-Badge, Email-Notification</p></div>
+      </div>
+      <div class="flow-row">
+        <div class="flow-step error"><div class="flex items-center gap-2 mb-2"><span class="step-num error">6b</span><span class="role-tag role-admin">ADMIN</span></div><strong>Reject</strong><p class="text-xs text-neutral-600 mt-1">Notes: "Dokumente unklar, bitte neu"</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><div class="flex items-center gap-2 mb-2"><span class="step-num">7b</span><span class="role-tag role-system">SERVER</span></div><strong>Queue-Notify</strong><p class="text-xs text-neutral-600 mt-1">"verification_rejected" → Producer-Email mit Notes</p></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step error"><div class="flex items-center gap-2 mb-2"><span class="step-num error">8b</span><span class="role-tag role-producer">PRODUCER</span></div><strong>Producer reicht nach</strong><p class="text-xs text-neutral-600 mt-1">Neue Docs hochladen, retry</p></div>
+      </div>
+    </div>
+
+    <div class="text-xs text-neutral-500 p-3 bg-neutral-100 rounded">
+      <strong>Sicherheit:</strong> Admin-Only via requireRole('ADMIN'). Producer-Owner darf nicht selbst approve. Audit-Log speichert Admin-ID + Timestamp.
+    </div>
+  </section>
+</main>
+
+<script>
+const tabs = document.querySelectorAll('.nav-tab');
+const sections = document.querySelectorAll('[data-flow]');
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    sections.forEach(s => s.classList.add('hidden'));
+    document.querySelector(`[data-flow="${tab.dataset.tab}"]`).classList.remove('hidden');
+  });
+});
+</script>
+</body>
+</html>
