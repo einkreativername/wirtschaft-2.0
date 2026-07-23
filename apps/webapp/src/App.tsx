@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from './components/theme/ThemeProvider.js';
 import { AppShell } from './components/layout/AppShell.js';
-import { Toaster } from './components/ui/sonner.js';
+import { Toaster, CookieConsent, BetaBanner } from './components/ui/index.js';
 import { AuthProvider } from './lib/auth-context.js';
 import { AppRoutes } from './router.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
@@ -24,11 +24,13 @@ export function App() {
         <AuthProvider>
           <BrowserRouter>
             <ErrorBoundary>
+              <BetaBanner />
               <AppShell>
                 <AppRoutes />
               </AppShell>
+              <Toaster />
+              <CookieConsent />
             </ErrorBoundary>
-            <Toaster />
           </BrowserRouter>
         </AuthProvider>
       </QueryClientProvider>

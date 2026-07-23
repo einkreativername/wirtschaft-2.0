@@ -20,3 +20,6 @@ export { Label } from './label.js';
 export { Skeleton } from './skeleton.js';
 export { Badge, badgeVariants, type BadgeProps } from './badge.js';
 export { Toaster } from './sonner.js';
+export { X } from '../icons.js';
+export { CookieConsent } from '../CookieConsent.js';
+export { BetaBanner } from '../BetaBanner.js';
