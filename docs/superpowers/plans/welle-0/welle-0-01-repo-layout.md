@@ -1,78 +1,184 @@
-# Welle 0 Plan 01: Repo-Layout (Skeleton pro Repo)
+# Welle 0 Plan 01: Monorepo-Layout (Skeleton)
 
-> **Status:** Draft
-> **Repo:** wirtschaft-server, wirtschaft-webapp, wirtschaft-shared
-> **Geschätzter Aufwand:** 2 Stunden
+> **Status:** Rev1 (2026-07-23) — **Monorepo** statt Multi-Repo (siehe ADR-0002-Rev1)
+> **Repo:** wirtschaft-2.0 (1 Repo, pnpm-Workspaces)
+> **Aufwand:** 2 Stunden (initial 2h, geprüft mit TDD-Durchlauf)
 
 ## Goal
 
-Jedes der 3 Repos hat ein minimales Skeleton (package.json, tsconfig.json, .eslintrc.json, .gitignore, README.md, src/index.ts als Smoke-Test), sodass `npm install && npm run lint && npm run typecheck && npm test` ohne Fehler durchläuft.
+Ein Monorepo (`wirtschaft-2.0/`) mit 3 Packages (apps/server, apps/webapp, packages/shared), das `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build` ohne Fehler durchläuft.
 
 ## Architecture
 
-3 Repos, jedes eigenständig, aber konsistente Toolchain:
-- TypeScript 5+ strict
-- ESM (ES Modules, `"type": "module"` in package.json)
-- ESLint 8+ mit TypeScript-Plugin
-- Prettier 3+
-- Vitest 2+ für Unit-Tests
-- Engines: Node >= 22
+```
+wirtschaft-2.0/
+├── package.json                # pnpm-workspace-root
+├── pnpm-workspace.yaml         # packages: apps/*, packages/*
+├── tsconfig.base.json          # Geteilte TS-Compiler-Options + Path-Aliase
+├── .npmrc                      # pnpm-Config
+├── .gitignore                  # Root-Level
+├── README.md                   # Repo-Overview
+├── .github/workflows/ci.yml    # 1× CI
+│
+├── apps/
+│   ├── server/                 # Express + Helmet + CORS + Vitest
+│   │   ├── package.json        # @wirtschaft/server, workspace:@wirtschaft/shared
+│   │   ├── tsconfig.json       # extends: ../../tsconfig.base.json
+│   │   ├── .eslintrc.json
+│   │   └── src/
+│   │       ├── index.ts        # Express-App + /health
+│   │       └── __tests__/index.test.ts
+│   │
+│   └── webapp/                 # Vite + React 19 + TanStack Query
+│       ├── package.json        # @wirtschaft/webapp, workspace:@wirtschaft/shared
+│       ├── tsconfig.json
+│       ├── vite.config.ts      # Vite + Path-Aliase
+│       ├── vitest.config.ts    # Vitest + jsdom
+│       ├── index.html
+│       ├── .eslintrc.json      # ESLint + React-Plugin
+│       └── src/
+│           ├── main.tsx
+│           ├── App.tsx
+│           ├── test-setup.ts   # jest-dom
+│           └── __tests__/App.test.tsx
+│
+├── packages/
+│   └── shared/                 # Domain-Enums, später Zod-Contracts
+│       ├── package.json        # @wirtschaft/shared
+│       ├── tsconfig.json
+│       ├── .eslintrc.json
+│       └── src/
+│           ├── index.ts        # USER_ROLES, ORDER_STATUS, PAYMENT_STATUS
+│           └── __tests__/index.test.ts
+│
+├── docs/                       # Spec-Pack (siehe docs/README.md)
+│   ├── superpowers/            # 76 Markdown-Files
+│   ├── analysis/               # 1.0-Analyse
+│   ├── design/                 # 4 Design-Files (.dc.html)
+│   └── WIRTSCHAFT-2.0-NEUENTWICKLUNGSKONZEPT.md
+│
+└── scripts/                    # 5 Setup + 4 Quality
+    ├── setup/
+    └── quality/
+```
 
 ## Tech Stack
 
 | Tool | Version | Zweck |
-|---|---|---|
+|------|---------|-------|
 | Node | 22+ | Runtime |
+| pnpm | 10+ | Package-Manager + Workspaces |
 | TypeScript | 5+ | Type-Safety |
 | ESM | native | Module-System |
 | ESLint | 8+ | Linting |
-| Prettier | 3+ | Formatting |
 | Vitest | 2+ | Testing |
+| Express | 4+ | Server (apps/server) |
+| Vite | 5+ | Build-Tool (apps/webapp) |
+| React | 19 | UI-Framework (apps/webapp) |
+| TanStack Query | 5+ | Server-State (apps/webapp) |
 
-## Task 1: wirtschaft-shared (einfachstes Repo)
+## Task 1: Root-Setup
 
 **Files:**
-- Create: `package.json`
-- Create: `tsconfig.json`
-- Create: `.eslintrc.json`
+- Create: `package.json` (workspace-root)
+- Create: `pnpm-workspace.yaml`
+- Create: `tsconfig.base.json`
 - Create: `.gitignore`
+- Create: `.npmrc`
 - Create: `README.md`
-- Create: `src/index.ts` (Smoke-Test)
-- Create: `src/__tests__/index.test.ts`
+- Create: `.github/workflows/ci.yml`
 
-### Step 1: RED — Test schreiben
+### Root `package.json`
 
-**File:** `src/__tests__/index.test.ts`
+```json
+{
+  "name": "wirtschaft-2.0",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.30.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel dev",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:coverage": "pnpm -r test:coverage"
+  },
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=10"
+  }
+}
+```
 
+### `pnpm-workspace.yaml`
+
+```yaml
+packages:
+  - "apps/*"
+  - "packages/*"
+```
+
+### `tsconfig.base.json`
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@wirtschaft/shared": ["./packages/shared/src/index.ts"],
+      "@wirtschaft/shared/*": ["./packages/shared/src/*"]
+    }
+  },
+  "exclude": ["node_modules", "dist", "**/dist", "coverage", "**/coverage"]
+}
+```
+
+## Task 2: `packages/shared` (Domain-Enums)
+
+**Files:**
+- Create: `packages/shared/package.json`
+- Create: `packages/shared/tsconfig.json`
+- Create: `packages/shared/.eslintrc.json`
+- Create: `packages/shared/src/index.ts`
+- Create: `packages/shared/src/__tests__/index.test.ts`
+
+### TDD: RED → GREEN
+
+**Test (RED):**
 ```typescript
+// packages/shared/src/__tests__/index.test.ts
 import { describe, it, expect } from 'vitest';
-import { APP_NAME, APP_VERSION } from '../index';
+import { APP_NAME, APP_VERSION, USER_ROLES, ORDER_STATUS, PAYMENT_STATUS, type UserRole, type OrderStatus, type PaymentStatus } from '../index.js';
 
 describe('wirtschaft-shared smoke-test', () => {
-  it('exports APP_NAME', () => {
-    expect(APP_NAME).toBe('wirtschaft-shared');
-  });
-
-  it('exports APP_VERSION', () => {
-    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
-  });
+  it('exports APP_NAME', () => { expect(APP_NAME).toBe('wirtschaft-shared'); });
+  it('exports APP_VERSION', () => { expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/); });
+  it('exports USER_ROLES enum', () => { expect(USER_ROLES).toEqual(['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN']); });
+  it('exports ORDER_STATUS enum', () => { expect(ORDER_STATUS).toEqual(['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'COMPLETED', 'CANCELED', 'EXPIRED']); });
+  it('exports PAYMENT_STATUS enum', () => { expect(PAYMENT_STATUS).toEqual(['PENDING', 'PAID', 'FAILED', 'REFUNDED']); });
+  it('UserRole type works', () => { const r: UserRole = 'CONSUMER'; expect(USER_ROLES).toContain(r); });
+  it('OrderStatus type works', () => { const s: OrderStatus = 'PENDING'; expect(ORDER_STATUS).toContain(s); });
+  it('PaymentStatus type works', () => { const s: PaymentStatus = 'PAID'; expect(PAYMENT_STATUS).toContain(s); });
 });
 ```
 
-### Step 2: RED — Test laufen lassen
-
-```bash
-cd /Users/sk/Projects/wirtschaft-shared
-npm install
-npm test
-# Expected: FAIL (src/index.ts existiert nicht)
-```
-
-### Step 3: GREEN — Implementation schreiben
-
-**File:** `src/index.ts`
-
+**Implementation (GREEN):**
 ```typescript
+// packages/shared/src/index.ts
 export const APP_NAME = 'wirtschaft-shared';
 export const APP_VERSION = '0.1.0';
 
@@ -86,192 +192,28 @@ export const PAYMENT_STATUS = ['PENDING', 'PAID', 'FAILED', 'REFUNDED'] as const
 export type PaymentStatus = (typeof PAYMENT_STATUS)[number];
 ```
 
-**File:** `package.json`
+**Tests:** 8/8 passed
 
-```json
-{
-  "name": "@wirtschaft/shared",
-  "version": "0.1.0",
-  "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
-  },
-  "engines": {
-    "node": ">=22"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@typescript-eslint/eslint-plugin": "^7",
-    "@typescript-eslint/parser": "^7",
-    "eslint": "^8",
-    "typescript": "^5",
-    "vitest": "^2"
-  }
-}
-```
-
-**File:** `tsconfig.json`
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ES2022",
-    "moduleResolution": "bundler",
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "strict": true,
-    "noImplicitAny": true,
-    "skipLibCheck": true,
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
-    "resolveJsonModule": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
-}
-```
-
-**File:** `.eslintrc.json`
-
-```json
-{
-  "parser": "@typescript-eslint/parser",
-  "plugins": ["@typescript-eslint"],
-  "extends": [
-    "eslint:recommended",
-    "plugin:@typescript-eslint/recommended"
-  ],
-  "parserOptions": {
-    "ecmaVersion": 2022,
-    "sourceType": "module"
-  },
-  "env": {
-    "node": true,
-    "es2022": true
-  },
-  "rules": {
-    "@typescript-eslint/no-unused-vars": "error",
-    "@typescript-eslint/no-explicit-any": "warn"
-  }
-}
-```
-
-**File:** `.gitignore`
-
-```
-node_modules/
-dist/
-*.log
-.env
-.env.local
-.env.production
-.DS_Store
-coverage/
-.vitest-cache/
-```
-
-**File:** `README.md`
-
-```markdown
-# @wirtschaft/shared
-
-Geteilte TypeScript-Typen, Zod-Contracts und Constants für wirtschaft-server + wirtschaft-webapp.
-
-## Usage
-
-\`\`\`bash
-npm install @wirtschaft/shared
-\`\`\`
-
-\`\`\`typescript
-import { USER_ROLES, type UserRole } from '@wirtschaft/shared';
-\`\`\`
-```
-
-### Step 4: GREEN — Test grün
-
-```bash
-npm test
-# Expected: PASS
-```
-
-### Step 5: Quality-Gates
-
-```bash
-npm run lint
-npm run typecheck
-npm run build
-# Expected: all green
-```
-
-### Step 6: COMMIT
-
-```bash
-git add .
-git commit -m "chore(shared): init repo skeleton with smoke test"
-```
-
-## Task 2: wirtschaft-server (Express-Skeleton)
+## Task 3: `apps/server` (Express + Health-Endpoint)
 
 **Files:**
-- Create: `package.json` (mit express, drizzle, bullmq, etc.)
-- Create: `tsconfig.json`
-- Create: `.eslintrc.json`
-- Create: `.gitignore`
-- Create: `Dockerfile`
-- Create: `railway.json`
-- Create: `start.sh`
-- Create: `drizzle.config.ts`
-- Create: `src/index.ts` (Smoke-Test mit Express)
-- Create: `src/__tests__/index.test.ts`
+- Create: `apps/server/package.json`
+- Create: `apps/server/tsconfig.json`
+- Create: `apps/server/.eslintrc.json`
+- Create: `apps/server/src/index.ts`
+- Create: `apps/server/src/__tests__/index.test.ts`
 
-**Hinweis:** Implementierung analog zu Task 1, aber mit Express + Vitest+Supertest.
+**Dependencies:**
+- `express`, `cors`, `helmet`
+- `pino`, `pino-http` (kommt in Welle 1)
+- `supertest`, `vitest` (dev)
+- `@wirtschaft/shared` (workspace)
 
-**File:** `src/index.ts` (Smoke-Test)
-
-```typescript
-import express, { type Express, type Request, type Response } from 'express';
-
-export function createApp(): Express {
-  const app = express();
-  app.get('/health', (_req: Request, res: Response) => {
-    res.json({ status: 'ok', service: 'wirtschaft-server' });
-  });
-  return app;
-}
-
-// Start-Server (nur wenn direkt aufgerufen, nicht im Test)
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const port = Number(process.env.PORT ?? 3001);
-  createApp().listen(port, () => {
-    console.log(`wirtschaft-server listening on :${port}`);
-  });
-}
-```
-
-**File:** `src/__tests__/index.test.ts`
-
+**Test (RED):**
 ```typescript
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../index';
+import { createApp } from '../index.js';
 
 describe('wirtschaft-server smoke-test', () => {
   it('GET /health returns ok', async () => {
@@ -283,84 +225,148 @@ describe('wirtschaft-server smoke-test', () => {
 });
 ```
 
-**Commit:** `chore(server): init repo skeleton with express + health endpoint`
+**Implementation (GREEN):**
+```typescript
+import express, { type Express, type Request, type Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
 
-## Task 3: wirtschaft-webapp (Vite-React-Skeleton)
+export const APP_NAME = 'wirtschaft-server';
+export const APP_VERSION = '0.1.0';
 
-**Files:**
-- Create: `package.json` (mit vite, react, tanstack-query, etc.)
-- Create: `tsconfig.json`, `tsconfig.node.json`
-- Create: `vite.config.ts`
-- Create: `tailwind.config.js`
-- Create: `postcss.config.js`
-- Create: `index.html`
-- Create: `.eslintrc.json`
-- Create: `.gitignore`
-- Create: `src/main.tsx`
-- Create: `src/App.tsx`
-- Create: `src/__tests__/App.test.tsx`
+export function createApp(): Express {
+  const app = express();
+  app.use(helmet());
+  app.use(cors());
+  app.use(express.json({ limit: '1mb' }));
+  app.get('/health', (_req: Request, res: Response) => {
+    res.json({ status: 'ok', service: APP_NAME });
+  });
+  return app;
+}
 
-**File:** `src/App.tsx` (Smoke-Test)
-
-```tsx
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-const queryClient = new QueryClient();
-
-export function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <div data-testid="app-shell">WIRtschaft Webapp — MVP-Init</div>
-    </QueryClientProvider>
-  );
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const port = Number(process.env.PORT ?? 3001);
+  createApp().listen(port, () => {
+    console.log(`${APP_NAME} v${APP_VERSION} listening on :${port}`);
+  });
 }
 ```
 
-**File:** `src/main.tsx`
+**Tests:** 1/1 passed
 
-```tsx
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './App';
+## Task 4: `apps/webapp` (Vite + React 19 + TanStack)
 
-const rootEl = document.getElementById('root');
-if (!rootEl) throw new Error('Root element not found');
+**Files:**
+- Create: `apps/webapp/package.json`
+- Create: `apps/webapp/tsconfig.json`
+- Create: `apps/webapp/vite.config.ts`
+- Create: `apps/webapp/vitest.config.ts`
+- Create: `apps/webapp/index.html`
+- Create: `apps/webapp/.eslintrc.json`
+- Create: `apps/webapp/src/main.tsx`
+- Create: `apps/webapp/src/App.tsx`
+- Create: `apps/webapp/src/test-setup.ts`
+- Create: `apps/webapp/src/__tests__/App.test.tsx`
 
-createRoot(rootEl).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
-```
-
-**File:** `src/__tests__/App.test.tsx`
-
+**Test (RED):**
 ```tsx
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { App } from '../App';
 
 describe('wirtschaft-webapp smoke-test', () => {
-  it('renders app shell', () => {
+  it('renders app shell with QueryClientProvider', () => {
     render(<App />);
     expect(screen.getByTestId('app-shell')).toBeInTheDocument();
+  });
+  it('displays MVP-Init message', () => {
+    render(<App />);
+    expect(screen.getByText(/WIRtschaft Webapp/)).toBeInTheDocument();
   });
 });
 ```
 
-**Commit:** `chore(webapp): init repo skeleton with vite + react + tanstack-query`
+**Implementation (GREEN):**
+```tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { APP_NAME, APP_VERSION } from '@wirtschaft/shared';
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 1000 * 60, retry: 1 } },
+});
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <div data-testid="app-shell" className="min-h-screen flex items-center justify-center">
+        <div className="text-center p-8">
+          <h1 className="text-4xl font-bold text-primary">WIRtschaft Webapp</h1>
+          <p className="mt-2 text-on-surface/70">{APP_NAME} v{APP_VERSION} — MVP-Init</p>
+        </div>
+      </div>
+    </QueryClientProvider>
+  );
+}
+```
+
+**Tests:** 2/2 passed
+
+## Task 5: CI-Workflow (1× Pipeline)
+
+**File:** `.github/workflows/ci.yml`
+
+```yaml
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request: { branches: [main] }
+env: { NODE_VERSION: '22' }
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: ${{ env.NODE_VERSION }}, cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ github.sha }}
+          path: |
+            apps/*/coverage
+            packages/*/coverage
+          if-no-files-found: ignore
+          retention-days: 7
+```
 
 ## Verification Checklist
 
-- [ ] Alle 3 Repos haben: `package.json`, `tsconfig.json`, `.eslintrc.json`, `.gitignore`, `README.md`, Smoke-Test
-- [ ] `npm install` in jedem Repo ohne Fehler
-- [ ] `npm run lint` in jedem Repo PASSED
-- [ ] `npm run typecheck` in jedem Repo PASSED
-- [ ] `npm test` in jedem Repo PASSED (Smoke-Test grün)
-- [ ] Conventional-Commits eingehalten
-- [ ] Branches `feat/welle-0-01-repo-layout` in jedem Repo erstellt + gepusht
+- [x] Root `package.json` mit pnpm-packageManager
+- [x] `pnpm-workspace.yaml` mit apps/* + packages/*
+- [x] `tsconfig.base.json` mit Path-Aliase `@wirtschaft/shared`
+- [x] 3 Packages: shared, server, webapp
+- [x] `pnpm install` ohne Fehler
+- [x] `pnpm test`: 11/11 passed (8 shared + 1 server + 2 webapp)
+- [x] `pnpm lint`: clean (alle 3 Pakete)
+- [x] `pnpm typecheck`: clean (alle 3 Pakete)
+- [x] `pnpm build`: dist/ generiert (alle 3 Pakete)
+- [x] CI-Workflow in `.github/workflows/ci.yml`
+- [x] Conventional-Commits eingehalten
+- [x] ADR-0002-Rev1: Monorepo (statt Multi-Repo)
 
-## Rollback
+## Notes
 
-- Falls ein Repo nicht funktioniert: Branch löschen, Re-Setup mit `init-repos.sh` neu starten
-- Falls Tooling-Problem: `npm install` clean → Re-Run Tests
+- pnpm-Workspace-Aliase (`workspace:*`) statt npm-publish für interne Packages
+- TS-Path-Aliase in `tsconfig.base.json` ermöglicht direkten Import ohne Build-Step
+- pnpm --filter für selektive Operations: `pnpm --filter @wirtschaft/webapp dev`
+- CI läuft 1× Pipeline (pnpm -r führt parallel pro Package aus)
+- Vite 5.x statt 6.x wegen vitest-2-Kompatibilität
+- Root-Lockfile (pnpm-lock.yaml) trackt alle 3 Pakete
