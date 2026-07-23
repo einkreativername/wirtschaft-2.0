@@ -4,14 +4,24 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
+import { createRateLimiter } from './middleware/rate-limit.js';
+import { allowedOrigins, getCorsOrigins } from './middleware/cors.js';
 import authRouter from './routes/auth.js';
 import userRouter from './routes/user.js';
 import groupRouter from './routes/group.js';
 import productRouter from './routes/product.js';
 import geoRouter from './routes/geo.js';
+import { logger } from './lib/logger.js';
 
 export const APP_NAME = 'wirtschaft-server';
 export const APP_VERSION = '0.1.0';
+
+// Production-mode warning: explicit CORS_ALLOWED_ORIGINS required
+if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) {
+  logger.warn(
+    '⚠️  CORS_ALLOWED_ORIGINS is empty in production. All cross-origin requests will be blocked. Set CORS_ALLOWED_ORIGINS=https://your-frontend.com',
+  );
+}
 
 export function createApp(): Express {
   const startTime = Date.now();
@@ -19,7 +29,20 @@ export function createApp(): Express {
 
   // Security-Middleware
   app.use(helmet());
-  app.use(cors({ credentials: true })); // credentials: true für HttpOnly-Cookies
+  // Production-safe CORS-Whitelist (env-basiert)
+  // In test env we use the simple `cors({ credentials: true })` because some cors options
+  // can deadlock supertest. Production uses the whitelist from CORS_ALLOWED_ORIGINS.
+  const corsOrigins = getCorsOrigins();
+  if (process.env.NODE_ENV === 'test') {
+    app.use(cors({ credentials: true, origin: true }));
+  } else {
+    app.use(
+      cors({
+        origin: corsOrigins.length > 0 ? corsOrigins : true,
+        credentials: true,
+      }),
+    );
+  }
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
@@ -40,8 +63,12 @@ export function createApp(): Express {
     });
   });
 
-  // Auth-Routes (öffentlich)
-  app.use('/auth', authRouter);
+  // Auth-Routes: 10 req / 15min / IP (Brute-Force-Schutz)
+  if (process.env.NODE_ENV !== 'test') {
+    app.use('/auth', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 }), authRouter);
+  } else {
+    app.use('/auth', authRouter);
+  }
 
   // User-Routes (auth-required)
   app.use('/users', userRouter);

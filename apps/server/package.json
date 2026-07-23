@@ -18,7 +18,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "start": "node dist/index.js",
-    "db:push": "tsx src/db/migrate.ts",
+    "db:migrate": "tsx src/db/migrate.ts",
     "db:reset": "bash ../../scripts/db-reset.sh",
     "db:studio": "drizzle-kit studio",
     "db:generate": "drizzle-kit generate"
@@ -32,6 +32,7 @@
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.45.2",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.6.0",
     "file-type": "^22.0.1",
     "helmet": "^8.0.0",
     "ioredis": "^5.11.1",
@@ -39,6 +40,7 @@
     "pg": "^8.22.0",
     "pino": "^9.5.0",
     "pino-http": "^10.3.0",
+    "pino-roll": "^4.0.0",
     "sharp": "^0.35.3",
     "zod": "^4.4.3"
   },
@@ -47,6 +49,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
+    "@types/express-rate-limit": "^6.0.2",
     "@types/file-type": "^10.9.3",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/pg": "^8.20.0",
