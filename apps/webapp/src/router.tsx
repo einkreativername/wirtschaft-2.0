@@ -10,6 +10,10 @@ import { ProductDetail } from './pages/products/ProductDetail.js';
 import { ProfilePage } from './pages/me/ProfilePage.js';
 import { LandingPage } from './pages/LandingPage.js';
 import { PageTransition } from './components/PageTransition.js';
+import { CartPage } from './pages/cart/CartPage.js';
+import { CheckoutPage } from './pages/checkout/CheckoutPage.js';
+import { OrdersListPage } from './pages/orders/OrdersListPage.js';
+import { OrderDetailPage } from './pages/orders/OrderDetailPage.js';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -57,6 +61,38 @@ function AnimatedRoutes() {
             element={
               <AuthGuard>
                 <ProfilePage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/cart"
+            element={
+              <AuthGuard>
+                <CartPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <AuthGuard>
+                <CheckoutPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <AuthGuard>
+                <OrdersListPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/orders/:id"
+            element={
+              <AuthGuard>
+                <OrderDetailPage />
               </AuthGuard>
             }
           />
