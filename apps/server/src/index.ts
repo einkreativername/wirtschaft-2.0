@@ -1,5 +1,7 @@
 import { createApp } from './app.js';
 import { logger } from './lib/logger.js';
+import { shutdownWorkers } from './lib/queues.js';
+import { loadWorkers } from './workers/index.js';
 
 const port = Number(process.env.PORT ?? 3001);
 const app = createApp();
@@ -7,20 +9,41 @@ const app = createApp();
 const server = app.listen(port, () => {
   logger.info(
     { port, service: 'wirtschaft-server', env: process.env.NODE_ENV ?? 'development' },
-    `${'wirtschaft-server'} listening on :${port}`,
+    `wirtschaft-server listening on :${port}`,
   );
   logger.info(`Health:     http://localhost:${port}/health`);
   logger.info(`Readiness:  http://localhost:${port}/health/ready`);
 });
 
-// Graceful shutdown
-const shutdown = (signal: string) => {
-  logger.info({ signal }, 'Shutting down gracefully...');
-  server.close(() => {
-    logger.info('Server closed');
-    process.exit(0);
+// Workers beim Start registrieren
+loadWorkers().catch((err) => {
+  logger.error({ err: (err as Error).message }, 'failed to load workers');
+});
+
+// Graceful-Shutdown
+let shuttingDown = false;
+const shutdown = async (signal: string): Promise<void> => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, 'shutdown signal received');
+
+  // 1. HTTP-Server schließen (keine neuen Connections)
+  server.close((err) => {
+    if (err) logger.error({ err: err.message }, 'http server close error');
+    else logger.info('http server closed');
   });
+
+  // 2. Workers + Queues + Redis-Connection
+  try {
+    await shutdownWorkers();
+  } catch (err) {
+    logger.error({ err: (err as Error).message }, 'workers shutdown error');
+  }
+
+  logger.info('shutdown complete');
+  // 3. Force-exit nach kurzer Verzögerung
+  setTimeout(() => process.exit(0), 100).unref();
 };
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
