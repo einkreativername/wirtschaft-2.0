@@ -15,10 +15,13 @@ const app = createApp();
 
 async function cleanup() {
   await db.delete(userGroups);
-  // Lösche alle Groups mit "Route-Test" Präfix (egal welcher Name)
-  await db.execute(`DELETE FROM wirtschaft2.groups WHERE name LIKE 'Route-Test%'`);
+  // Lösche alle Test-Groups: 'Route-Test%' (group.test.ts) + 'TEST-CATALOG-GROUP' (catalog)
+  // + 'Holzmanufaktur%' (pre-existing HANDWERK leak from manual testing)
+  await db.execute(`DELETE FROM wirtschaft2.groups WHERE name LIKE 'Route-Test%' OR name = 'TEST-CATALOG-GROUP' OR name LIKE 'Holzmanufaktur%'`);
   await db.delete(users).where(eq(users.email, 'group-route-test@wirtschaft.local'));
   await db.delete(users).where(eq(users.email, 'group-route-test2@wirtschaft.local'));
+  await db.delete(users).where(eq(users.email, 'catalog-test@wirtschaft.local'));
+  await db.delete(users).where(eq(users.email, 'catalog-test2@wirtschaft.local'));
 }
 
 describe('POST /groups (Create Group)', () => {

@@ -286,3 +286,96 @@ export type UserGroup = typeof userGroups.$inferSelect;
 export type NewUserGroup = typeof userGroups.$inferInsert;
 export type GroupInvitation = typeof groupInvitations.$inferSelect;
 export type NewGroupInvitation = typeof groupInvitations.$inferInsert;
+
+// ─── Catalog: Products + Offers (Welle 2, ADR-0007-Rev1) ──────
+
+/**
+ * Product-Categories
+ */
+export const PRODUCT_CATEGORIES = [
+  'GEMUESE',
+  'OBST',
+  'BROT',
+  'MILCHPRODUKTE',
+  'EIER',
+  'FLEISCH',
+  'FISCH',
+  'MOEBEL',
+  'WERKZEUG',
+  'HOLZPRODUKTE',
+  'METALLPRODUKTE',
+  'TEXTILIEN',
+  'HAUSVERWALTUNG_SERVICE',
+  'GASTRO',
+  'GESUNDHEIT',
+  'BILDUNG',
+  'SONSTIGE',
+] as const;
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+
+/**
+ * Product-Units
+ */
+export const PRODUCT_UNITS = ['kg', 'liter', 'stueck', 'bund', 'karton', 'portion', 'stunde', 'qm'] as const;
+export type ProductUnit = (typeof PRODUCT_UNITS)[number];
+
+/**
+ * Products (1:n zu groups)
+ */
+export const products = pgTable('products', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  groupId: bigint('group_id', { mode: 'number' }).notNull().references(() => groups.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 255 }).notNull(),
+  slug: varchar('slug', { length: 255 }).unique(),
+  description: text('description'),
+  category: varchar('category', { length: 64 }).$type<ProductCategory>().notNull(),
+  unit: varchar('unit', { length: 32 }).$type<ProductUnit>().notNull().default('stueck'),
+  priceCents: bigint('price_cents', { mode: 'number' }).notNull(),
+  currency: varchar('currency', { length: 3 }).notNull().default('EUR'),
+  stockQuantity: integer('stock_quantity').notNull().default(0),
+  minOrderQuantity: integer('min_order_quantity').notNull().default(1),
+  maxOrderQuantity: integer('max_order_quantity'),
+  imageUrl: text('image_url'),
+  isOrganic: boolean('is_organic').notNull().default(false),
+  isActive: boolean('is_active').notNull().default(true),
+  viewCount: integer('view_count').notNull().default(0),
+  orderCount: integer('order_count').notNull().default(0),
+  metadata: jsonb('metadata').notNull().default({}),
+  createdBy: bigint('created_by', { mode: 'number' }).notNull().references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  groupIdIdx: index('idx_products_group_id').on(t.groupId),
+  categoryIdx: index('idx_products_category').on(t.category),
+  isActiveIdx: index('idx_products_is_active').on(t.isActive),
+}));
+
+export const OFFER_STATUSES = ['AVAILABLE', 'RESERVED', 'SOLD_OUT', 'EXPIRED'] as const;
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+/**
+ * Offers (Verfügbarkeits-Zeitfenster für Products)
+ */
+export const offers = pgTable('offers', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  productId: bigint('product_id', { mode: 'number' }).notNull().references(() => products.id, { onDelete: 'cascade' }),
+  availableFrom: timestamp('available_from', { withTimezone: true }).notNull(),
+  availableUntil: timestamp('available_until', { withTimezone: true }),
+  quantity: integer('quantity').notNull(),
+  reservedQuantity: integer('reserved_quantity').notNull().default(0),
+  status: varchar('status', { length: 16 }).$type<OfferStatus>().notNull().default('AVAILABLE'),
+  notes: text('notes'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  productIdIdx: index('idx_offers_product_id').on(t.productId),
+  statusIdx: index('idx_offers_status').on(t.status),
+}));
+
+// Type-Exports
+export type Product = typeof products.$inferSelect;
+export type NewProduct = typeof products.$inferInsert;
+export type Offer = typeof offers.$inferSelect;
+export type NewOffer = typeof offers.$inferInsert;
