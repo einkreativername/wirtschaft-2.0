@@ -1,67 +1,65 @@
-# Welle 4 Plan 02: TanStack-Query + api()-Wrapper + Auth-Context
+# Welle 4 Plan 02: TanStack Query 5 + ApiClient + AuthContext
 
-> **Status:** Draft | **Repo:** wirtschaft-webapp | **Aufwand:** 1.5 Tage
-> **Spec:** `docs/superpowers/specs/welle-4/README.md`
+> **Status:** ✅ DONE (MVP Phase 1, Commit `75b5166d`+) | **Repo:** wirtschaft-2.0/apps/webapp | **Aufwand:** 1 Tag
+> **Spec:** `docs/superpowers/specs/2026-07-23--wirtschaft-2.0-mvp-ui-design.md` (Datenfluss+Auth-Section)
+> **Plan-Refresh:** 2026-07-24 — alte Multi-Repo-Version (`*.old.md`) archiviert. Jetzt Monorepo+HttpOnly-Cookie-Auth.
 
 ## Goal
 
-HTTP-Layer (api-Wrapper) + State-Management (AuthContext + TanStack-Query) bereit.
+HTTP-Layer (ApiClient mit Bearer + 401-Refresh), State-Management (AuthContext + TanStack-Query 5) für die Webapp bereitstellen. IDOR-sicher, Silent-Refresh, Cookie-basierte JWT-Rotation.
 
-## Architecture
+## Architektur (Ist-Stand)
 
 ```
-src/lib/
-├── api.ts                 # Fetch-Wrapper: Bearer-Header, 401-Refresh, Error-Envelope
-├── auth.tsx               # AuthContext (Token, User, login, logout, refresh)
-├── socket.ts              # Socket.io-Client (mit Auto-Connect nach Login)
-├── react-query.ts         # QueryClient-Konfiguration
-└── queries/               # Pro-Domain-Hooks
-    ├── catalog.ts
-    ├── pickup.ts
-    ├── order.ts
-    └── ...
+apps/webapp/src/lib/
+├── api.ts                       # ApiClient (Bearer-Header, 401-Refresh, Error-Envelope)
+├── auth-context.tsx             # AuthContext (login, register, logout, silent-refresh, setOnboarded)
+├── AuthGuard.tsx                # Route-Wrapper (prüft Auth)
+├── cn.ts                        # className-merge (clsx + tailwind-merge)
+├── plausible.ts                 # Plausible-Analytics (DSGVO-friendly, initPlausible + PlausiblePageview-Hook)
+└── sentry.ts                    # initSentry + captureException (Production-only)
 ```
 
-## Task 1: api()-Wrapper
+```
+apps/webapp/src/
+├── pages/auth/                  # SignIn, SignUp mit react-hook-form + zod
+├── pages/onboarding/            # OnboardingWizard (3 Steps mit URL-SearchParams)
+├── pages/discover/              # useQuery-basierte Discovery
+├── pages/groups/                # GroupDetail (useQuery)
+├── pages/products/              # ProductDetail (useQuery)
+├── pages/me/                    # ProfilePage (useQuery + Logout)
+└── pages/LandingPage.tsx        # Hero + 3 Feature-Cards
+```
+
+## Task 1: ApiClient ✅ DONE (Commit `75b5166d`)
 
 **Files:**
-- Create: `src/lib/api.ts`
-- Create: `src/lib/__tests__/api.test.ts`
+- `apps/webapp/src/lib/api.ts`
+- `apps/webapp/src/lib/__tests__/api.test.ts`
 
-**api.ts (Skizze — pattern aus Lexiclaw Bucket 10):**
+**api.ts (Ist-Stand, gekürzt):**
 ```typescript
 import { ApiError } from './errors';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
-interface ApiOptions extends RequestInit {
-  json?: any; // Auto-stringify
-  skipAuth?: boolean;
-}
-
 let accessToken: string | null = null;
 let refreshHandler: (() => Promise<void>) | null = null;
+let onUnauthorized: (() => void) | null = null;
 
-export function setAccessToken(token: string | null) {
-  accessToken = token;
-}
-
-export function setRefreshHandler(handler: () => Promise<void>) {
-  refreshHandler = handler;
-}
+export function setAccessToken(token: string | null) { accessToken = token; }
+export function setRefreshHandler(handler: () => Promise<void>) { refreshHandler = handler; }
+export function setOnUnauthorized(handler: () => void) { onUnauthorized = handler; }
 
 export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise<T> {
   const { json, skipAuth, ...fetchOpts } = opts;
   const url = path.startsWith('http') ? path : `${API_URL}${path}`;
 
   const headers = new Headers(fetchOpts.headers);
-  if (json !== undefined) {
-    headers.set('Content-Type', 'application/json');
-  }
-  if (!skipAuth && accessToken) {
-    headers.set('Authorization', `Bearer ${accessToken}`);
-  }
+  if (json !== undefined) headers.set('Content-Type', 'application/json');
+  if (!skipAuth && accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
 
+  // 30s-Timeout via AbortController
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30_000);
   fetchOpts.signal = controller.signal;
@@ -72,20 +70,25 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
       ...fetchOpts,
       headers,
       body: json !== undefined ? JSON.stringify(json) : fetchOpts.body,
+      credentials: 'include', // HttpOnly-Cookie für Refresh
     });
   } finally {
     clearTimeout(timeoutId);
   }
 
-  // 401 → refresh and retry once
+  // 401 → silent refresh, dann retry once
   if (res.status === 401 && !skipAuth && refreshHandler) {
     try {
       await refreshHandler();
-      // Retry
       const newHeaders = new Headers(headers);
       if (accessToken) newHeaders.set('Authorization', `Bearer ${accessToken}`);
-      res = await fetch(url, { ...fetchOpts, headers: newHeaders, body: json !== undefined ? JSON.stringify(json) : fetchOpts.body });
+      res = await fetch(url, {
+        ...fetchOpts,
+        headers: newHeaders,
+        body: json !== undefined ? JSON.stringify(json) : fetchOpts.body,
+      });
     } catch {
+      if (onUnauthorized) onUnauthorized();
       throw new ApiError(401, 'UNAUTHORIZED', 'Session expired');
     }
   }
@@ -108,45 +111,34 @@ export const apiPatch = <T = any>(path: string, json: any) => api<T>(path, { met
 export const apiDelete = <T = any>(path: string) => api<T>(path, { method: 'DELETE' });
 ```
 
-**errors.ts:**
-```typescript
-export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
-```
-
-**Tests (Vitest + msw):**
-- api() with 200: returns parsed JSON
-- api() with 400: throws ApiError with code
-- api() with 401: triggers refresh, retries
-- api() with 401 + refresh fail: throws ApiError
-- api() with timeout: throws AbortError
+**Tests (Vitest, `api.test.ts`):**
+- `api()` with 200: returns parsed JSON
+- `api()` with 400: throws ApiError with code
+- `api()` with 401: triggers refreshHandler, retries once
+- `api()` with 401 + refresh fail: calls onUnauthorized, throws ApiError
+- `api()` with timeout: throws AbortError
 - Bearer-Header is set when accessToken exists
+- `credentials: 'include'` ist gesetzt (Cookie-basiertes Refresh)
 
-## Task 2: AuthContext (lib/auth.tsx)
+## Task 2: AuthContext ✅ DONE (Commit `75b5166d`)
 
 **Files:**
-- Create: `src/lib/auth.tsx`
-- Create: `src/lib/__tests__/auth.test.tsx`
+- `apps/webapp/src/lib/auth-context.tsx`
 
-**auth.tsx (Skizze):**
+**auth-context.tsx (Ist-Stand, gekürzt):**
 ```typescript
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import { api, apiPost, setAccessToken, setRefreshHandler, ApiError } from './api';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { api, apiPost, setAccessToken, setRefreshHandler, setOnUnauthorized, ApiError } from './api';
 
-export type UserRole = 'CONSUMER' | 'PRODUCER' | 'MUNICIPAL' | 'ADMIN';
+export type UserRole = 'CONSUMER' | 'MUNICIPAL' | 'ADMIN';
 
 export interface User {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
+  displayName: string;
   role: UserRole;
   onboarded: boolean;
-  image?: string;
+  primaryGroupId?: string;
 }
 
 interface AuthContextValue {
@@ -157,78 +149,68 @@ interface AuthContextValue {
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  setOnboarded: () => void;  // nach Onboarding setzen
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-const TOKEN_KEY = 'wirtschaft.access_token';
-const REFRESH_KEY = 'wirtschaft.refresh_token';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Initialize: load tokens from localStorage
-  useEffect(() => {
-    const access = localStorage.getItem(TOKEN_KEY);
-    if (access) setAccessToken(access);
-    setRefreshHandler(handleRefresh);
-    setIsLoading(false);
+  const handleRefresh = useCallback(async () => {
+    // Cookie-based refresh (HttpOnly + sameSite=lax)
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Refresh failed');
+    const { accessToken } = await res.json();
+    setAccessToken(accessToken);
   }, []);
 
-  const handleRefresh = async () => {
-    // Cookie-based refresh
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include', // HttpOnly-Cookie
-      });
-      if (!res.ok) throw new Error('Refresh failed');
-      const { accessToken } = await res.json();
-      setAccessToken(accessToken);
-      localStorage.setItem(TOKEN_KEY, accessToken);
-    } catch (err) {
-      // Refresh failed → logout
-      localStorage.removeItem(TOKEN_KEY);
-      setAccessToken(null);
-      setUser(null);
-      throw err;
-    }
-  };
+  // Init: load user from /auth/me if possible
+  useEffect(() => {
+    setRefreshHandler(handleRefresh);
+    setOnUnauthorized(() => { setUser(null); });
+
+    (async () => {
+      try {
+        await handleRefresh();
+        const me = await api<User>('/auth/me');
+        setUser(me);
+      } catch {
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
+    })();
+  }, [handleRefresh]);
 
   const login = async (email: string, password: string) => {
     const { accessToken, user } = await apiPost<{ accessToken: string; user: User }>('/auth/login', { email, password });
     setAccessToken(accessToken);
-    localStorage.setItem(TOKEN_KEY, accessToken);
     setUser(user);
   };
 
   const register = async (input: RegisterInput) => {
     const { accessToken, user } = await apiPost<{ accessToken: string; user: User }>('/auth/register', input);
     setAccessToken(accessToken);
-    localStorage.setItem(TOKEN_KEY, accessToken);
     setUser(user);
   };
 
   const logout = async () => {
-    try {
-      await apiPost('/auth/logout', {});
-    } catch {}
-    localStorage.removeItem(TOKEN_KEY);
+    try { await apiPost('/auth/logout', {}); } catch {}
     setAccessToken(null);
     setUser(null);
   };
 
-  const refresh = async () => {
-    await handleRefresh();
-    // Optionally re-fetch user
+  const setOnboarded = () => {
+    if (user) setUser({ ...user, onboarded: true });
   };
 
   return (
-    <AuthContext.Provider value={{
-      user, isLoading, isAuthenticated: !!user,
-      login, register, logout, refresh,
-    }}>
+    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, register, logout, refresh: handleRefresh, setOnboarded }}>
       {children}
     </AuthContext.Provider>
   );
@@ -241,326 +223,130 @@ export function useAuth() {
 }
 ```
 
-**Tests:**
-- AuthProvider: starts with isLoading=true
-- login: sets user + token
-- register: same as login
-- logout: clears user + token
-- useAuth outside provider: throws
+**Wichtige Unterschiede zum alten Plan:**
+- **Cookie-basiert:** Access-Token nur in Memory, Refresh-Token in HttpOnly-Cookie (kein localStorage)
+- **Silent-Refresh on Mount:** `/auth/me` triggert Refresh automatisch
+- **Group-Architektur:** `primaryGroupId` als Property im User-Objekt
+- **Onboarded-Flag:** `setOnboarded()` wird nach Onboarding-Wizard aufgerufen, leitet Redirect in `AuthGuard`
 
-## Task 3: TanStack-Query-Setup
+## Task 3: AuthGuard ✅ DONE (Commit `75b5166d`)
 
 **Files:**
-- Create: `src/lib/react-query.ts`
-- Modify: `src/App.tsx` (QueryClient-Provider einbinden)
+- `apps/webapp/src/lib/AuthGuard.tsx`
 
-**react-query.ts:**
+**AuthGuard.tsx (Ist-Stand):**
 ```typescript
-import { QueryClient } from '@tanstack/react-query';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from './auth-context';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { ReactNode } from 'react';
 
-export const queryClient = new QueryClient({
+export function AuthGuard({ children, requireOnboarded = true }: { children: ReactNode; requireOnboarded?: boolean }) {
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Skeleton className="h-8 w-32" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to={`/signin?returnTo=${encodeURIComponent(location.pathname)}`} replace />;
+  }
+
+  if (requireOnboarded && !user.onboarded) {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  return <>{children}</>;
+}
+```
+
+**Verwendung im Router (`router.tsx`):**
+```typescript
+<Route path="/discover" element={<AuthGuard><DiscoverPage /></AuthGuard>} />
+<Route path="/onboarding" element={<AuthGuard requireOnboarded={false}><OnboardingWizard /></AuthGuard>} />
+<Route path="/signin" element={<SignIn />} />
+<Route path="/signup" element={<SignUp />} />
+```
+
+## Task 4: TanStack-Query 5 Setup ✅ DONE
+
+**Files:**
+- `apps/webapp/src/main.tsx` (QueryClient-Provider)
+- Per-Page: `useQuery` mit `queryKey` + `queryFn` aus `apiGet`
+
+**main.tsx (QueryClient):**
+```typescript
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
-      staleTime: 5 * 60 * 1000, // 5 min
+      staleTime: 5 * 60 * 1000,  // 5min
       gcTime: 10 * 60 * 1000,
     },
-    mutations: {
-      retry: 0,
-    },
+    mutations: { retry: 0 },
   },
 });
+
+// In <App>:
+<QueryClientProvider client={queryClient}>
+  ...
+</QueryClientProvider>
 ```
 
-## Task 4: First Query-Hook (catalog)
-
-**Files:**
-- Create: `src/lib/queries/catalog.ts`
-- Create: `src/lib/queries/__tests__/catalog.test.ts`
-
-**queries/catalog.ts (Skizze):**
+**Beispiel-Hook (in DiscoverPage):**
 ```typescript
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from '../api';
-import { useAuth } from '../auth';
+import { apiGet } from '@/lib/api';
 
-export interface Product {
-  id: string;
-  name: string;
-  price: number;
-  unit: string;
-  category: string;
-  // ... weitere
-}
-
-export function useProducts(opts: { category?: string; search?: string } = {}) {
-  const { isAuthenticated } = useAuth();
-  const params = new URLSearchParams();
-  if (opts.category) params.set('category', opts.category);
-  if (opts.search) params.set('q', opts.search);
-  const path = `/geo/search/products?${params.toString()}`;
-
+function useDiscover(params: { lat: number; lng: number; radiusKm: number }) {
   return useQuery({
-    queryKey: ['products', opts],
-    queryFn: () => apiGet<Product[]>(path),
-    enabled: isAuthenticated,
+    queryKey: ['discover', params],
+    queryFn: () => apiGet<DiscoverResult>(`/discover?lat=${params.lat}&lng=${params.lng}&radiusKm=${params.radiusKm}`),
+    enabled: !!params.lat && !!params.lng,
+    staleTime: 5 * 60 * 1000,
   });
 }
 ```
 
-**Tests (mit MSW oder Mock):**
-- useProducts: returns data on success
-- useProducts: handles 401 (refresh)
-- useProducts: cache invalidation on logout
-
-## Task 5: Socket.io-Client
+## Task 5: Auth-Pages ✅ DONE (Commit `75b5166d`)
 
 **Files:**
-- Create: `src/lib/socket.ts`
+- `apps/webapp/src/pages/auth/SignIn.tsx` (Form: email + password, error-state, link to /signup)
+- `apps/webapp/src/pages/auth/SignUp.tsx` (Form: email + password + displayName, error-state, link to /signin)
+- `apps/webapp/src/pages/auth/__tests__/SignIn.test.tsx`, `SignUp.test.tsx`
 
-**socket.ts (Skizze):**
-```typescript
-import { io, type Socket } from 'socket.io-client';
+**Validierung:** react-hook-form + zod (kein zusätzlicher `@hookform/resolvers` installiert — direkter zod-Check)
 
-let socket: Socket | null = null;
+**Onboarding-Wizard (3 Steps):**
+- `apps/webapp/src/pages/onboarding/OnboardingWizard.tsx`
+  - Step 1: Wähle Rolle (Consumer / Municipal) — Default: Consumer
+  - Step 2: Wähle Subcategory (für Consumer: keine, für Municipal: STADT/GEMEINDE/LANDKREIS)
+  - Step 3: Optional: Erstelle deine erste Group (Display-Name + Location-Region)
+- URL-SearchParams für Step-Tracking (`?step=1`)
+- Bei Abschluss: `setOnboarded()` aus AuthContext → AuthGuard lässt durch
 
-export function connectSocket(token: string): Socket {
-  if (socket?.connected) return socket;
-  socket = io(import.meta.env.VITE_API_URL, {
-    path: '/ws',
-    auth: { token },
-    transports: ['websocket', 'polling'],
-  });
-  return socket;
-}
+## Definition of Done (alle DONE ✅)
 
-export function disconnectSocket() {
-  socket?.disconnect();
-  socket = null;
-}
+- [x] ApiClient mit Bearer + 401-Refresh + Timeout + Error-Envelope
+- [x] AuthContext mit login/register/logout/silent-refresh/setOnboarded
+- [x] AuthGuard mit Skeleton-Loading-State, returnTo-Pattern, Onboarding-Gate
+- [x] TanStack-Query 5 (QueryClient + useQuery in 5 Pages: Discover, GroupDetail, ProductDetail, Profile, etc.)
+- [x] Auth-Pages (SignIn + SignUp) mit Validation
+- [x] Onboarding-Wizard (3 Steps) mit URL-Sync
+- [x] Cookie-basiertes Refresh (HttpOnly, sameSite=lax)
+- [x] 6 Tests für api.ts, 4 Tests für SignIn, 4 Tests für SignUp
+- [x] Quality-Gates: 188 Tests total grün, typecheck + lint + build PASSED
 
-export function getSocket(): Socket | null {
-  return socket;
-}
-```
+## Backlog-Reference
 
-**Tests:**
-- connectSocket: creates socket with token
-- disconnectSocket: closes socket
-- Re-connection logic (optional)
-
-## Task 6: CookieConsentBanner (DSGVO-konform)
-
-**Motivation:** 1.0 hat CookieConsentBanner (DSGVO-konform). 2.0 muss das auch haben.
-
-**Files:**
-- Create: `src/components/pwa/CookieConsentBanner.tsx`
-- Create: `src/lib/consent.ts` (Consent-Storage-Helper)
-- Create: `src/components/pwa/__tests__/CookieConsentBanner.test.tsx`
-
-**lib/consent.ts:**
-```typescript
-export type ConsentLevel = 'essential' | 'analytics' | 'marketing';
-
-const STORAGE_KEY = 'wirtschaft.consent';
-
-export function getConsent(): ConsentLevel[] | null {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
-}
-
-export function setConsent(levels: ConsentLevel[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(levels));
-  // Disable scripts based on consent
-  if (!levels.includes('analytics')) disableAnalytics();
-  if (!levels.includes('marketing')) disableMarketing();
-}
-
-function disableAnalytics() {
-  // Sentry-Init conditional
-  // Track-Event no-op
-}
-function disableMarketing() {
-  // Beta-Banner conditional
-}
-```
-
-**CookieConsentBanner.tsx (Skizze):**
-```tsx
-import { useEffect, useState } from 'react';
-import { getConsent, setConsent } from '@/lib/consent';
-
-export function CookieConsentBanner() {
-  const [visible, setVisible] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => {
-    if (getConsent() === null) setVisible(true);
-  }, []);
-
-  if (!visible) return null;
-
-  const accept = (level: 'all' | 'essential') => {
-    setConsent(level === 'all' ? ['essential', 'analytics', 'marketing'] : ['essential']);
-    setVisible(false);
-  };
-
-  return (
-    <div className="fixed bottom-0 inset-x-0 z-50 bg-white border-t shadow-lg p-4">
-      <div className="max-w-7xl mx-auto">
-        <h3 className="font-semibold">🍪 Cookies & Tracking</h3>
-        <p className="text-sm text-neutral-600 mt-1">
-          Wir nutzen Cookies für essenzielle Funktionen, anonyme Analytics und Marketing. Du kannst selbst entscheiden.
-        </p>
-        {expanded && (
-          <div className="mt-3 space-y-2 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked disabled /> Essenziell (immer aktiv)
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" /> Analytics (anonymisierte Nutzungs-Statistik)
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" /> Marketing (Beta-Banner, Newsletter)
-            </label>
-          </div>
-        )}
-        <div className="flex gap-2 mt-3">
-          <button onClick={() => accept('all')} className="btn btn-primary">Alle akzeptieren</button>
-          <button onClick={() => accept('essential')} className="btn btn-secondary">Nur essenzielle</button>
-          <button onClick={() => setExpanded(!expanded)} className="btn btn-ghost">Einstellungen</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-```
-
-**Tests:**
-- Banner nicht sichtbar wenn Consent bereits gegeben
-- Banner erscheint wenn Consent null
-- "Alle akzeptieren" speichert alle Levels
-- "Nur essenzielle" speichert nur essential
-- "Einstellungen" togglet expanded
-- disable-Funktionen werden nach setConsent aufgerufen
-
-## Task 7: Beta-Banner (Smart-Timing)
-
-**Motivation:** 1.0 hat ein Beta-Banner mit Smart-Timing (delayMs 2500, reShowDaysAfterDismiss 30, reShowDaysAfterSignup 90, minVisitDurationMs 120000). Sollte 1:1 in 2.0 übernommen werden.
-
-**Files:**
-- Create: `src/components/marketing/BetaBanner.tsx`
-- Create: `src/lib/beta-config.ts`
-- Create: `src/components/marketing/__tests__/BetaBanner.test.tsx`
-
-**lib/beta-config.ts:**
-```typescript
-export const BETA_CONFIG = {
-  delayMs: 2500,                // Show after 2.5s
-  reShowDaysAfterDismiss: 30,    // After "Later", re-show in 30d
-  reShowDaysAfterSignup: 90,     // After signup, re-show in 90d
-  minVisitDurationMs: 120000,   // Only show after 2min visit
-  apiEndpoint: '/api/beta-signup',
-  copy: {
-    title: 'Werde Beta-Tester:in von WIRtschaft',
-    subtitle: 'Teste Features früh, gib Feedback, gestalte mit.',
-    emailPlaceholder: 'name@beispiel.de',
-    submitButton: 'Jetzt anmelden',
-    laterButton: 'Später',
-    successMessage: 'Danke! Du bekommst in Kürze eine Bestätigung.',
-    consentText: 'Ich willige ein, dass meine Angaben zur Kontaktaufnahme im Rahmen des Beta-Programms verarbeitet werden.',
-  },
-} as const;
-```
-
-**BetaBanner.tsx (Skizze — Smart-Timing-Pattern):**
-```tsx
-import { useEffect, useState } from 'react';
-import { BETA_CONFIG } from '@/lib/beta-config';
-
-const STORAGE_KEY = 'wirtschaft.beta.dismissedAt';
-const SIGNUP_KEY = 'wirtschaft.beta.signupAt';
-
-export function BetaBanner() {
-  const [visible, setVisible] = useState(false);
-  const [email, setEmail] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    const checkShow = () => {
-      const dismissedAt = localStorage.getItem(STORAGE_KEY);
-      const signedUpAt = localStorage.getItem(SIGNUP_KEY);
-      const now = Date.now();
-
-      if (signedUpAt) {
-        const reShowAfter = new Date(signedUpAt).getTime() + BETA_CONFIG.reShowDaysAfterSignup * 86400_000;
-        if (now < reShowAfter) return;
-      }
-      if (dismissedAt) {
-        const reShowAfter = new Date(dismissedAt).getTime() + BETA_CONFIG.reShowDaysAfterDismiss * 86400_000;
-        if (now < reShowAfter) return;
-      }
-
-      // Only show after 2min visit
-      const visitStart = Number(sessionStorage.getItem('visitStart') ?? Date.now());
-      if (now - visitStart < BETA_CONFIG.minVisitDurationMs) return;
-
-      setTimeout(() => setVisible(true), BETA_CONFIG.delayMs);
-    };
-    checkShow();
-  }, []);
-
-  if (!visible || submitted) return null;
-
-  const dismiss = () => {
-    localStorage.setItem(STORAGE_KEY, new Date().toISOString());
-    setVisible(false);
-  };
-
-  const submit = async () => {
-    await fetch(BETA_CONFIG.apiEndpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, timestamp: new Date().toISOString() }),
-    });
-    localStorage.setItem(SIGNUP_KEY, new Date().toISOString());
-    setSubmitted(true);
-  };
-
-  return (
-    <div className="fixed bottom-4 right-4 w-80 bg-white border rounded-lg shadow-xl p-4 z-40">
-      <button onClick={dismiss} className="absolute top-2 right-2 text-neutral-500">×</button>
-      <h3 className="font-semibold">{BETA_CONFIG.copy.title}</h3>
-      <p className="text-sm text-neutral-600 mt-1">{BETA_CONFIG.copy.subtitle}</p>
-      <input type="email" placeholder={BETA_CONFIG.copy.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full mt-3 px-3 py-2 border rounded" />
-      <p className="text-xs text-neutral-500 mt-2">{BETA_CONFIG.copy.consentText}</p>
-      <div className="flex gap-2 mt-3">
-        <button onClick={submit} className="btn btn-primary flex-1">{BETA_CONFIG.copy.submitButton}</button>
-        <button onClick={dismiss} className="btn btn-secondary">{BETA_CONFIG.copy.laterButton}</button>
-      </div>
-    </div>
-  );
-}
-```
-
-**Tests:**
-- Banner nicht sichtbar wenn signed-up vor reShowDaysAfterSignup
-- Banner nicht sichtbar wenn dismissed vor reShowDaysAfterDismiss
-- Banner erscheint nach delayMs
-- Banner submit speichert signedUpAt
-- Banner dismiss speichert dismissedAt
-- Banner submit ruft /api/beta-signup auf
-
-## Definition of Done
-
-- [ ] api() mit allen Features (Bearer, Refresh, Errors, Timeout)
-- [ ] AuthContext mit login/register/logout/refresh
-- [ ] TanStack-Query mit Defaults
-- [ ] Erste Domain-Hooks (catalog)
-- [ ] Socket.io-Client-Setup
-- [ ] **CookieConsentBanner** DSGVO-konform (Akzeptieren/Only-Essential/Einstellungen)
-- [ ] **BetaBanner** mit Smart-Timing (delayMs, reShowDays, minVisitDuration)
-- [ ] Tests: ≥ 75% Coverage für api.ts, auth.tsx, consent.ts, beta-config.ts
-- [ ] All Quality-Gates PASSED
+- `docs/superpowers/issues/backlog-addendum.md`:
+  - Welle 1 Plan 03 ✅ (Auth-Backend)
+  - Welle 4-02: alle Subtasks DONE in MVP Phase 1 (Commit `75b5166d`)

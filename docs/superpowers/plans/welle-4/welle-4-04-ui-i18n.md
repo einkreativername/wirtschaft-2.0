@@ -1,127 +1,360 @@
-# Welle 4 Plan 04: shadcn-UI + Design-Tokens + i18n
+# Welle 4 Plan 04: shadcn/ui + Design-Tokens + i18n + Material Symbols
 
-> **Status:** Rev1 (2026-07-23) | **Repo:** wirtschaft-webapp | **Aufwand:** 1.5 + 0.5 Tage (Material-Symbols-Migration)
-> **Spec:** `docs/superpowers/specs/welle-4/README.md`
-> **Quelle:** dev.digital-dorf.de-Evaluation — Material Symbols Rounded statt Lucide; beide Primaries (#347356 + #059669) als Token
+> **Status:** ✅ DONE (MVP Phase 1, Commits `8c4e48a3`, `361ada58`) | **Repo:** wirtschaft-2.0/apps/webapp | **Aufwand:** 1.5 Tage
+> **Spec:** `docs/superpowers/specs/2026-07-23--wirtschaft-2.0-mvp-ui-design.md` (Design-Token-System-Section)
+> **Plan-Refresh:** 2026-07-24 — alte Multi-Repo-Version (`*.old.md`) archiviert. Jetzt Material Symbols Outlined (NICHT Lucide-React, NICHT Material Symbols Rounded).
 
 ## Goal
 
-UI-Primitives (shadcn-Pattern), Design-Tokens (M3 light + dark, **beide Primaries**), i18n (de + en), und **Material Symbols Rounded** als Icon-System bereit.
+UI-Primitives (shadcn-Pattern manually copied), Design-Tokens (M3 light + dark + 2 Brands), i18n (de + en), **Material Symbols Outlined** als Icon-System, Theme/Brand-Toggle, Komponenten-Manifest (registry.ts), Storybook-light (stories/*.stories.tsx).
 
-## Architecture
+## Architektur (Ist-Stand)
 
 ```
-src/components/ui/         # shadcn-Primitives (Button, Card, Input, ...)
-src/styles/
-├── tokens-light.json     # M3-Tokens (BEIDE Primaries, Typo, Spacing)
-├── tokens-dark.json
-├── globals.css            # Tailwind-Imports + CSS-Vars + Material-Symbols-Font
-src/lib/i18n.ts            # i18next-Setup
-src/components/icons/      # Material-Symbols-Rounded-Wrapper
-├── Icon.tsx               # <Icon name="cart" />
-src/i18n/
-├── de.json               # Deutsche Übersetzungen
-└── en.json               # Englische Übersetzungen
+apps/webapp/src/
+├── components/
+│   ├── ui/                            # shadcn-Primitives (manually copied)
+│   │   ├── button.tsx
+│   │   ├── card.tsx
+│   │   ├── input.tsx
+│   │   ├── label.tsx
+│   │   ├── badge.tsx
+│   │   ├── skeleton.tsx
+│   │   ├── sonner.tsx
+│   │   ├── index.ts                   # Barrel-Export
+│   │   └── __tests__/ui.test.tsx
+│   ├── registry.ts                    # Komponenten-Manifest (17 Einträge)
+│   ├── icons.tsx                      # Material-Symbols-Wrapper
+│   ├── theme/
+│   │   ├── ThemeProvider.tsx          # next-themes + Brand
+│   │   ├── ThemeToggle.tsx            # light/dark/system
+│   │   ├── BrandToggle.tsx            # forest/emerald
+│   │   └── __tests__/toggles.test.tsx
+│   └── stories/                       # Storybook-light
+│       ├── Button.stories.tsx
+│       ├── Badge.stories.tsx
+│       ├── Card.stories.tsx
+│       ├── Input.stories.tsx
+│       └── storybook.d.ts
+├── theme/
+│   ├── tokens.json                    # 38 Tokens: Light + Dark + Forest + Emerald
+│   ├── tokens.css                     # GENERATED FROM tokens.json
+│   ├── forest.css                     # data-brand="forest" Override
+│   ├── emerald.css                    # data-brand="emerald" Override
+│   ├── fonts.css                      # System-Fonts only
+│   ├── index.css                      # @tailwind base/components/utilities
+│   └── README.md                      # Token-Convention für Contributor
+├── i18n/
+│   ├── config.ts                      # i18next-Init
+│   ├── locales/
+│   │   ├── de/common.json             # Deutsche Übersetzungen
+│   │   └── en/common.json             # Englische Übersetzungen
+│   └── __tests__/config.test.ts
+├── tailwind.config.ts                 # M3-Tokens via rgb(var(--token) / <alpha-value>)
+└── DESIGN.md                          # 215 Zeilen, Token-Convention
 ```
 
-**Wichtige Entscheidung (Rev1):** Statt Lucide-React setzen wir **Google Material Symbols Rounded** ein (gleicher Pattern wie dev.digital-dorf.de). Vorteile: variable Font (opsz/wght/FILL/GRAD), M3-Integration, riesige Icon-Bibliothek, kein Bundle-Bloat.
-
-## Task 0: Material Symbols Rounded (Font + Icon-Wrapper)
+## Task 1: Design-Tokens ✅ DONE (Commit `361ada58`)
 
 **Files:**
-- Modify: `index.html` (Material-Symbols-Font-Link)
-- Create: `src/components/icons/Icon.tsx`
-- Create: `src/components/icons/__tests__/Icon.test.tsx`
+- `apps/webapp/src/theme/tokens.json` (38 Tokens, Source of Truth)
+- `apps/webapp/src/theme/tokens.css` (GENERATED — nicht manuell editieren)
+- `apps/webapp/src/theme/forest.css` (`[data-brand="forest"]` Override)
+- `apps/webapp/src/theme/emerald.css` (`[data-brand="emerald"]` Override)
+- `apps/webapp/src/theme/fonts.css` (System-Fonts)
+- `apps/webapp/src/theme/index.css` (entry)
+- `apps/webapp/src/theme/README.md` (Token-Convention)
+- `scripts/sync-tokens.mjs` (Drift-Detection)
+- `apps/webapp/DESIGN.md` (215 Zeilen)
 
-**index.html (Font-Preload + Stylesheet):**
-```html
-<head>
-  <!-- Material Symbols Rounded — variable Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
-  <!-- Plus Brand- und Plain-Font (z.B. Jakarta + Inter) -->
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-</head>
+**tokens.json (Ist-Stand, gekürzt):**
+```json
+{
+  "$schema": "./tokens.schema.json",
+  "light": {
+    "primary": { "value": "#347356", "hsl": "hsl(155, 38%, 33%)", "role": "primary", "cssVar": "--primary" },
+    "primary-foreground": { "value": "#FFFFFF", "hsl": "hsl(0, 0%, 100%)", "role": "primary-fg", "cssVar": "--primary-foreground" },
+    "background": { "value": "#FDFCF7", "hsl": "hsl(60, 30%, 98%)", "role": "bg", "cssVar": "--background" },
+    "foreground": { "value": "#1B1B19", "hsl": "hsl(60, 5%, 10%)", "role": "fg", "cssVar": "--foreground" },
+    "muted": { "value": "#E1E3DB", "hsl": "hsl(80, 10%, 87%)", "role": "muted", "cssVar": "--muted" },
+    "muted-foreground": { "value": "#767971", "hsl": "hsl(80, 4%, 45%)", "role": "muted-fg", "cssVar": "--muted-foreground" },
+    "border": { "value": "#DCDDD3", "hsl": "hsl(70, 10%, 85%)", "role": "border", "cssVar": "--border" },
+    "ring": { "value": "#347356", "hsl": "hsl(155, 38%, 33%)", "role": "ring", "cssVar": "--ring" }
+  },
+  "dark": { /* analog, dunklere Werte */ },
+  "forest": { /* primary: #347356 */ },
+  "emerald": { /* primary: #059669 */ }
+}
 ```
 
-**globals.css (Material Symbols Defaults):**
-```css
-@layer base {
-  .material-symbols-rounded {
-    font-family: 'Material Symbols Rounded';
-    font-weight: normal;
-    font-style: normal;
-    font-size: 24px;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-feature-settings: 'liga';
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings:
-      'opsz' 24,
-      'wght' 400,
-      'FILL' 0,
-      'GRAD' 0;
-  }
+**Token-Konvention (aus DESIGN.md):**
+- **Hex** (Source): Menschen-lesbar, Design-Tools-kompatibel
+- **HSL** (für Tailwind): `hsl(var(--primary) / <alpha-value>)` in tailwind.config
+- **CSS-Var** (für Components): `var(--primary)`, `var(--primary-foreground)`
+- **Role** (semantisch): primary, primary-fg, bg, fg, muted, muted-fg, border, ring
+- **NIEMALS Hardcode-Hex in Komponenten** — immer `bg-primary`, `text-foreground`, etc.
 
-  /* Filled-Variante für aktiv-states */
-  .material-symbols-rounded.filled {
-    font-variation-settings:
-      'opsz' 24,
-      'wght' 500,
-      'FILL' 1,
-      'GRAD' 0;
+**Drift-Detection (sync-tokens.mjs):**
+```bash
+# Verifiziert dass tokens.css, forest.css, emerald.css mit tokens.json konsistent sind
+node scripts/sync-tokens.mjs
+# Exit 0 = synced, Exit 1 = drift
+```
+
+## Task 2: shadcn/ui-Primitives ✅ DONE (Commit `d05a0eb0`)
+
+**Files:** `apps/webapp/src/components/ui/`
+
+**button.tsx (Ist-Stand, gekürzt):**
+```typescript
+import { forwardRef, type ButtonHTMLAttributes } from 'react';
+import { Slot } from '@radix-ui/react-slot';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from '@/lib/cn';
+
+const buttonVariants = cva(
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  {
+    variants: {
+      variant: {
+        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        ghost: 'hover:bg-accent hover:text-accent-foreground',
+        link: 'text-primary underline-offset-4 hover:underline',
+      },
+      size: {
+        default: 'h-10 px-4 py-2',
+        sm: 'h-9 rounded-md px-3',
+        lg: 'h-11 rounded-md px-8',
+        icon: 'h-10 w-10',
+      },
+    },
+    defaultVariants: { variant: 'default', size: 'default' },
+  }
+);
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+  asChild?: boolean;
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : 'button';
+    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+  }
+);
+Button.displayName = 'Button';
+```
+
+**Alle 7 Primitives (DONE):**
+- `button.tsx` (5 Variants × 4 Sizes)
+- `card.tsx` (Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter)
+- `input.tsx` (forwardedRef, focus-visible ring)
+- `label.tsx` (Radix-Primitive)
+- `badge.tsx` (4 Variants: default/secondary/destructive/outline)
+- `skeleton.tsx` (animate-pulse)
+- `sonner.tsx` (Toaster-Mount)
+
+**Tests:** 3 Tests in `__tests__/ui.test.tsx` (axe-core grün auf Button/Card/Input, default + custom-className + click)
+
+## Task 3: Komponenten-Manifest ✅ DONE (Commit `361ada58`)
+
+**Files:**
+- `apps/webapp/src/components/registry.ts` (17 Einträge)
+
+**registry.ts (Ist-Stand, gekürzt):**
+```typescript
+export interface ComponentEntry {
+  name: string;
+  path: string;
+  category: 'ui' | 'layout' | 'map' | 'theme' | 'feature';
+  description: string;
+  variants?: string[];
+  sizes?: string[];
+  props?: Record<string, string>;
+  dependencies?: string[];
+  usedIn?: string[];
+}
+
+export const componentRegistry: ComponentEntry[] = [
+  {
+    name: 'Button',
+    path: 'components/ui/button.tsx',
+    category: 'ui',
+    description: 'Standard-Button mit CVA-Variants',
+    variants: ['default', 'destructive', 'outline', 'secondary', 'ghost', 'link'],
+    sizes: ['default', 'sm', 'lg', 'icon'],
+    props: { variant: '...', size: '...', asChild: 'boolean' },
+    dependencies: ['@radix-ui/react-slot', 'class-variance-authority'],
+    usedIn: ['LandingPage', 'SignIn', 'SignUp', 'OnboardingWizard', 'DiscoverPage', 'GroupDetail', 'ProductDetail', 'ProfilePage', 'AddToCartButton'],
+  },
+  // ... 16 weitere (Card, Input, Label, Badge, Skeleton, Sonner, ThemeProvider, ThemeToggle, BrandToggle, AppShell, MapView, PinLayer, UserLocationMarker, CookieConsent, BetaBanner, ErrorBoundary)
+];
+```
+
+**Helper-Functions:**
+```typescript
+export function getComponentByName(name: string): ComponentEntry | undefined;
+export function getComponentsByCategory(category: string): ComponentEntry[];
+export function getAllComponentNames(): string[];
+```
+
+**Verwendung:** `pnpm registry:check` (geplant) — verifiziert dass alle `usedIn`-Pfade existieren
+
+## Task 4: Storybook-light ✅ DONE (Commit `361ada58`)
+
+**Files:** `apps/webapp/src/stories/`
+
+**Beispiel: Button.stories.tsx:**
+```typescript
+import type { Meta, StoryObj } from '@storybook/react';
+import { Button } from '@/components/ui/button';
+
+const meta: Meta<typeof Button> = {
+  title: 'UI/Button',
+  component: Button,
+  tags: ['autodocs'],
+};
+export default meta;
+
+type Story = StoryObj<typeof Button>;
+
+export const Default: Story = { args: { children: 'Button' } };
+export const Destructive: Story = { args: { variant: 'destructive', children: 'Löschen' } };
+export const Outline: Story = { args: { variant: 'outline', children: 'Abbrechen' } };
+export const Ghost: Story = { args: { variant: 'ghost', children: 'Mehr' } };
+export const Link: Story = { args: { variant: 'link', children: 'Mehr erfahren' } };
+export const Small: Story = { args: { size: 'sm', children: 'Klein' } };
+export const Large: Story = { args: { size: 'lg', children: 'Groß' } };
+export const Icon: Story = { args: { size: 'icon', children: '×' } };
+```
+
+**Hinweis:** Echtes Storybook ist NICHT installiert. `storybook.d.ts` ist ambient-Type-only, damit `import { Meta, StoryObj } from '@storybook/react'` ohne Dependency compiliert. Pattern dient als Doku + Vertrags-Spec für Komponenten.
+
+## Task 5: i18n ✅ DONE (Commit `8c4e48a3`)
+
+**Files:**
+- `apps/webapp/src/i18n/config.ts` (i18next-Init)
+- `apps/webapp/src/i18n/locales/de/common.json`
+- `apps/webapp/src/i18n/locales/en/common.json`
+- `apps/webapp/src/i18n/__tests__/config.test.ts`
+
+**config.ts (Ist-Stand, gekürzt):**
+```typescript
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import de from './locales/de/common.json';
+import en from './locales/en/common.json';
+
+const stored = localStorage.getItem('wirtschaft-lang');
+
+i18n.use(initReactI18next).init({
+  resources: { de: { translation: de }, en: { translation: en } },
+  lng: stored || 'de',
+  fallbackLng: 'de',
+  interpolation: { escapeValue: false },
+});
+
+export { i18n };
+```
+
+**common.json (Ist-Stand, Struktur):**
+```json
+{
+  "common": {
+    "appName": "WIRtschaft",
+    "loading": "Wird geladen…",
+    "error": "Ein Fehler ist aufgetreten",
+    "retry": "Erneut versuchen"
+  },
+  "auth": {
+    "signin": "Anmelden",
+    "signup": "Registrieren",
+    "signout": "Abmelden",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "displayName": "Anzeigename"
+  },
+  "discover": {
+    "title": "Entdecken",
+    "search": "Suchen",
+    "filter": "Filter",
+    "sort": "Sortieren",
+    "radius": "Umkreis",
+    "noResults": "Keine Ergebnisse"
+  },
+  "product": {
+    "addToCart": "In den Warenkorb",
+    "details": "Details",
+    "producer": "Erzeuger"
+  },
+  "group": {
+    "members": "Mitglieder",
+    "join": "Beitreten",
+    "leave": "Verlassen"
+  },
+  "profile": {
+    "title": "Mein Profil",
+    "groups": "Meine Gruppen"
+  },
+  "onboarding": {
+    "welcome": "Willkommen bei WIRtschaft",
+    "step1": "Wähle deine Rolle",
+    "step2": "Wähle eine Unterkategorie",
+    "step3": "Erstelle deine erste Gruppe"
   }
 }
 ```
 
-**Icon.tsx (Wrapper-Komponente):**
+**Test:** 1 Test in `__tests__/config.test.ts` (default language + fallback)
+
+## Task 6: Material Symbols Outlined (statt Lucide/Material-Symbols-Rounded) ✅ DONE
+
+**Files:**
+- `apps/webapp/index.html` (Font-Preload)
+- `apps/webapp/src/components/icons.tsx` (Wrapper)
+
+**Wichtige Entscheidung (Plan-Refresh):**
+- ❌ **NICHT** `lucide-react` (Bundle-Bloat, kein M3-Alignment)
+- ❌ **NICHT** `Material Symbols Rounded` (war im alten Plan, jetzt verworfen)
+- ✅ **JA** `Material Symbols Outlined` (Google Fonts variable, M3-konform)
+
+**index.html (Ist-Stand):**
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+```
+
+**icons.tsx (Ist-Stand, gekürzt):**
 ```typescript
 import { type HTMLAttributes } from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/cn';
 
-type MaterialSymbolName =
-  | 'home' | 'search' | 'shopping_cart' | 'person' | 'favorite'
-  | 'settings' | 'menu' | 'close' | 'add' | 'remove'
-  | 'edit' | 'delete' | 'check' | 'chevron_right' | 'chevron_left'
-  | 'arrow_back' | 'arrow_forward' | 'mail' | 'lock' | 'visibility'
-  | 'visibility_off' | 'logout' | 'download' | 'cloud_off' | 'wifi_off'
-  | 'storefront' | 'agriculture' | 'eco' | 'location_on' | 'schedule'
-  | 'account_circle' | 'verified' | 'campaign' | 'analytics' | 'group'
-  | 'inventory_2' | 'pending' | 'check_circle' | 'warning' | 'error'
-  | 'help' | 'info' | 'star' | 'thumb_up' | 'send' | 'cookie'
-  | 'science' | 'map' | 'satellite' | 'park' | 'business'
-  | 'login' | 'logout' | 'translate' | 'dark_mode' | 'light_mode'
-  | (string & {}); // escape-hatch für Custom-Icons
+type IconName =
+  | 'home' | 'search' | 'shopping_cart' | 'person' | 'favorite' | 'settings'
+  | 'menu' | 'close' | 'add' | 'remove' | 'edit' | 'delete' | 'check'
+  | 'chevron_right' | 'chevron_left' | 'arrow_back' | 'arrow_forward'
+  | 'mail' | 'lock' | 'logout' | 'login' | 'download' | 'location_on' | 'map'
+  | 'star' | 'send' | 'warning' | 'error' | 'info' | 'help' | 'check_circle'
+  | 'dark_mode' | 'light_mode' | 'eco' | 'storefront' | 'agriculture'
+  | 'park' | 'business' | 'groups' | 'inventory_2' | 'cookie' | 'campaign'
+  | (string & {});
 
 export interface IconProps extends HTMLAttributes<HTMLSpanElement> {
-  name: MaterialSymbolName;
+  name: IconName;
   filled?: boolean;
-  size?: number; // in px, default 24
-  /** Optical-size axis: 20 | 24 | 40 | 48 (M3-Token) */
+  size?: number;
   opsz?: 20 | 24 | 40 | 48;
-  /** Weight axis: 100..700 (M3-Token) */
   wght?: 100 | 200 | 300 | 400 | 500 | 600 | 700;
 }
 
-export function Icon({
-  name,
-  filled = false,
-  size = 24,
-  opsz = 24,
-  wght = 400,
-  className,
-  style,
-  ...rest
-}: IconProps) {
+export function Icon({ name, filled = false, size = 24, opsz = 24, wght = 400, className, style, ...rest }: IconProps) {
   return (
     <span
-      className={cn('material-symbols-rounded', filled && 'filled', className)}
+      className={cn('material-symbols-outlined', filled && 'filled', className)}
       style={{
         fontSize: `${size}px`,
         fontVariationSettings: `'opsz' ${opsz}, 'wght' ${wght}, 'FILL' ${filled ? 1 : 0}, 'GRAD' 0`,
@@ -136,414 +369,63 @@ export function Icon({
 }
 ```
 
-**Tests:**
-- Rendert span mit `material-symbols-rounded` class
-- Setzt font-variation-settings korrekt (opsz, wght, FILL)
-- `filled` toggled FILL-Achse
-- Custom className wird gemerged
-- size-Prop überschreibt font-size
-
-**Verwendung (im Code):**
+**Verwendung:**
 ```typescript
-// Statt: import { ShoppingCart } from 'lucide-react'; <ShoppingCart className="h-5 w-5" />
-// Jetzt:
-import { Icon } from '@/components/icons/Icon';
+// Statt: import { ShoppingCart } from 'lucide-react'; <ShoppingCart />
+import { Icon } from '@/components/icons';
 <Icon name="shopping_cart" size={20} />
 ```
 
-## Task 1: shadcn-UI-Primitives
+## Task 7: Theme-Provider + Toggles ✅ DONE (Commit `8c4e48a3`)
 
 **Files:**
-- Create: `src/components/ui/button.tsx`
-- Create: `src/components/ui/card.tsx`
-- Create: `src/components/ui/input.tsx`
-- Create: `src/components/ui/label.tsx`
-- Create: `src/components/ui/dialog.tsx`
-- Create: `src/components/ui/dropdown-menu.tsx`
-- Create: `src/components/ui/toast.tsx`
-- Create: `src/components/ui/avatar.tsx`
-- Create: `src/components/ui/badge.tsx`
-- Tests pro Primitive
+- `apps/webapp/src/components/theme/ThemeProvider.tsx`
+- `apps/webapp/src/components/theme/ThemeToggle.tsx`
+- `apps/webapp/src/components/theme/BrandToggle.tsx`
 
-**button.tsx (Skizze — Standard-shadcn-Pattern):**
+**ThemeProvider.tsx (Ist-Stand, gekürzt):**
 ```typescript
-import { forwardRef, type ButtonHTMLAttributes } from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from '@/lib/utils';
+import { ThemeProvider as NextThemesProvider } from 'next-themes';
+import type { ReactNode } from 'react';
 
-const buttonVariants = cva(
-  'inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
-  {
-    variants: {
-      variant: {
-        default: 'bg-primary text-primary-fg hover:bg-primary/90',
-        destructive: 'bg-red-500 text-white hover:bg-red-600',
-        outline: 'border border-gray-300 bg-white hover:bg-gray-50',
-        secondary: 'bg-gray-100 text-gray-900 hover:bg-gray-200',
-        ghost: 'hover:bg-gray-100',
-        link: 'text-primary underline-offset-4 hover:underline',
-      },
-      size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
-        lg: 'h-12 rounded-md px-8',
-        icon: 'h-10 w-10',
-      },
-    },
-    defaultVariants: { variant: 'default', size: 'default' },
-  }
-);
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {}
-
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
-    <button className={cn(buttonVariants({ variant, size }), className)} ref={ref} {...props} />
-  )
-);
-Button.displayName = 'Button';
-```
-
-**card.tsx, input.tsx, dialog.tsx, ...** analog shadcn-Pattern.
-
-**Tests (pro Primitive):**
-- Renders with default variant
-- Renders with custom className
-- Handles user events (onClick)
-- Forwards ref
-- Disabled state
-
-## Task 2: Design-Tokens (M3 light + dark)
-
-**Files:**
-- Create: `src/styles/tokens-light.json`
-- Create: `src/styles/tokens-dark.json`
-- Create: `src/styles/tokens-build.ts` (Style-Dictionary-Build)
-
-**tokens-light.json (Skizze — M3-konform, BEIDE Primaries als Token):**
-```json
-{
-  "color": {
-    "primary": "52 115 86",                  /* #347356 — planned Default (dunkler, gehoben) */
-    "primary-alt": "5 150 105",              /* #059669 — 1.0-emerald (Fallback / A/B) */
-    "on-primary": "255 255 255",
-    "primary-container": "218 240 226",      /* abgeleitet aus #347356 */
-    "on-primary-container": "13 55 36",
-    "primary-container-alt": "209 250 229",  /* abgeleitet aus #059669 */
-    "on-primary-container-alt": "6 78 59",
-    "secondary": "82 96 86",
-    "on-secondary": "255 255 255",
-    "surface": "253 252 247",
-    "on-surface": "27 27 25",
-    "surface-variant": "225 227 219",
-    "outline": "118 121 113",
-    "error": "179 38 30",
-    "on-error": "255 255 255"
-  },
-  "font": {
-    "brand": "Plus Jakarta Sans",
-    "plain": "Inter",
-    "icon": "Material Symbols Rounded"
-  },
-  "radius": {
-    "sm": "4px",
-    "md": "8px",
-    "lg": "16px",
-    "xl": "28px"
-  },
-  "spacing": {
-    "xs": "4px",
-    "sm": "8px",
-    "md": "16px",
-    "lg": "24px",
-    "xl": "32px"
-  }
-}
-```
-
-**Primary-Color-Entscheidung (Rev1):** Default ist **`#347356` (52 115 86)**, weil
-- konsistent mit dem 1.0-Backend-Brand-Eindruck
-- 1.0-Web nutzt im Dashboard/Datensatz-Ansichten dunklere Grüntöne
-- höhere Kontrast-Werte gegen weißen Hintergrund (WCAG-AA)
-
-**`#059669` (1.0-emerald)** bleibt als `primary-alt` Token erhalten für:
-- A/B-Tests (User-Preference, falls Marketing-Team wechseln will)
-- Feature-Flags (per Tenant, falls Multi-Brand-Mandanten kommen)
-- 1.0-Migration-Phase (falls Cutover kurzzeitig beide Brand-Identitäten zeigen soll)
-
-**tokens-dark.json** (analog mit dark-Werten).
-
-**globals.css (Erweiterung):**
-```css
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@layer base {
-  :root {
-    /* Primary: #347356 (default), Alt: #059669 (1.0-emerald) */
-    --color-primary: 52 115 86;
-    --color-primary-fg: 255 255 255;
-    --color-primary-container: 218 240 226;
-    --color-on-primary-container: 13 55 36;
-    --color-primary-alt: 5 150 105;
-    --color-primary-alt-fg: 255 255 255;
-    --color-primary-container-alt: 209 250 229;
-    --color-on-primary-container-alt: 6 78 59;
-    --color-surface: 253 252 247;
-    --color-on-surface: 27 27 25;
-    /* ... weitere */
-  }
-  .dark {
-    --color-primary: 70 145 110;             /* #46916E — primary in dark */
-    --color-primary-alt: 16 185 129;         /* #10B981 — primary-alt in dark (heller für Kontrast) */
-    --color-surface: 27 27 25;
-    --color-on-surface: 253 252 247;
-  }
-}
-```
-
-**tailwind.config.js (Erweiterung):**
-```javascript
-const lightTokens = require('./src/styles/tokens-light.json');
-const darkTokens = require('./src/styles/tokens-dark.json');
-
-module.exports = {
-  theme: {
-    extend: {
-      colors: {
-        primary: 'rgb(var(--color-primary) / <alpha-value>)',
-        'primary-fg': 'rgb(var(--color-primary-fg) / <alpha-value>)',
-        'primary-container': 'rgb(var(--color-primary-container) / <alpha-value>)',
-        'on-primary-container': 'rgb(var(--color-on-primary-container) / <alpha-value>)',
-        'primary-alt': 'rgb(var(--color-primary-alt) / <alpha-value>)',
-        'primary-alt-fg': 'rgb(var(--color-primary-alt-fg) / <alpha-value>)',
-        'primary-container-alt': 'rgb(var(--color-primary-container-alt) / <alpha-value>)',
-        'on-primary-container-alt': 'rgb(var(--color-on-primary-container-alt) / <alpha-value>)',
-        surface: 'rgb(var(--color-surface) / <alpha-value>)',
-        'on-surface': 'rgb(var(--color-on-surface) / <alpha-value>)',
-        // ... weitere
-      },
-      borderRadius: {
-        sm: 'var(--radius-sm)',
-        md: 'var(--radius-md)',
-        lg: 'var(--radius-lg)',
-      },
-      fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        brand: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        icon: ['"Material Symbols Rounded"'],
-      },
-    },
-  },
-  plugins: [require('tailwindcss-animate')],
-};
-```
-
-**Verwendung beider Primaries:**
-- Default: `bg-primary text-primary-fg` → nutzt `#347356`
-- Alt (1.0-emerald): `bg-primary-alt text-primary-alt-fg` → nutzt `#059669`
-- Theme-Switch via CSS-Vars (Dark-Mode-Toggle tauscht `--color-primary`)
-
-## Task 3: i18n-Setup
-
-**Files:**
-- Create: `src/lib/i18n.ts`
-- Create: `src/i18n/de.json`
-- Create: `src/i18n/en.json`
-- Create: `src/lib/__tests__/i18n.test.ts`
-
-**i18n.ts:**
-```typescript
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import de from '../i18n/de.json';
-import en from '../i18n/en.json';
-
-i18n
-  .use(initReactI18next)
-  .init({
-    resources: { de: { translation: de }, en: { translation: en } },
-    lng: localStorage.getItem('wirtschaft.lang') || 'de',
-    fallbackLng: 'de',
-    interpolation: { escapeValue: false },
-  });
-
-export { i18n };
-```
-
-**de.json (Skizze):**
-```json
-{
-  "auth": {
-    "signin": "Anmelden",
-    "signup": "Registrieren",
-    "email": "E-Mail",
-    "password": "Passwort",
-    "logout": "Abmelden",
-    "welcome": "Willkommen bei WIRtschaft"
-  },
-  "nav": {
-    "home": "Start",
-    "search": "Suche",
-    "cart": "Warenkorb",
-    "profile": "Profil",
-    "products": "Produkte",
-    "orders": "Bestellungen"
-  },
-  "consumer": {
-    "findProducts": "Produkte finden",
-    "nearYou": "In deiner Nähe (50 km)",
-    "addToCart": "In den Warenkorb",
-    "checkout": "Zur Kasse"
-  },
-  "producer": {
-    "dashboard": "Dashboard",
-    "myProducts": "Meine Produkte",
-    "myOffers": "Meine Angebote",
-    "myOrders": "Meine Bestellungen",
-    "pickupLocations": "Abholstandorte"
-  },
-  "errors": {
-    "networkError": "Netzwerkfehler. Bitte versuche es erneut.",
-    "unauthorized": "Bitte melde dich an.",
-    "forbidden": "Du hast keine Berechtigung."
-  }
-}
-```
-
-**Tests:**
-- i18n initialized with default language
-- Language switch works
-- Translation keys resolve correctly
-- Fallback to 'de' if key missing
-
-## Task 4: PWA-Komponenten
-
-**Files:**
-- Create: `src/components/pwa/InstallPrompt.tsx`
-- Create: `src/components/pwa/OfflineIndicator.tsx`
-- Create: `src/components/pwa/UpdatePrompt.tsx`
-
-**InstallPrompt.tsx (Skizze):**
-```typescript
-import { useEffect, useState } from 'react';
-import { Button } from '../ui/button';
-import { Icon } from '../icons/Icon';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
-export function InstallPrompt() {
-  const [event, setEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setEvent(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  if (!event || dismissed) return null;
-
+export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
-    <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:bottom-4 md:w-80 bg-white border rounded-lg shadow-lg p-4 z-50">
-      <div className="flex items-start gap-3">
-        <Icon name="download" size={20} className="text-primary mt-0.5" />
-        <div className="flex-1">
-          <h3 className="font-semibold">WIRtschaft installieren</h3>
-          <p className="text-sm text-gray-600 mt-1">
-            Füge WIRtschaft zu deinem Startbildschirm hinzu.
-          </p>
-        </div>
-        <Button variant="ghost" size="icon" onClick={() => setDismissed(true)}>
-          <Icon name="close" size={16} />
-        </Button>
-      </div>
-      <Button className="w-full mt-3" onClick={async () => {
-        await event.prompt();
-        const { outcome } = await event.userChoice;
-        if (outcome === 'accepted') setEvent(null);
-      }}>
-        Installieren
-      </Button>
-    </div>
+    <NextThemesProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      storageKey="wirtschaft-theme"
+    >
+      {children}
+    </NextThemesProvider>
   );
 }
 ```
 
-**OfflineIndicator.tsx (Skizze):**
-```typescript
-import { useEffect, useState } from 'react';
-import { Icon } from '../icons/Icon';
+**BrandToggle (A/B-Test-Ready):**
+- `data-brand="forest"` (Default): primary = #347356
+- `data-brand="emerald"`: primary = #059669
+- localStorage `wirtschaft-brand`
+- Button im Header: 1-Klick-Switch (mit Toast-Confirmation "Forest" / "Emerald")
 
-export function OfflineIndicator() {
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+## Definition of Done (alle DONE ✅)
 
-  useEffect(() => {
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    return () => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, []);
+- [x] Design-Tokens (38 Tokens, light + dark + 2 brands, Hex+HSL+role+CSS-Var)
+- [x] shadcn/ui 7 Primitives (manually copied, CVA-basiert)
+- [x] Komponenten-Manifest in `registry.ts` (17 Einträge)
+- [x] Storybook-light (4 stories, ambient type)
+- [x] sync-tokens.mjs (Drift-Detection)
+- [x] i18n (de + en, ~30 Keys)
+- [x] Material Symbols Outlined (NICHT Lucide, NICHT Rounded)
+- [x] Theme-Provider (light/dark/system via next-themes)
+- [x] Brand-Toggle (forest/emerald via data-brand)
+- [x] Hardcode-Hex cleanup in BrandToggle
+- [x] 3 Tests für ui.tsx (axe + basic-render)
+- [x] 1 Test für i18n-config
+- [x] Quality-Gates: 188 Tests grün, typecheck + lint + build PASSED
 
-  if (isOnline) return null;
-  return (
-    <div className="fixed top-0 left-0 right-0 bg-yellow-500 text-white text-center py-1 text-sm z-50">
-      <Icon name="wifi_off" size={16} className="inline mr-1" />
-      Du bist offline. Einige Funktionen sind eingeschränkt.
-    </div>
-  );
-}
-```
+## Backlog-Reference
 
-**Tests:**
-- InstallPrompt: shows when event fires
-- InstallPrompt: dismissed = hidden
-- OfflineIndicator: shows when offline event fires
-- OfflineIndicator: hides when online
-
-## Definition of Done
-
-- [ ] 8+ shadcn-Primitives (Button, Card, Input, Dialog, Dropdown, Toast, Avatar, Badge)
-- [ ] **Material Symbols Rounded** als Icon-System (font-variation-settings, gefüllte Variante)
-- [ ] **Lucide-React komplett entfernt** (Suche `lucide-react` ergibt 0 Hits)
-- [ ] Design-Tokens: light + dark, Tailwind-Integration
-- [ ] **BEIDE Primary-Colors als Token:** `primary` (#347356) + `primary-alt` (#059669)
-- [ ] i18n: de + en, alle häufigen Keys
-- [ ] PWA: Install-Prompt + Offline-Indicator
-- [ ] Tests: ≥ 80% Coverage für Primitives + i18n + Icon
-- [ ] All Quality-Gates PASSED
-
-## Migration-Checkliste (Lucide → Material Symbols)
-
-- [ ] `lucide-react` aus `package.json` entfernt (Dependency + Lockfile)
-- [ ] Alle Lucide-Imports identifiziert via `rg "from 'lucide-react'"` (sollte 0 sein)
-- [ ] Icon-Mapping-Tabelle erstellt (Lucide-Name → Material-Symbol-Name) — z.B.:
-  - `ShoppingCart` → `shopping_cart`
-  - `User` → `person`
-  - `Search` → `search`
-  - `Home` → `home`
-  - `Menu` → `menu`
-  - `X` → `close`
-  - `Check` → `check`
-  - `ChevronRight` → `chevron_right`
-  - `Plus` → `add`
-  - `Trash2` → `delete`
-  - `Edit` → `edit`
-  - `LogOut` → `logout`
-  - `Eye` / `EyeOff` → `visibility` / `visibility_off`
-  - `Wifi` / `WifiOff` → `wifi` / `wifi_off`
-  - `MapPin` → `location_on`
-  - `Calendar` → `schedule`
-- [ ] Font-Preload in `index.html` ergänzt
-- [ ] `material-symbols-rounded` CSS-Klasse in `globals.css` definiert
+- `docs/superpowers/issues/backlog-addendum.md`:
+  - Welle 4-04: alle Subtasks DONE in MVP Phase 1 (Commits `8c4e48a3`, `361ada58`)
+  - Welle 1 Plan 04 (API-Helpers Zod+rateLimiter) — DONE

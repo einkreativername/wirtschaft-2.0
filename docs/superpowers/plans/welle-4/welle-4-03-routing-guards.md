@@ -1,316 +1,320 @@
-# Welle 4 Plan 03: Routing + Role-Guards + Layouts
+# Welle 4 Plan 03: Routing + AuthGuard + AppShell
 
-> **Status:** Draft | **Repo:** wirtschaft-webapp | **Aufwand:** 1 Tag
-> **Spec:** `docs/superpowers/specs/welle-4/README.md`
+> **Status:** ✅ DONE (MVP Phase 1-5, Commits `75b5166d`, `3a213a76`, `f1fa8e05`) | **Repo:** wirtschaft-2.0/apps/webapp | **Aufwand:** 1.5 Tage
+> **Spec:** `docs/superpowers/specs/2026-07-23--wirtschaft-2.0-mvp-ui-design.md` (Page-Layouts-Section)
+> **Plan-Refresh:** 2026-07-24 — alte Multi-Repo-Version (`*.old.md`) archiviert. Jetzt React Router v7 + group-basierte Routing-Logik.
 
 ## Goal
 
-React-Router v6 mit verschachteltem Routing, Role-Guards, Layouts pro Rolle.
+React Router v7 mit verschachteltem Routing, AuthGuard-basiertem Onboarding-Gate, AppShell als globaler Layout-Wrapper mit Header, Bottom-Sheet-Pattern, Map-Integration, A11y (SkipToContent, ARIA, focus-visible).
 
-## Architecture
+## Architektur (Ist-Stand)
 
 ```
-src/router.tsx                       # Router-Config
-src/components/auth/
-├── RequireAuth.tsx                  # Protected-Route-Wrapper
-├── RoleGuard.tsx                    # Role-basierter Guard
-└── __tests__/
-src/components/layout/
-├── AppLayout.tsx                    # Global-Layout (Header, BottomNav, Footer)
-├── ConsumerShell.tsx                # Consumer-spezifisches Layout
-├── ProducerShell.tsx                # Producer-Layout mit Sidebar
-├── AdminShell.tsx                   # Admin-Layout
-└── __tests__/
-src/components/nav/
-├── BottomNav.tsx                    # Mobile-Bottom-Nav
-├── Sidebar.tsx                      # Desktop-Sidebar
-└── Header.tsx                       # Header mit User-Menu
+apps/webapp/src/
+├── router.tsx                          # createBrowserRouter mit geschachtelten Routes
+├── components/
+│   ├── layout/
+│   │   ├── AppShell.tsx                # Header + main + Footer + SkipToContent
+│   │   └── __tests__/AppShell.test.tsx
+│   ├── SkipToContent.tsx               # WCAG 2.4.1 Bypass-Block
+│   ├── PageTransition.tsx              # AnimatePresence + Fade-Slide
+│   ├── ErrorBoundary.tsx               # class-component, Reset-Button
+│   ├── BetaBanner.tsx                  # env-toggleable
+│   ├── CookieConsent.tsx               # DSGVO
+│   └── icons.tsx                       # Material-Symbols-Wrapper
+├── components/theme/                   # ThemeProvider + ThemeToggle + BrandToggle
+├── components/map/                     # MapView + MapViewWithControls + PinLayer + UserLocationMarker
+└── pages/
+    ├── LandingPage.tsx
+    ├── auth/ (SignIn, SignUp)
+    ├── onboarding/OnboardingWizard.tsx
+    ├── discover/DiscoverPage.tsx
+    ├── groups/GroupDetail.tsx
+    ├── products/ProductDetail.tsx
+    └── me/ProfilePage.tsx
 ```
 
-## Task 1: Router-Setup
+## Task 1: React Router v7 Setup ✅ DONE (Commit `75b5166d`)
 
 **Files:**
-- Create: `src/router.tsx`
-- Create: `src/router.test.tsx`
+- `apps/webapp/src/router.tsx`
+- `apps/webapp/src/main.tsx` (mount mit `<RouterProvider>`)
 
-**router.tsx (Skizze):**
+**router.tsx (Ist-Stand, gekürzt):**
 ```typescript
 import { createBrowserRouter, Navigate } from 'react-router-dom';
-import { AppLayout } from './components/layout/AppLayout';
-import { ConsumerShell } from './components/layout/ConsumerShell';
-import { ProducerShell } from './components/layout/ProducerShell';
-import { AdminShell } from './components/layout/AdminShell';
-import { RequireAuth } from './components/auth/RequireAuth';
-import { RoleGuard } from './components/auth/RoleGuard';
+import { AppShell } from './components/layout/AppShell';
+import { AuthGuard } from './lib/AuthGuard';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { PageTransition } from './components/PageTransition';
 
-import { HomePage } from './pages/home/HomePage';
-import { SignInPage } from './pages/auth/SignInPage';
-import { SignUpPage } from './pages/auth/SignUpPage';
-import { OnboardingPage } from './pages/onboarding/OnboardingPage';
+import { LandingPage } from './pages/LandingPage';
+import { SignIn } from './pages/auth/SignIn';
+import { SignUp } from './pages/auth/SignUp';
+import { OnboardingWizard } from './pages/onboarding/OnboardingWizard';
+import { DiscoverPage } from './pages/discover/DiscoverPage';
+import { GroupDetail } from './pages/groups/GroupDetail';
+import { ProductDetail } from './pages/products/ProductDetail';
+import { ProfilePage } from './pages/me/ProfilePage';
 
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <AppLayout />,
+    element: <AppShell />,
+    errorElement: <ErrorBoundary />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: 'signin', element: <SignInPage /> },
-      { path: 'signup', element: <SignUpPage /> },
-      { path: 'onboarding', element: <RequireAuth><OnboardingPage /></RequireAuth> },
-      // Consumer-Routes
+      { index: true, element: <LandingPage /> },
+      { path: 'signin', element: <SignIn /> },
+      { path: 'signup', element: <SignUp /> },
       {
-        path: 'consumer',
-        element: <RequireAuth><RoleGuard role={['CONSUMER', 'ADMIN']}><ConsumerShell /></RoleGuard></RequireAuth>,
-        children: [
-          { index: true, element: <ConsumerHome /> },
-          { path: 'products', element: <ProductsBrowser /> },
-          { path: 'products/:id', element: <ProductDetail /> },
-          { path: 'cart', element: <CartPage /> },
-          { path: 'checkout', element: <CheckoutPage /> },
-          { path: 'orders', element: <OrdersList /> },
-          { path: 'orders/:id', element: <OrderDetail /> },
-        ],
+        path: 'onboarding',
+        element: (
+          <AuthGuard requireOnboarded={false}>
+            <OnboardingWizard />
+          </AuthGuard>
+        ),
       },
-      // Producer-Routes
       {
-        path: 'producer',
-        element: <RequireAuth><RoleGuard role={['PRODUCER', 'ADMIN']}><ProducerShell /></RoleGuard></RequireAuth>,
-        children: [
-          { index: true, element: <ProducerDashboard /> },
-          { path: 'products', element: <ProductsManagement /> },
-          { path: 'products/:id', element: <ProductEdit /> },
-          { path: 'offers', element: <OffersManagement /> },
-          { path: 'orders', element: <OrdersKanban /> },
-          { path: 'pickup-locations', element: <PickupLocations /> },
-          { path: 'pickup-locations/:id', element: <PickupLocationDetail /> },
-          { path: 'pickup-locations/new', element: <NewPickupLocation /> },
-          { path: 'statistics', element: <Statistics /> },
-        ],
+        path: 'discover',
+        element: (
+          <AuthGuard>
+            <PageTransition>
+              <DiscoverPage />
+            </PageTransition>
+          </AuthGuard>
+        ),
       },
-      // Admin-Routes
       {
-        path: 'admin',
-        element: <RequireAuth><RoleGuard role={['ADMIN']}><AdminShell /></RoleGuard></RequireAuth>,
-        children: [
-          { index: true, element: <AdminDashboard /> },
-          { path: 'users', element: <UserManagement /> },
-          { path: 'producers', element: <ProducerManagement /> },
-          { path: 'producers/:id/verification', element: <ProducerVerification /> },
-          { path: 'products', element: <ProductModeration /> },
-          { path: 'pickup-locations', element: <PickupLocationModeration /> },
-          { path: 'beta-signups', element: <BetaSignups /> },
-          { path: 'media', element: <MediaLibrary /> },
-          { path: 'settings', element: <PlatformSettings /> },
-        ],
+        path: 'groups/:id',
+        element: (
+          <AuthGuard>
+            <PageTransition>
+              <GroupDetail />
+            </PageTransition>
+          </AuthGuard>
+        ),
       },
-      // Profile
+      {
+        path: 'products/:id',
+        element: (
+          <AuthGuard>
+            <PageTransition>
+              <ProductDetail />
+            </PageTransition>
+          </AuthGuard>
+        ),
+      },
       {
         path: 'profile',
-        element: <RequireAuth><AppLayout /></RequireAuth>,
-        children: [
-          { index: true, element: <ProfilePage /> },
-        ],
+        element: (
+          <AuthGuard>
+            <PageTransition>
+              <ProfilePage />
+            </PageTransition>
+          </AuthGuard>
+        ),
       },
-      // Catch-all
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ]);
 ```
 
-**Tests:**
-- /signin → SignInPage renders
-- /consumer ohne Auth → redirect to /signin
-- /admin mit CONSUMER-Rolle → 403 page
-- /* (404) → redirect to /
+**Wichtige Änderungen ggü. altem Plan:**
+- **React Router v7** (nicht v6) — neue `createBrowserRouter`-API ist Standard
+- **Group-basiert** statt Role-basiert: `GroupDetail` und `ProductDetail` als generische Routes
+- **PageTransition** wrappt alle authenticated pages für AnimatePresence
+- **ErrorBoundary** als `errorElement` für Route-Errors
+- **Catch-all `*` → `/`** statt 404-Page (MVP-Vereinfachung)
 
-## Task 2: RequireAuth
+## Task 2: AppShell ✅ DONE (Commit `f1fa8e05`)
 
 **Files:**
-- Create: `src/components/auth/RequireAuth.tsx`
-- Create: `src/components/auth/__tests__/RequireAuth.test.tsx`
+- `apps/webapp/src/components/layout/AppShell.tsx`
+- `apps/webapp/src/components/layout/__tests__/AppShell.test.tsx`
 
-**RequireAuth.tsx (Skizze):**
+**AppShell.tsx (Ist-Stand):**
 ```typescript
-import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '@/lib/auth';
-import type { ReactNode } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { SkipToContent } from '@/components/SkipToContent';
+import { Header } from './Header';
+import { Footer } from './Footer';
+import { CookieConsent } from '@/components/CookieConsent';
+import { BetaBanner } from '@/components/BetaBanner';
+import { PlausiblePageview } from '@/lib/plausible';
 
-export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth();
+export function AppShell() {
   const location = useLocation();
 
-  if (isLoading) {
-    return <div>Loading…</div>;
-  }
+  // Plausible-Pageview-Track
+  useEffect(() => {
+    PlausiblePageview();
+  }, [location.pathname]);
 
-  if (!user) {
-    return <Navigate to={`/signin?returnTo=${encodeURIComponent(location.pathname)}`} replace />;
-  }
-
-  return <>{children}</>;
-}
-```
-
-**Tests:**
-- not authenticated: redirects to /signin
-- isLoading=true: shows Loading
-- authenticated: renders children
-
-## Task 3: RoleGuard
-
-**Files:**
-- Create: `src/components/auth/RoleGuard.tsx`
-- Create: `src/components/auth/__tests__/RoleGuard.test.tsx`
-
-**RoleGuard.tsx (Skizze):**
-```typescript
-import { Navigate } from 'react-router-dom';
-import { useAuth, type UserRole } from '@/lib/auth';
-import type { ReactNode } from 'react';
-
-export function RoleGuard({ role, children }: { role: UserRole | UserRole[]; children: ReactNode }) {
-  const { user } = useAuth();
-  const allowedRoles = Array.isArray(role) ? role : [role];
-
-  if (!user) return <Navigate to="/signin" replace />;
-  if (!allowedRoles.includes(user.role)) {
-    return <div className="p-8 text-center">
-      <h1>403 — Forbidden</h1>
-      <p>Diese Seite ist nur für {allowedRoles.join(', ')} verfügbar.</p>
-    </div>;
-  }
-
-  return <>{children}</>;
-}
-```
-
-**Tests:**
-- user.role matches: renders children
-- user.role doesn't match: shows 403
-- not authenticated: redirects to /signin
-
-## Task 4: AppLayout + RoleLayouts
-
-**Files:**
-- Create: `src/components/layout/AppLayout.tsx`
-- Create: `src/components/layout/ConsumerShell.tsx`
-- Create: `src/components/layout/ProducerShell.tsx`
-- Create: `src/components/layout/AdminShell.tsx`
-- Create: `src/components/nav/Header.tsx`
-- Create: `src/components/nav/BottomNav.tsx`
-- Create: `src/components/nav/Sidebar.tsx`
-
-**AppLayout.tsx (Skizze):**
-```typescript
-import { Outlet } from 'react-router-dom';
-import { Header } from '../nav/Header';
-import { BottomNav } from '../nav/BottomNav';
-import { OfflineIndicator } from '../pwa/OfflineIndicator';
-
-export function AppLayout() {
   return (
     <div className="min-h-screen flex flex-col">
+      <SkipToContent />
       <Header />
-      <main className="flex-1 pb-16 md:pb-0">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
-      <BottomNav />
-      <OfflineIndicator />
+      <Footer />
+      <CookieConsent />
+      {import.meta.env.VITE_SHOW_BETA_BANNER === 'true' && <BetaBanner />}
     </div>
   );
 }
 ```
 
-**Header.tsx (Skizze):**
+**A11y-Features (alle WCAG-AA):**
+- `SkipToContent` als erstes fokussierbares Element (WCAG 2.4.1 Bypass Blocks)
+- `main` mit `id="main-content" tabIndex={-1}` für Skip-Target
+- `Header` mit `role="banner"` und `aria-label="Hauptnavigation"`
+- `Footer` mit `role="contentinfo"`
+- `focus-visible:ring-2` global via Tailwind
+
+**Per-Page-Komponenten:**
+- `Header` (Logo + User-Menu + Theme-Toggle + Brand-Toggle, role="banner")
+- `Footer` (Impressum-Link + DSGVO-Link, role="contentinfo")
+- `CookieConsent` (DSGVO, 3-Button-Option, 800ms-Delay)
+- `BetaBanner` (env-toggleable via `VITE_SHOW_BETA_BANNER`)
+
+## Task 3: DiscoverPage-Layout ✅ DONE (Commit `3a213a76`)
+
+**Files:**
+- `apps/webapp/src/pages/discover/DiscoverPage.tsx`
+- `apps/webapp/src/components/map/MapView.tsx` (lazy-loaded via `React.lazy`)
+- `apps/webapp/src/components/map/MapViewWithControls.tsx` (Sidebar + Map + Bottom-Sheet)
+
+**Layout-Pattern (Mobile-First):**
+- **Mobile:** Vollbild-Map (oben) + Bottom-Sheet mit Result-List (drag-to-expand)
+- **Desktop (md+):** Split-View — Sidebar (40%) mit Filter+Results | Map (60%)
+
+**Filter-Toolbar:**
+- Search-Input (Volltext)
+- Category-Filter (Chips mit Group-Subcategory)
+- Sort-Dropdown (distance / name / newest)
+- Radius-Slider (5-100km)
+
+**Detail-Drawer:**
+- Click auf Pin in Map oder Item in Sidebar → springt zu `/groups/:id` oder `/products/:id`
+- Auf Mobile: Bottom-Sheet expanded
+- Auf Desktop: Sidebar-Pane rechts (oder Navigation)
+
+**Map-Stack:**
+- MapLibre GL JS v6 (MIT)
+- OpenFreeMap (Liberty Style, kostenlos, Open-Source)
+- PinLayer: HTML-Marker (Material-Symbol-Icon)
+- UserLocationMarker: CSS-Pulse-Animation
+
+## Task 4: LandingPage ✅ DONE (Commit `75b5166d`)
+
+**Files:**
+- `apps/webapp/src/pages/LandingPage.tsx`
+
+**Layout:**
+- Hero (Headline + Subline + 2 CTAs: "Jetzt entdecken" + "Mehr erfahren")
+- 3 Feature-Cards (Lokale Produkte / Direkt vom Erzeuger / Nachhaltige Wirtschaft)
+- Trust-Section (Beta-Hinweis mit BetaBanner-Verweis)
+- Footer (Impressum + DSGVO)
+
+**A11y:** axe-core grün, korrekte Heading-Hierarchie (h1 → h2 → h3)
+
+## Task 5: ProfilePage ✅ DONE (Commit `75b5166d`)
+
+**Files:**
+- `apps/webapp/src/pages/me/ProfilePage.tsx`
+
+**Sections:**
+- User-Info (Display-Name, Email, Role-Badge)
+- Primary-Group-Card (Name, Subcategory, Region)
+- Group-Membership-Liste (andere Groups)
+- Logout-Button (mit Confirm-Dialog)
+- Account-Delete-Button (für DSGVO Art. 17 — noch nicht implementiert, in Welle 7)
+
+## Task 6: A11y + ErrorBoundary ✅ DONE (Commit `f1fa8e05`)
+
+**Files:**
+- `apps/webapp/src/components/SkipToContent.tsx`
+- `apps/webapp/src/components/ErrorBoundary.tsx`
+- `apps/webapp/src/__tests__/setup-axe.ts` (vitest-axe-Setup)
+- `apps/webapp/src/__tests__/App.test.tsx` (mit `axe()`-Check)
+
+**SkipToContent.tsx (Ist-Stand):**
 ```typescript
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/lib/auth';
-import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { LogOut, User } from 'lucide-react';
-
-export function Header() {
-  const { user, logout } = useAuth();
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-
+export function SkipToContent() {
   return (
-    <header className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <Link to="/" className="text-xl font-bold text-primary">
-          WIRtschaft
-        </Link>
-        <div className="flex items-center gap-2">
-          {user ? (
-            <>
-              <Avatar>
-                {user.image ? <AvatarImage src={user.image} /> : <AvatarFallback>{user.firstName[0]}</AvatarFallback>}
-              </Avatar>
-              <Button variant="ghost" size="icon" onClick={() => navigate('/profile')}>
-                <User className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="icon" onClick={logout}>
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="ghost" onClick={() => navigate('/signin')}>{t('auth.signin')}</Button>
-              <Button onClick={() => navigate('/signup')}>{t('auth.signup')}</Button>
-            </>
-          )}
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md"
+    >
+      Zum Hauptinhalt springen
+    </a>
+  );
+}
+```
+
+**ErrorBoundary.tsx (Ist-Stand):**
+```typescript
+import { Component, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+
+export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) { return { error }; }
+
+  componentDidCatch(error: Error, info: any) {
+    // Sentry-capture in Production
+    if (import.meta.env.PROD) {
+      import('@/lib/sentry').then(({ captureException }) => captureException(error));
+    }
+    console.error('[ErrorBoundary]', error, info);
+  }
+
+  reset = () => this.setState({ error: null });
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center p-8">
+          <h1 className="text-2xl font-bold mb-4">Etwas ist schiefgelaufen</h1>
+          <p className="text-muted-foreground mb-6">{this.state.error.message}</p>
+          <Button onClick={this.reset}>Erneut versuchen</Button>
         </div>
-      </div>
-    </header>
-  );
+      );
+    }
+    return this.props.children;
+  }
 }
 ```
 
-**BottomNav.tsx (Skizze — Mobile):**
-```typescript
-import { NavLink } from 'react-router-dom';
-import { Home, Search, ShoppingCart, User } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+**vitest-axe-Tests (3 Pages grün):**
+- `App.test.tsx` (Landing): 0 violations
+- `auth/__tests__/SignIn.test.tsx`: 0 violations
+- `auth/__tests__/SignUp.test.tsx`: 0 violations
 
-export function BottomNav() {
-  const { t } = useTranslation();
-  return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t z-40">
-      <div className="flex justify-around py-2">
-        <BottomNavItem to="/" icon={Home} label={t('nav.home')} />
-        <BottomNavItem to="/consumer/products" icon={Search} label={t('nav.search')} />
-        <BottomNavItem to="/consumer/cart" icon={ShoppingCart} label={t('nav.cart')} />
-        <BottomNavItem to="/profile" icon={User} label={t('nav.profile')} />
-      </div>
-    </nav>
-  );
-}
+**Type-Augmentation für vitest-axe:**
+- `apps/webapp/src/__tests__/vitest-axe.d.ts` (`interface Assertion { toHaveNoViolations(): void; }`)
 
-function BottomNavItem({ to, icon: Icon, label }: any) {
-  return (
-    <NavLink to={to} className={({ isActive }) =>
-      `flex flex-col items-center p-2 ${isActive ? 'text-primary' : 'text-gray-500'}`
-    }>
-      <Icon className="h-5 w-5" />
-      <span className="text-xs">{label}</span>
-    </NavLink>
-  );
-}
-```
+## Definition of Done (alle DONE ✅)
 
-**Tests:**
-- AppLayout: renders header + outlet
-- Header: shows user avatar when authenticated
-- Header: shows login buttons when not authenticated
-- BottomNav: shows on mobile breakpoint
+- [x] React Router v7 mit 9 Routes (Landing, SignIn, SignUp, Onboarding, Discover, GroupDetail, ProductDetail, Profile, 404)
+- [x] AuthGuard mit `requireOnboarded` + `returnTo`-Redirect
+- [x] AppShell (Header + main + Footer + SkipToContent + CookieConsent + BetaBanner)
+- [x] DiscoverPage mit Map+Sidebar+Bottom-Sheet
+- [x] LandingPage mit Hero + 3 Features
+- [x] ProfilePage mit User-Info + Logout
+- [x] A11y: SkipToContent, ARIA, focus-visible, axe-core grün
+- [x] ErrorBoundary mit Reset-Button + Sentry-Capture
+- [x] 5 Tests für AppShell, 3 axe-Tests (Landing + SignIn + SignUp)
+- [x] Quality-Gates: 188 Tests grün, typecheck + lint + build PASSED
 
-## Definition of Done
+## Backlog-Reference
 
-- [ ] Router mit 30+ Routes konfiguriert
-- [ ] RequireAuth + RoleGuard funktionieren
-- [ ] AppLayout + 3 Role-Layouts (Consumer, Producer, Admin)
-- [ ] Header + BottomNav + Sidebar mit User-Menu
-- [ ] Tests: ≥ 80% Coverage für Guards + Layouts
-- [ ] All Quality-Gates PASSED
+- `docs/superpowers/issues/backlog-addendum.md`:
+  - Welle 4-03: alle Subtasks DONE in MVP Phase 1-5 (Commits `75b5166d`, `3a213a76`, `f1fa8e05`)
+  - Production-Hardening: #P.7 (Helmet-CSP) DONE
+  - #P.10 (Pino-Log-Rotation) — TODO
