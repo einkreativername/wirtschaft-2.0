@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../theme/ThemeToggle.js';
 import { BrandToggle } from '../theme/BrandToggle.js';
 import { Button } from '../ui/button.js';
+import { SkipToContent } from '../SkipToContent.js';
 import { cn } from '../../lib/cn.js';
 
 interface AppShellProps {
@@ -11,6 +12,7 @@ interface AppShellProps {
 
 /**
  * AppShell — Sticky-Header (mit Blur-on-Scroll) + Container.
+ * - SkipToContent-Link für Keyboard-User (A11y WCAG 2.4.1)
  * - Logo links, optional Nav, Theme/Brand-Toggles rechts
  * - Header bekommt backdrop-blur + bottom-border beim Scrollen
  */
@@ -27,29 +29,35 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <SkipToContent />
       <header
         className={cn(
           'sticky top-0 z-50 w-full border-b transition-colors duration-200',
           scrolled ? 'border-border bg-background/80 backdrop-blur-md' : 'border-transparent bg-background',
         )}
         data-testid="app-header"
+        role="banner"
       >
         <div className="container flex h-16 items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="material-symbols-outlined text-primary">eco</span>
+          <Link
+            to="/"
+            className="flex items-center gap-2 font-semibold tracking-tight"
+            aria-label="WIRtschaft - Startseite"
+          >
+            <span className="material-symbols-outlined text-primary" aria-hidden="true">eco</span>
             <span>WIRtschaft</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm">
+          <nav className="hidden md:flex items-center gap-6 text-sm" aria-label="Hauptnavigation">
             <Link
               to="/discover"
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
             >
               Entdecken
             </Link>
             <Link
               to="/me"
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
             >
               Profil
             </Link>
@@ -65,7 +73,9 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+        {children}
+      </main>
     </div>
   );
 }

@@ -19,4 +19,22 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+    cssCodeSplit: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Vendor chunks (split for better caching)
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-tanstack': ['@tanstack/react-query'],
+          'vendor-motion': ['motion'],
+          'vendor-shadcn': ['@radix-ui/react-slot', 'class-variance-authority', 'clsx', 'tailwind-merge', 'sonner', 'next-themes'],
+          // i18n
+          'vendor-i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+        },
+      },
+    },
+  },
 });

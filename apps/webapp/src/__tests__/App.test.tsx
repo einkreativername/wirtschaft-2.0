@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { axe } from 'vitest-axe';
 import { App } from '../App.js';
 
 const storage: Record<string, string> = {};
@@ -49,5 +50,29 @@ describe('wirtschaft-webapp smoke-test', () => {
   it('displays landing page hero', () => {
     render(<App />);
     expect(screen.getByText(/Regional/)).toBeInTheDocument();
+  });
+
+  it('has a skip-to-content link for keyboard users', () => {
+    render(<App />);
+    const skipLink = screen.getByText(/zum hauptinhalt springen/i);
+    expect(skipLink).toBeInTheDocument();
+    expect(skipLink).toHaveAttribute('href', '#main-content');
+  });
+
+  it('main element has id="main-content" for anchor jump', () => {
+    render(<App />);
+    const main = document.getElementById('main-content');
+    expect(main).toBeInTheDocument();
+  });
+});
+
+describe('App a11y (Landing)', () => {
+  it('landing page has no a11y violations', async () => {
+    const { container } = render(<App />);
+    const results = await axe(container, {
+      // Map and other third-party may have issues we don't control
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(results).toHaveNoViolations();
   });
 });
