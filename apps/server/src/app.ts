@@ -8,6 +8,7 @@ import authRouter from './routes/auth.js';
 import userRouter from './routes/user.js';
 import groupRouter from './routes/group.js';
 import productRouter from './routes/product.js';
+import geoRouter from './routes/geo.js';
 
 export const APP_NAME = 'wirtschaft-server';
 export const APP_VERSION = '0.1.0';
@@ -50,6 +51,9 @@ export function createApp(): Express {
 
   // Product-Routes (Marketplace, public + auth-required)
   app.use('/products', productRouter);
+
+  // Geo-Routes (Geocoding + Map-Discovery, public)
+  app.use('/', geoRouter);
 
   // 404-Handler
   app.use(notFoundHandler);
