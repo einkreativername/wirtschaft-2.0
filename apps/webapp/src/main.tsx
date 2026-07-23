@@ -2,10 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initSentry } from './lib/sentry.js';
+import { initPlausible } from './lib/plausible.js';
 import './theme/index.css';
 
-// Sentry must initialize BEFORE React renders (so errors during render are caught)
+// Init before render
 initSentry();
+initPlausible();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('Root element not found');

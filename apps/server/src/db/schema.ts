@@ -379,3 +379,51 @@ export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
 export type Offer = typeof offers.$inferSelect;
 export type NewOffer = typeof offers.$inferInsert;
+
+// ─── Direct-Messages (Welle 4, Backlog #DM.1) ───────────────
+
+/**
+ * Message-Threads: 1-zu-1 zwischen 2 Usern.
+ * - user_a_id < user_b_id (kanonische Reihenfolge, Unique-Constraint)
+ * - last_message_at + preview werden via Trigger aktualisiert
+ */
+export const messageThreads = pgTable('message_threads', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  userAId: bigint('user_a_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  userBId: bigint('user_b_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  subject: varchar('subject', { length: 200 }),
+  lastMessageAt: timestamp('last_message_at', { withTimezone: true }),
+  lastMessagePreview: text('last_message_preview'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  userAIdx: index('idx_message_threads_user_a').on(t.userAId),
+  userBIdx: index('idx_message_threads_user_b').on(t.userBId),
+  lastMessageAtIdx: index('idx_message_threads_last_message_at').on(t.lastMessageAt),
+}));
+
+/**
+ * Messages: einzelne Nachrichten in einem Thread.
+ * - read_at: NULL = ungelesen, sonst = gelesen
+ * - soft-delete via deleted_at
+ */
+export const messages = pgTable('messages', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  threadId: bigint('thread_id', { mode: 'number' }).notNull().references(() => messageThreads.id, { onDelete: 'cascade' }),
+  senderId: bigint('sender_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  body: text('body').notNull(),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  threadIdIdx: index('idx_messages_thread_id').on(t.threadId, t.createdAt),
+  senderIdIdx: index('idx_messages_sender_id').on(t.senderId),
+  unreadIdx: index('idx_messages_unread').on(t.threadId, t.readAt),
+}));
+
+// Type-Exports
+export type MessageThread = typeof messageThreads.$inferSelect;
+export type NewMessageThread = typeof messageThreads.$inferInsert;
+export type Message = typeof messages.$inferSelect;
+export type NewMessage = typeof messages.$inferInsert;

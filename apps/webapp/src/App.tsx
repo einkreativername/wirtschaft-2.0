@@ -6,6 +6,7 @@ import { Toaster, CookieConsent, BetaBanner } from './components/ui/index.js';
 import { AuthProvider } from './lib/auth-context.js';
 import { AppRoutes } from './router.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
+import { PlausiblePageview } from './lib/plausible.js';
 import './i18n/config.js';
 
 const queryClient = new QueryClient({
@@ -23,6 +24,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <BrowserRouter>
+            <PlausiblePageview />
             <ErrorBoundary>
               <BetaBanner />
               <AppShell>

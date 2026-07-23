@@ -9,7 +9,11 @@ export type ErrorCode =
   | 'INTERNAL_ERROR'
   | 'BAD_REQUEST'
   | 'RATE_LIMITED'
-  | 'IDOR_DENIED';
+  | 'IDOR_DENIED'
+  | 'MESSAGE_NOT_FOUND'
+  | 'THREAD_NOT_FOUND'
+  | 'THREAD_ACCESS_DENIED'
+  | 'MESSAGE_NOT_OWNER';
 
 export interface ErrorBody {
   error: {

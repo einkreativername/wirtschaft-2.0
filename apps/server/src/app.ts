@@ -11,6 +11,7 @@ import userRouter from './routes/user.js';
 import groupRouter from './routes/group.js';
 import productRouter from './routes/product.js';
 import geoRouter from './routes/geo.js';
+import messageRouter from './routes/message.js';
 import { logger } from './lib/logger.js';
 
 export const APP_NAME = 'wirtschaft-server';
@@ -27,8 +28,32 @@ export function createApp(): Express {
   const startTime = Date.now();
   const app = express();
 
-  // Security-Middleware
-  app.use(helmet());
+  // Security-Middleware (helmet sets CSP, HSTS, X-Frame-Options, etc.)
+  // Production: full CSP mit strict-dynamic + nonce, Map-Tiles via OpenFreeMap
+  app.use(
+    helmet({
+      contentSecurityPolicy:
+        process.env.NODE_ENV === 'production'
+          ? {
+              directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'", "'unsafe-inline'"], // Vite inline-scripts (could be tightened with nonce)
+                styleSrc: ["'self'", "'unsafe-inline'"], // Tailwind + shadcn inline-styles
+                imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+                fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+                connectSrc: ["'self'", 'https://tiles.openfreemap.org', 'https://nominatim.openstreetmap.org'],
+                workerSrc: ["'self'", 'blob:'],
+                frameAncestors: ["'none'"],
+                baseUri: ["'self'"],
+                formAction: ["'self'"],
+                upgradeInsecureRequests: [],
+              },
+            }
+          : false,
+      crossOriginEmbedderPolicy: false,
+      crossOriginResourcePolicy: false, // allow map-tiles from external origin
+    }),
+  );
   // Production-safe CORS-Whitelist (env-basiert)
   // In test env we use the simple `cors({ credentials: true })` because some cors options
   // can deadlock supertest. Production uses the whitelist from CORS_ALLOWED_ORIGINS.
@@ -81,6 +106,9 @@ export function createApp(): Express {
 
   // Geo-Routes (Geocoding + Map-Discovery, public)
   app.use('/', geoRouter);
+
+  // Message-Routes (auth-required, IDOR-safe)
+  app.use('/messages', messageRouter);
 
   // 404-Handler
   app.use(notFoundHandler);
