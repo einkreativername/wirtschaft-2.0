@@ -46,8 +46,8 @@ describe('wirtschaft-webapp smoke-test', () => {
     expect(screen.getByTestId('app-header')).toBeInTheDocument();
   });
 
-  it('displays MVP-Init message', () => {
+  it('displays landing page hero', () => {
     render(<App />);
-    expect(screen.getByText(/MVP-Init/)).toBeInTheDocument();
+    expect(screen.getByText(/Regional/)).toBeInTheDocument();
   });
 });

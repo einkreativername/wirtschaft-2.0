@@ -1,0 +1,160 @@
+import { createContext, useContext, useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
+import { ApiClient } from './api.js';
+
+export interface User {
+  id: number;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: string;
+  onboarded: boolean;
+}
+
+export interface AuthContextValue {
+  user: User | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  api: ApiClient;
+  login: (email: string, password: string) => Promise<User>;
+  register: (email: string, password: string, firstName: string) => Promise<User>;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
+  setOnboarded: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+const STORAGE_KEY = 'wirtschaft-access-token';
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(() => {
+    return localStorage.getItem(STORAGE_KEY);
+  });
+  const [isLoading, setLoading] = useState(true);
+
+  const handleUnauthorized = useCallback(async () => {
+    // Try silent refresh via cookie
+    try {
+      const response = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('refresh failed');
+      const data = (await response.json()) as { accessToken: string };
+      localStorage.setItem(STORAGE_KEY, data.accessToken);
+      setAccessToken(data.accessToken);
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
+      setAccessToken(null);
+      setUser(null);
+      throw new Error('unauthorized');
+    }
+  }, []);
+
+  const api = useMemo(
+    () => new ApiClient({ getAccessToken: () => accessToken, setAccessToken: (t) => setAccessToken(t), onUnauthorized: handleUnauthorized }),
+    [accessToken, handleUnauthorized],
+  );
+
+  // Sync token changes
+  useEffect(() => {
+    api.setToken(accessToken);
+  }, [api, accessToken]);
+
+  // Silent refresh on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        if (accessToken) {
+          const me = await api.request<User>('/auth/me');
+          if (!cancelled) setUser(me);
+        } else {
+          // Try silent refresh
+          try {
+            await handleUnauthorized();
+            const me = await api.request<User>('/auth/me');
+            if (!cancelled) setUser(me);
+          } catch {
+            // Not logged in, that's fine
+          }
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const data = await api.request<{ accessToken: string; user: User }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      localStorage.setItem(STORAGE_KEY, data.accessToken);
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      return data.user;
+    },
+    [api],
+  );
+
+  const register = useCallback(
+    async (email: string, password: string, firstName: string) => {
+      const data = await api.request<{ accessToken: string; user: User }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, firstName }),
+      });
+      localStorage.setItem(STORAGE_KEY, data.accessToken);
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      return data.user;
+    },
+    [api],
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await api.request('/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore
+    }
+    localStorage.removeItem(STORAGE_KEY);
+    setAccessToken(null);
+    setUser(null);
+  }, [api]);
+
+  const refreshUser = useCallback(async () => {
+    if (!accessToken) return;
+    const me = await api.request<User>('/auth/me');
+    setUser(me);
+  }, [api, accessToken]);
+
+  const setOnboarded = useCallback(() => {
+    setUser((u) => (u ? { ...u, onboarded: true } : u));
+  }, []);
+
+  const value: AuthContextValue = {
+    user,
+    isLoading,
+    isAuthenticated: !!user,
+    api,
+    login,
+    register,
+    logout,
+    refreshUser,
+    setOnboarded,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}

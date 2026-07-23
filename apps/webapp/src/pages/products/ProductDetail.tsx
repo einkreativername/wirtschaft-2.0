@@ -1,0 +1,67 @@
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router-dom';
+import { useAuth } from '../../lib/auth-context.js';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.js';
+import { Skeleton } from '../../components/ui/skeleton.js';
+import { Badge } from '../../components/ui/badge.js';
+import { Button } from '../../components/ui/button.js';
+
+export function ProductDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { api } = useAuth();
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['product', id],
+    queryFn: () =>
+      api.request<{ product: { id: number; name: string; description: string | null; priceCents: number; unit: string; category: string; isOrganic: boolean; stockQuantity: number } }>(`/products/${id}`),
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="container py-12 space-y-4">
+        <Skeleton className="h-12 w-1/2" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="container py-12">
+        <Card className="border-destructive">
+          <CardContent className="pt-6 text-destructive">Produkt nicht gefunden.</CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const p = data.product;
+  const euros = (p.priceCents / 100).toFixed(2);
+
+  return (
+    <div className="container py-12 max-w-3xl">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2 flex-wrap">
+            <CardTitle>{p.name}</CardTitle>
+            <Badge variant="secondary">{p.category}</Badge>
+            {p.isOrganic && <Badge>Bio</Badge>}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {p.description && <p className="text-muted-foreground">{p.description}</p>}
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-primary">{euros} €</span>
+            <span className="text-muted-foreground">/ {p.unit}</span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {p.stockQuantity === -1 ? 'Auf Lager' : `${p.stockQuantity} verfügbar`}
+          </p>
+          <Button disabled className="w-full sm:w-auto">
+            In den Warenkorb (bald verfügbar)
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

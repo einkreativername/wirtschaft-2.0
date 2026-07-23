@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../lib/auth-context.js';
+import { Button } from '../../components/ui/button.js';
+import { Card, CardContent } from '../../components/ui/card.js';
+import { Input } from '../../components/ui/input.js';
+import { Label } from '../../components/ui/label.js';
+import { toast } from 'sonner';
+import { cn } from '../../lib/cn.js';
+
+type Role = 'CONSUMER' | 'MUNICIPAL' | 'BUSINESS';
+const SUB_CATEGORIES = ['LANDWIRTSCHAFT', 'HANDWERK', 'HAUSVERWALTUNG', 'DIENSTLEISTUNG', 'GASTRO', 'GESUNDHEIT', 'BILDUNG', 'SONSTIGE'] as const;
+type SubCategory = (typeof SUB_CATEGORIES)[number];
+
+export function OnboardingWizard() {
+  const navigate = useNavigate();
+  const { api, setOnboarded } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [step, setStep] = useState(1);
+
+  const role = (params.get('role') as Role | null) ?? null;
+  const subcategory = (params.get('subcategory') as SubCategory | null) ?? null;
+  const name = params.get('name') ?? '';
+  const description = params.get('description') ?? '';
+  const city = params.get('city') ?? '';
+  const lat = Number(params.get('lat') ?? '53.9');
+  const lng = Number(params.get('lng') ?? '13.05');
+  const radiusKm = Number(params.get('radiusKm') ?? '50');
+
+  const [submitting, setSubmitting] = useState(false);
+
+  function setParam(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+
+  async function finish() {
+    if (!role) return;
+    setSubmitting(true);
+    try {
+      await api.request('/groups', {
+        method: 'POST',
+        body: JSON.stringify({
+          type: role,
+          subcategory: role === 'BUSINESS' ? subcategory : undefined,
+          name: name || 'Mein Profil',
+          description: description || undefined,
+          city: city || undefined,
+          latitude: lat,
+          longitude: lng,
+        }),
+      });
+      setOnboarded();
+      toast.success('Onboarding abgeschlossen!');
+      navigate('/discover');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Onboarding fehlgeschlagen';
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="container max-w-2xl py-12">
+      <div className="mb-6">
+        <p className="text-sm text-muted-foreground">Schritt {step} von 3</p>
+        <div className="mt-2 h-2 w-full rounded-full bg-muted overflow-hidden">
+          <div
+            className="h-full bg-primary transition-all duration-300"
+            style={{ width: `${(step / 3) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {step === 1 && (
+        <Card>
+          <CardContent className="pt-6 space-y-4">
+            <h2 className="text-2xl font-bold">Wer bist du?</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {([
+                { id: 'CONSUMER' as const, label: 'Konsument', icon: 'shopping_cart' },
+                { id: 'MUNICIPAL' as const, label: 'Gemeinde', icon: 'account_balance' },
+                { id: 'BUSINESS' as const, label: 'Unternehmen', icon: 'storefront' },
+              ]).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setParam('role', opt.id)}
+                  className={cn(
+                    'flex flex-col items-center gap-2 rounded-lg border-2 p-6 transition-all hover:scale-[1.02]',
+                    role === opt.id ? 'border-primary bg-primary/5' : 'border-border',
+                  )}
+                  data-testid={`role-${opt.id}`}
+                >
+                  <span className="material-symbols-outlined text-3xl">{opt.icon}</span>
+                  <span className="font-medium">{opt.label}</span>
+                </button>
+              ))}
+            </div>
+            {role === 'BUSINESS' && (
+              <div className="space-y-2">
+                <Label htmlFor="subcategory">Kategorie</Label>
+                <select
+                  id="subcategory"
+                  value={subcategory ?? ''}
+                  onChange={(e) => setParam('subcategory', e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                >
+                  <option value="" disabled>Bitte wählen</option>
+                  {SUB_CATEGORIES.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="flex justify-end">
+              <Button onClick={() => setStep(2)} disabled={!role || (role === 'BUSINESS' && !subcategory)}>
+                Weiter →
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {step === 2 && (
+        <Card>
+          <CardContent className="pt-6 space-y-4">
+            <h2 className="text-2xl font-bold">Dein Profil</h2>
+            <div className="space-y-2">
+              <Label htmlFor="name">Name</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setParam('name', e.target.value)}
+                placeholder="Hof Sonnenschein"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="description">Beschreibung (optional)</Label>
+              <Input
+                id="description"
+                value={description}
+                onChange={(e) => setParam('description', e.target.value)}
+                placeholder="Bio aus Demmin seit 1987"
+              />
+            </div>
+            <div className="flex justify-between">
+              <Button variant="ghost" onClick={() => setStep(1)}>← Zurück</Button>
+              <Button onClick={() => setStep(3)} disabled={!name}>Weiter →</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {step === 3 && (
+        <Card>
+          <CardContent className="pt-6 space-y-4">
+            <h2 className="text-2xl font-bold">Dein Standort</h2>
+            <div className="space-y-2">
+              <Label htmlFor="city">Stadt / Ort</Label>
+              <Input
+                id="city"
+                value={city}
+                onChange={(e) => setParam('city', e.target.value)}
+                placeholder="Demmin"
+              />
+              <p className="text-xs text-muted-foreground">
+                MVP: Wir nutzen Demmin als Default-Koordinaten. In der nächsten Version wird PLZ zu Koordinaten aufgelöst.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="radius">Suchradius (km)</Label>
+              <Input
+                id="radius"
+                type="number"
+                min={10}
+                max={200}
+                value={radiusKm}
+                onChange={(e) => setParam('radiusKm', e.target.value)}
+              />
+            </div>
+            <div className="flex justify-between">
+              <Button variant="ghost" onClick={() => setStep(2)}>← Zurück</Button>
+              <Button onClick={finish} disabled={submitting}>
+                {submitting ? 'Speichert...' : 'Fertig →'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
