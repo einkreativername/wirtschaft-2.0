@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import authRouter from './routes/auth.js';
+import userRouter from './routes/user.js';
 
 export const APP_NAME = 'wirtschaft-server';
 export const APP_VERSION = '0.1.0';
@@ -38,6 +39,9 @@ export function createApp(): Express {
 
   // Auth-Routes (öffentlich)
   app.use('/auth', authRouter);
+
+  // User-Routes (auth-required)
+  app.use('/users', userRouter);
 
   // 404-Handler
   app.use(notFoundHandler);
