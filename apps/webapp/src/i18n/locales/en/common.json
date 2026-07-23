@@ -1,0 +1,52 @@
+{
+  "app": {
+    "name": "WIRtschaft",
+    "tagline": "Regional. Direct. Alive."
+  },
+  "nav": {
+    "discover": "Discover",
+    "profile": "Profile"
+  },
+  "landing": {
+    "heroTitle": "Regional. Direct. Alive.",
+    "heroSubtitle": "WIRtschaft connects producers, crafts and demand in your region.",
+    "ctaSignup": "Sign up now",
+    "ctaDiscover": "View map"
+  },
+  "auth": {
+    "signin": "Sign in",
+    "signup": "Sign up",
+    "email": "Email",
+    "password": "Password",
+    "firstName": "First name",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?"
+  },
+  "onboarding": {
+    "step": "Step {current} of {total}",
+    "roleTitle": "Who are you?",
+    "roleConsumer": "Consumer",
+    "roleMunicipal": "Municipality",
+    "roleBusiness": "Business",
+    "next": "Next",
+    "back": "Back"
+  },
+  "discover": {
+    "title": "Near you",
+    "filter": "Filter",
+    "subcategory": "Category",
+    "radius": "Radius",
+    "noResults": "No results in radius"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading...",
+    "error": "Error"
+  }
+}

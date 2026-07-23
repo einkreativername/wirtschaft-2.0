@@ -1,0 +1,52 @@
+{
+  "app": {
+    "name": "WIRtschaft",
+    "tagline": "Regional. Direkt. Lebendig."
+  },
+  "nav": {
+    "discover": "Entdecken",
+    "profile": "Profil"
+  },
+  "landing": {
+    "heroTitle": "Regional. Direkt. Lebendig.",
+    "heroSubtitle": "WIRtschaft verbindet Erzeuger, Handwerk und Nachfragen in deiner Region.",
+    "ctaSignup": "Jetzt registrieren",
+    "ctaDiscover": "Karte ansehen"
+  },
+  "auth": {
+    "signin": "Anmelden",
+    "signup": "Registrieren",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "firstName": "Vorname",
+    "noAccount": "Noch kein Konto?",
+    "haveAccount": "Bereits ein Konto?"
+  },
+  "onboarding": {
+    "step": "Schritt {current} von {total}",
+    "roleTitle": "Wer bist du?",
+    "roleConsumer": "Konsument",
+    "roleMunicipal": "Gemeinde",
+    "roleBusiness": "Unternehmen",
+    "next": "Weiter",
+    "back": "Zurück"
+  },
+  "discover": {
+    "title": "In deiner Nähe",
+    "filter": "Filter",
+    "subcategory": "Kategorie",
+    "radius": "Umkreis",
+    "noResults": "Keine Ergebnisse im Umkreis"
+  },
+  "theme": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System"
+  },
+  "common": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "loading": "Lädt...",
+    "error": "Fehler"
+  }
+}
