@@ -1,18 +1,16 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { eq } from 'drizzle-orm';
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = 'postgres://wirtschaft:wirtschaft@192.168.1.154:5432/wirtschaft_dev?schema=wirtschaft2';
 }
 
-const { db, pool } = await import('../../db/client.js');
+const { db } = await import('../../db/client.js');
 const { users } = await import('../../db/schema.js');
 const { whereActive } = await import('../../db/softDelete.js');
 
 describe('softDelete.whereActive', () => {
-  afterAll(async () => {
-    await pool.end();
-  });
+  // HINWEIS: pool.end() wird NICHT hier aufgerufen — siehe client.test.ts
 
   it('returns an SQL condition (isNull)', () => {
     const condition = whereActive(users.deletedAt);

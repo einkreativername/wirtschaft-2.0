@@ -1,8 +1,10 @@
 import express, { type Express, type Request, type Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
+import authRouter from './routes/auth.js';
 
 export const APP_NAME = 'wirtschaft-server';
 export const APP_VERSION = '0.1.0';
@@ -13,8 +15,9 @@ export function createApp(): Express {
 
   // Security-Middleware
   app.use(helmet());
-  app.use(cors());
+  app.use(cors({ credentials: true })); // credentials: true für HttpOnly-Cookies
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
 
   // Custom Middleware
   app.use(requestIdMiddleware);
@@ -33,10 +36,13 @@ export function createApp(): Express {
     });
   });
 
-  // 404-Handler (vor Error-Handler, da Error-Handler nur bei thrown errors greift)
+  // Auth-Routes (öffentlich)
+  app.use('/auth', authRouter);
+
+  // 404-Handler
   app.use(notFoundHandler);
 
-  // Zentraler Error-Handler (muss am Ende stehen)
+  // Zentraler Error-Handler
   app.use(errorHandler);
 
   return app;

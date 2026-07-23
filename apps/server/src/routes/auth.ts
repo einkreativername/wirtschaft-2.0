@@ -1,0 +1,314 @@
+import { Router, type Request, type Response, type NextFunction } from 'express';
+import crypto from 'node:crypto';
+import { eq, gt, isNull, and } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '../db/client.js';
+import { users, refreshTokens } from '../db/schema.js';
+import { whereActive } from '../db/softDelete.js';
+import {
+  signAccessToken,
+  generateRefreshToken,
+  verifyRefreshTokenHash,
+  REFRESH_TOKEN_TTL,
+  type UserRole,
+} from '../lib/auth.js';
+import { hashPassword, verifyPassword } from '../lib/password.js';
+import { sendError } from '../lib/error.js';
+import { validateBody } from '../middleware/validate.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
+
+const router: Router = Router();
+
+// ─── Schemas ──────────────────────────────────────────────────────────
+
+const registerSchema = z.object({
+  email: z.string().email().max(255),
+  password: z.string().min(8).max(128),
+  firstName: z.string().min(1).max(64),
+  lastName: z.string().min(1).max(64),
+  role: z.enum(['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN']).default('CONSUMER'),
+});
+
+const loginSchema = z.object({
+  email: z.string().email().max(255),
+  password: z.string().min(1).max(128),
+});
+
+// ─── Helpers ──────────────────────────────────────────────────────────
+
+const REFRESH_COOKIE_NAME = 'refresh_token';
+const REFRESH_COOKIE_TTL_MS = REFRESH_TOKEN_TTL * 24 * 60 * 60 * 1000;
+
+function cookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    path: '/auth',
+    maxAge: REFRESH_COOKIE_TTL_MS,
+  };
+}
+
+async function createRefreshTokenForUser(
+  userId: number,
+  req: Request,
+): Promise<{ token: string; familyId: string }> {
+  const { token, hash } = generateRefreshToken();
+  const familyId = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + REFRESH_COOKIE_TTL_MS);
+
+  await db.insert(refreshTokens).values({
+    userId,
+    tokenHash: hash,
+    familyId,
+    expiresAt,
+    userAgent: req.headers['user-agent']?.slice(0, 500) ?? null,
+    ipAddress: req.ip ?? null,
+  });
+
+  return { token, familyId };
+}
+
+// ─── POST /auth/register ──────────────────────────────────────────────
+
+router.post('/register', validateBody(registerSchema), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, password, firstName, lastName, role } = req.body as z.infer<typeof registerSchema>;
+
+    // Email bereits registriert?
+    const existing = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(whereActive(users.deletedAt), eq(users.email, email)))
+      .limit(1);
+
+    if (existing.length > 0) {
+      sendError(res, 409, 'Email already registered', 'CONFLICT');
+      return;
+    }
+
+    // User anlegen
+    const passwordHash = await hashPassword(password);
+    const [user] = await db.insert(users).values({
+      email,
+      passwordHash,
+      firstName,
+      lastName,
+      role,
+    }).returning({
+      id: users.id,
+      email: users.email,
+      role: users.role,
+      firstName: users.firstName,
+      lastName: users.lastName,
+    });
+
+    if (!user) {
+      sendError(res, 500, 'Failed to create user', 'INTERNAL_ERROR');
+      return;
+    }
+
+    // Access-Token
+    const accessToken = signAccessToken({
+      sub: String(user.id),
+      role: user.role as UserRole,
+      email: user.email,
+    });
+
+    // Refresh-Token (HttpOnly-Cookie)
+    const { token: refreshToken } = await createRefreshTokenForUser(user.id, req);
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions());
+
+    res.status(201).json({
+      accessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── POST /auth/login ─────────────────────────────────────────────────
+
+router.post('/login', validateBody(loginSchema), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, password } = req.body as z.infer<typeof loginSchema>;
+
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(whereActive(users.deletedAt), eq(users.email, email)))
+      .limit(1);
+
+    if (!user || !user.passwordHash) {
+      sendError(res, 401, 'Invalid email or password', 'UNAUTHORIZED');
+      return;
+    }
+
+    const valid = await verifyPassword(password, user.passwordHash);
+    if (!valid) {
+      sendError(res, 401, 'Invalid email or password', 'UNAUTHORIZED');
+      return;
+    }
+
+    // lastLoginAt updaten
+    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+
+    // Tokens
+    const accessToken = signAccessToken({
+      sub: String(user.id),
+      role: user.role as UserRole,
+      email: user.email,
+    });
+    const { token: refreshToken } = await createRefreshTokenForUser(user.id, req);
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions());
+
+    res.json({
+      accessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── POST /auth/refresh ───────────────────────────────────────────────
+
+router.post('/refresh', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const oldToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (!oldToken || typeof oldToken !== 'string') {
+      sendError(res, 401, 'No refresh token', 'UNAUTHORIZED');
+      return;
+    }
+
+    // Hash + Lookup
+    const allTokens = await db
+      .select()
+      .from(refreshTokens)
+      .where(and(
+        isNull(refreshTokens.revokedAt),
+        gt(refreshTokens.expiresAt, new Date()),
+      ));
+
+    // Vereinfachung: finde den Token per Hash-Vergleich
+    let matched: typeof allTokens[number] | null = null;
+    for (const t of allTokens) {
+      if (verifyRefreshTokenHash(oldToken, t.tokenHash)) {
+        matched = t;
+        break;
+      }
+    }
+
+    if (!matched) {
+      sendError(res, 401, 'Invalid refresh token', 'UNAUTHORIZED');
+      return;
+    }
+
+    // Reuse-Detection: Wenn der matched Token schon mal ersetzt wurde → verdächtig
+    // (Hier könnte man die familyId prüfen und alle Token der Family revoke)
+    // Für Welle 1: nur current token revoke + neuen ausstellen
+
+    // Alten Token revoke
+    await db.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.id, matched.id));
+
+    // User laden für neuen Access-Token
+    const [user] = await db.select().from(users).where(eq(users.id, matched.userId)).limit(1);
+    if (!user) {
+      sendError(res, 401, 'User not found', 'UNAUTHORIZED');
+      return;
+    }
+
+    // Neue Tokens (Token-Rotation)
+    const accessToken = signAccessToken({
+      sub: String(user.id),
+      role: user.role as UserRole,
+      email: user.email,
+    });
+    const { token: newRefreshToken } = await createRefreshTokenForUser(user.id, req);
+    res.cookie(REFRESH_COOKIE_NAME, newRefreshToken, cookieOptions());
+
+    res.json({
+      accessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── POST /auth/logout ────────────────────────────────────────────────
+
+router.post('/logout', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const oldToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (oldToken && typeof oldToken === 'string') {
+      // Token in DB revoke
+      const allTokens = await db
+        .select({ id: refreshTokens.id, tokenHash: refreshTokens.tokenHash })
+        .from(refreshTokens)
+        .where(isNull(refreshTokens.revokedAt));
+      for (const t of allTokens) {
+        if (verifyRefreshTokenHash(oldToken, t.tokenHash)) {
+          await db.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.id, t.id));
+          break;
+        }
+      }
+    }
+    res.clearCookie(REFRESH_COOKIE_NAME, { path: '/auth' });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── GET /auth/me ─────────────────────────────────────────────────────
+
+router.get('/me', requireAuth(), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = Number((req as AuthenticatedRequest).user.sub);
+    const [user] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        role: users.role,
+        emailVerified: users.emailVerified,
+        onboarded: users.onboarded,
+        language: users.language,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(and(whereActive(users.deletedAt), eq(users.id, userId)))
+      .limit(1);
+
+    if (!user) {
+      sendError(res, 404, 'User not found', 'NOT_FOUND');
+      return;
+    }
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

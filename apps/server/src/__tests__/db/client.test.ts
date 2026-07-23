@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 // DATABASE_URL wird via vitest-Setup-File gesetzt (siehe vitest.config.ts)
 // Fallback für direkten CLI-Aufruf ohne Setup
@@ -10,9 +10,8 @@ if (!process.env.DATABASE_URL) {
 const { db, pool } = await import('../../db/client.js');
 
 describe('Drizzle client', () => {
-  afterAll(async () => {
-    await pool.end();
-  });
+  // HINWEIS: pool.end() wird NICHT hier aufgerufen — andere Test-Files
+  // nutzen denselben Pool. Vitest cleaned bei process exit.
 
   it('exports db instance', () => {
     expect(db).toBeDefined();
