@@ -25,7 +25,7 @@ const registerSchema = z.object({
   email: z.string().email().max(255),
   password: z.string().min(8).max(128),
   firstName: z.string().min(1).max(64),
-  lastName: z.string().min(1).max(64),
+  lastName: z.string().min(1).max(64).optional(),
   role: z.enum(['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN']).default('CONSUMER'),
 });
 

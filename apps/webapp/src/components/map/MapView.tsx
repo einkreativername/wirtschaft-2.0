@@ -45,7 +45,11 @@ export function MapView({ center, zoom = 9, onMapReady, children, className }: M
 
   return (
     <div className={`relative w-full h-full ${className ?? ''}`} data-testid="map-view">
-      <div ref={containerRef} className="absolute inset-0" />
+      {/* Inline style (not just the Tailwind class) because maplibre-gl.css sets
+          `.maplibregl-map { position: relative }` on this same element — depending
+          on stylesheet import order that can beat the `absolute` utility class and
+          collapse this container to height 0. Inline styles always win the cascade. */}
+      <div ref={containerRef} className="absolute inset-0" style={{ position: 'absolute', inset: 0 }} />
       {map && children?.(map)}
     </div>
   );

@@ -6,7 +6,7 @@
  *   await api.request<User>('/auth/me');
  */
 
-const API_BASE = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? 'http://localhost:3001';
+export const API_BASE = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? 'http://localhost:3001';
 
 export class ApiError extends Error {
   public status: number;

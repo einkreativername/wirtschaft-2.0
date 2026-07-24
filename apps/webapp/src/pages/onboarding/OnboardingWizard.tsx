@@ -20,12 +20,16 @@ export function OnboardingWizard() {
 
   const role = (params.get('role') as Role | null) ?? null;
   const subcategory = (params.get('subcategory') as SubCategory | null) ?? null;
-  const name = params.get('name') ?? '';
-  const description = params.get('description') ?? '';
-  const city = params.get('city') ?? '';
-  const lat = Number(params.get('lat') ?? '53.9');
-  const lng = Number(params.get('lng') ?? '13.05');
-  const radiusKm = Number(params.get('radiusKm') ?? '50');
+  const lat = 53.9;
+  const lng = 13.05;
+
+  // Free-text fields use local state rather than syncing every keystroke to the
+  // URL: routing setSearchParams() through each onChange raced with React's
+  // render cycle on fast input and silently dropped all but the last keystroke.
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [city, setCity] = useState('');
+  const [radiusKm, setRadiusKm] = useState(50);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -134,7 +138,7 @@ export function OnboardingWizard() {
               <Input
                 id="name"
                 value={name}
-                onChange={(e) => setParam('name', e.target.value)}
+                onChange={(e) => setName(e.target.value)}
                 placeholder="Hof Sonnenschein"
               />
             </div>
@@ -143,7 +147,7 @@ export function OnboardingWizard() {
               <Input
                 id="description"
                 value={description}
-                onChange={(e) => setParam('description', e.target.value)}
+                onChange={(e) => setDescription(e.target.value)}
                 placeholder="Bio aus Demmin seit 1987"
               />
             </div>
@@ -164,7 +168,7 @@ export function OnboardingWizard() {
               <Input
                 id="city"
                 value={city}
-                onChange={(e) => setParam('city', e.target.value)}
+                onChange={(e) => setCity(e.target.value)}
                 placeholder="Demmin"
               />
               <p className="text-xs text-muted-foreground">
@@ -179,7 +183,7 @@ export function OnboardingWizard() {
                 min={10}
                 max={200}
                 value={radiusKm}
-                onChange={(e) => setParam('radiusKm', e.target.value)}
+                onChange={(e) => setRadiusKm(Number(e.target.value))}
               />
             </div>
             <div className="flex justify-between">

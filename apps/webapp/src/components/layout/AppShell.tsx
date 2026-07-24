@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../theme/ThemeToggle.js';
 import { BrandToggle } from '../theme/BrandToggle.js';
 import { Button } from '../ui/button.js';
 import { SkipToContent } from '../SkipToContent.js';
 import { PushOptIn } from '../notifications/PushOptIn.js';
+import { useAuth } from '../../lib/auth-context.js';
 import { cn } from '../../lib/cn.js';
 
 interface AppShellProps {
@@ -19,6 +20,8 @@ interface AppShellProps {
  */
 export function AppShell({ children }: AppShellProps) {
   const [scrolled, setScrolled] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     function onScroll() {
@@ -27,6 +30,11 @@ export function AppShell({ children }: AppShellProps) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  async function handleLogout() {
+    await logout();
+    navigate('/');
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -68,9 +76,20 @@ export function AppShell({ children }: AppShellProps) {
             <PushOptIn />
             <BrandToggle />
             <ThemeToggle />
-            <Button asChild variant="default" size="sm" className="ml-2">
-              <Link to="/signin">Anmelden</Link>
-            </Button>
+            {isAuthenticated ? (
+              <>
+                <span className="hidden sm:inline text-sm text-muted-foreground ml-2">
+                  {user?.firstName ?? user?.email}
+                </span>
+                <Button variant="outline" size="sm" className="ml-2" onClick={handleLogout}>
+                  Abmelden
+                </Button>
+              </>
+            ) : (
+              <Button asChild variant="default" size="sm" className="ml-2">
+                <Link to="/signin">Anmelden</Link>
+              </Button>
+            )}
           </div>
         </div>
       </header>

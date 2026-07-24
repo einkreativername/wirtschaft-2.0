@@ -19,6 +19,14 @@ export default defineConfig({
       },
     },
   },
+  optimizeDeps: {
+    // maplibre-gl ships its own internal Web Worker (new Worker(new URL(...)))
+    // for tile parsing. Vite's esbuild dep pre-bundle flattens the package into
+    // a single chunk and drops that worker file, so it 404s and the map never
+    // renders any tiles. Excluding it makes Vite serve the package's own ESM
+    // files unbundled, which correctly preserves the worker split.
+    exclude: ['maplibre-gl'],
+  },
   build: {
     target: 'es2022',
     sourcemap: false,

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
-import { ApiClient } from './api.js';
+import { ApiClient, API_BASE } from './api.js';
 
 export interface User {
   id: number;
@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handleUnauthorized = useCallback(async () => {
     // Try silent refresh via cookie
     try {
-      const response = await fetch('/api/auth/refresh', {
+      const response = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -67,13 +67,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         if (accessToken) {
-          const me = await api.request<User>('/auth/me');
+          const { user: me } = await api.request<{ user: User }>('/auth/me');
           if (!cancelled) setUser(me);
         } else {
           // Try silent refresh
           try {
             await handleUnauthorized();
-            const me = await api.request<User>('/auth/me');
+            const { user: me } = await api.request<{ user: User }>('/auth/me');
             if (!cancelled) setUser(me);
           } catch {
             // Not logged in, that's fine
@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     if (!accessToken) return;
-    const me = await api.request<User>('/auth/me');
+    const { user: me } = await api.request<{ user: User }>('/auth/me');
     setUser(me);
   }, [api, accessToken]);
 

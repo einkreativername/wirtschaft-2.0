@@ -111,6 +111,13 @@ export const userGroupService = {
         invitationAcceptedAt: new Date(), // Owner akzeptiert sofort
       } as NewUserGroup);
 
+    // Erste Group == Onboarding abgeschlossen (Webapp-Onboarding-Wizard erstellt
+    // die erste Group als letzten Schritt). Ohne dieses Flag bleibt requireOnboarded
+    // im Frontend nach jedem Reload/Silent-Refresh dauerhaft false.
+    if (isPrimary) {
+      await db.update(users).set({ onboarded: true }).where(eq(users.id, input.ownerUserId));
+    }
+
     return group;
   },
 
