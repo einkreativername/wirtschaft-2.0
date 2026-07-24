@@ -224,9 +224,14 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction) 
     // Alten Token revoke
     await db.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.id, matched.id));
 
-    // User laden für neuen Access-Token
-    const [user] = await db.select().from(users).where(eq(users.id, matched.userId)).limit(1);
-    if (!user) {
+    // User laden für neuen Access-Token — deaktivierte/gelöschte User (z.B. gerade
+    // von einem Admin deaktiviert) dürfen keinen frischen Access-Token mehr bekommen.
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, matched.userId), whereActive(users.deletedAt)))
+      .limit(1);
+    if (!user || !user.isActive) {
       sendError(res, 401, 'User not found', 'UNAUTHORIZED');
       return;
     }

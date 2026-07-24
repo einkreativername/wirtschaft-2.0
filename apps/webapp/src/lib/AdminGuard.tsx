@@ -15,15 +15,9 @@ export function AdminGuard({ children }: { children: ReactNode }) {
 }
 
 function AdminRoleCheck({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="container flex items-center justify-center min-h-[calc(100vh-4rem)]">
-        <p className="text-muted-foreground">Lädt...</p>
-      </div>
-    );
-  }
+  // isLoading is already resolved by the enclosing AuthGuard before this ever
+  // renders, so there is no separate loading state to handle here.
+  const { user } = useAuth();
 
   if (!user || user.role !== 'ADMIN') {
     return <Navigate to="/" replace />;

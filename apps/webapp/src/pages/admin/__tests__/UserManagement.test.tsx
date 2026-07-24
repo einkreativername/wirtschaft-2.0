@@ -80,7 +80,10 @@ describe('UserManagement', () => {
   it('deactivates user via row action', () => {
     renderPage();
     fireEvent.click(screen.getByTestId('deactivate-1'));
-    expect(updateMutate).toHaveBeenCalledWith({ id: 1, isActive: false });
+    expect(updateMutate).toHaveBeenCalledWith(
+      { id: 1, isActive: false },
+      expect.objectContaining({ onError: expect.any(Function) }),
+    );
   });
 
   it('bulk activate sends selected ids', () => {

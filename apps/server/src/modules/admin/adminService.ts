@@ -4,7 +4,7 @@
  * Platform-Stats + User-Management. Alle Public-Methods setzen ADMIN-Rolle voraus
  * (Enforcement in Routes via requireRole('ADMIN'); Service ist die Daten-Schicht).
  */
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import {
   groups,
@@ -12,10 +12,42 @@ import {
   users,
   products,
   pickupLocations,
+  refreshTokens,
   type User,
 } from '../../db/schema.js';
 import { NotFoundError, BadRequestError } from '../../lib/error.js';
 import { logger } from '../../lib/logger.js';
+
+/** Escapes LIKE/ILIKE metacharacters (`%`, `_`, `\`) so user search input is matched literally. */
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+/** Active ADMIN count, optionally excluding a set of user ids (used for last-admin checks). */
+async function countActiveAdmins(excludeUserIds: number[] = []): Promise<number> {
+  const conditions: SQL[] = [isNull(users.deletedAt), eq(users.role, 'ADMIN'), eq(users.isActive, true)];
+  if (excludeUserIds.length > 0) conditions.push(notInArray(users.id, excludeUserIds));
+  const [row] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(users).where(and(...conditions));
+  return Number(row?.count ?? 0);
+}
+
+/** How many of the given user ids are currently active ADMINs. */
+async function countActiveAdminsWithin(userIds: number[]): Promise<number> {
+  if (userIds.length === 0) return 0;
+  const [row] = await db
+    .select({ count: sql<number>`COUNT(*)::int` })
+    .from(users)
+    .where(and(isNull(users.deletedAt), eq(users.role, 'ADMIN'), eq(users.isActive, true), inArray(users.id, userIds)));
+  return Number(row?.count ?? 0);
+}
+
+async function revokeRefreshTokensForUsers(userIds: number[]): Promise<void> {
+  if (userIds.length === 0) return;
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(inArray(refreshTokens.userId, userIds), isNull(refreshTokens.revokedAt)));
+}
 
 export interface PlatformStats {
   totalUsers: number;
@@ -149,7 +181,7 @@ export async function listUsers(opts: ListUsersOptions = {}): Promise<ListUsersR
     conditions.push(eq(users.isActive, opts.isActive));
   }
   if (opts.q?.trim()) {
-    const q = `%${opts.q.trim()}%`;
+    const q = `%${escapeLikePattern(opts.q.trim())}%`;
     conditions.push(
       or(ilike(users.email, q), ilike(users.firstName, q), ilike(users.lastName, q))!,
     );
@@ -193,13 +225,26 @@ export async function getUserAdmin(userId: number): Promise<AdminUserListItem> {
 export async function updateUserAdmin(
   userId: number,
   data: UpdateAdminUserInput,
+  actorId?: number,
 ): Promise<AdminUserListItem> {
-  await getUserAdmin(userId);
+  const current = await getUserAdmin(userId);
 
   if (data.role !== undefined) {
     const allowed = ['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN'];
     if (!allowed.includes(data.role)) {
       throw new BadRequestError(`Invalid role: ${data.role}`);
+    }
+  }
+
+  const demotesOrDeactivates =
+    (data.role !== undefined && data.role !== 'ADMIN') || data.isActive === false;
+
+  if (demotesOrDeactivates && current.role === 'ADMIN' && current.isActive) {
+    if (actorId !== undefined && actorId === userId) {
+      throw new BadRequestError('Admins cannot change their own role or active status');
+    }
+    if ((await countActiveAdmins([userId])) === 0) {
+      throw new BadRequestError('Cannot remove the last active admin');
     }
   }
 
@@ -213,28 +258,83 @@ export async function updateUserAdmin(
       ...(data.onboarded !== undefined ? { onboarded: data.onboarded } : {}),
       updatedAt: new Date(),
     })
-    .where(eq(users.id, userId))
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
     .returning();
 
   if (!updated) throw new NotFoundError(`User ${userId} not found`);
+
+  // Revoked instead of re-checked per-request: closes the window where a
+  // demoted/deactivated user could silently mint fresh access tokens via
+  // /auth/refresh with their old privileges (the still-unexpired access
+  // token itself remains valid until it naturally expires, ~15min).
+  if (demotesOrDeactivates && current.role === 'ADMIN') {
+    await revokeRefreshTokensForUsers([userId]);
+  }
+
+  logger.info({ actorId: actorId ?? null, targetUserId: userId, changes: data }, 'admin updated user');
+
   return toListItem(updated);
 }
 
-export async function softDeleteUserAdmin(userId: number): Promise<void> {
-  await getUserAdmin(userId);
-  await db
+export async function softDeleteUserAdmin(userId: number, actorId?: number): Promise<void> {
+  const current = await getUserAdmin(userId);
+
+  if (actorId !== undefined && actorId === userId) {
+    throw new BadRequestError('Admins cannot delete their own account');
+  }
+  if (current.role === 'ADMIN' && current.isActive && (await countActiveAdmins([userId])) === 0) {
+    throw new BadRequestError('Cannot remove the last active admin');
+  }
+
+  const [updated] = await db
     .update(users)
     .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
-    .where(eq(users.id, userId));
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .returning({ id: users.id });
+
+  if (!updated) throw new NotFoundError(`User ${userId} not found`);
+
+  if (current.role === 'ADMIN') {
+    await revokeRefreshTokensForUsers([userId]);
+  }
+
+  logger.info({ actorId: actorId ?? null, targetUserId: userId }, 'admin soft-deleted user');
 }
 
-export async function bulkSetActive(userIds: number[], isActive: boolean): Promise<number> {
+export async function bulkSetActive(
+  userIds: number[],
+  isActive: boolean,
+  actorId?: number,
+): Promise<number> {
   if (userIds.length === 0) return 0;
+
+  // A bulk action can never touch the caller's own account, even if it was
+  // included (e.g. a "select all" click) — self-lockout must go through the
+  // single-user endpoint's explicit guard, not slip through in bulk.
+  const targetIds = actorId !== undefined ? userIds.filter((id) => id !== actorId) : userIds;
+  if (targetIds.length === 0) return 0;
+
+  if (!isActive && (await countActiveAdminsWithin(targetIds)) > 0) {
+    if ((await countActiveAdmins(targetIds)) === 0) {
+      throw new BadRequestError('Cannot deactivate the last active admin(s)');
+    }
+  }
+
   const updated = await db
     .update(users)
     .set({ isActive, updatedAt: new Date() })
-    .where(and(inArray(users.id, userIds), isNull(users.deletedAt)))
+    .where(and(inArray(users.id, targetIds), isNull(users.deletedAt)))
     .returning({ id: users.id });
+
+  if (!isActive) {
+    await revokeRefreshTokensForUsers(updated.map((u) => u.id));
+  }
+
+  logger.info(
+    { actorId: actorId ?? null, targetUserIds: updated.map((u) => u.id), isActive },
+    'admin bulk-updated user active status',
+  );
+
   return updated.length;
 }
 
@@ -432,7 +532,7 @@ export async function listPendingVerifications(
         ownerLastName: users.lastName,
       })
       .from(groups)
-      .leftJoin(users, eq(users.id, groups.createdBy))
+      .leftJoin(users, and(eq(users.id, groups.createdBy), isNull(users.deletedAt)))
       .where(where)
       .orderBy(asc(groups.createdAt))
       .limit(take)
@@ -509,11 +609,11 @@ export async function reviewGroupVerification(
       verifiedAt: approved ? new Date() : null,
       verifiedBy: approved ? adminUserId : null,
       // Reject keeps listing inactive so it leaves the pending queue
-      isActive: approved ? true : false,
+      isActive: approved,
       metadata,
       updatedAt: new Date(),
     })
-    .where(eq(groups.id, groupId))
+    .where(and(eq(groups.id, groupId), isNull(groups.deletedAt)))
     .returning({
       id: groups.id,
       name: groups.name,
@@ -525,19 +625,21 @@ export async function reviewGroupVerification(
       createdBy: groups.createdBy,
     });
 
+  if (!updated) throw new NotFoundError(`Group ${groupId} not found`);
+
   // Stub notify (email/push pipeline not fully wired — log for ops)
   logger.info(
     {
       groupId,
       decision,
       adminUserId,
-      ownerId: updated!.createdBy,
+      ownerId: updated.createdBy,
       notes: notes ?? null,
     },
     `admin verification ${decision} — notify dispatch stub`,
   );
 
-  return updated!;
+  return updated;
 }
 
 export interface AdminProductItem {
@@ -561,7 +663,7 @@ export async function listProductsAdmin(opts: {
   const offset = Math.max(opts.offset ?? 0, 0);
   const conditions: SQL[] = [isNull(products.deletedAt)];
   if (opts.isActive !== undefined) conditions.push(eq(products.isActive, opts.isActive));
-  if (opts.q?.trim()) conditions.push(ilike(products.name, `%${opts.q.trim()}%`));
+  if (opts.q?.trim()) conditions.push(ilike(products.name, `%${escapeLikePattern(opts.q.trim())}%`));
   const where = and(...conditions);
 
   const [rows, [countRow]] = await Promise.all([

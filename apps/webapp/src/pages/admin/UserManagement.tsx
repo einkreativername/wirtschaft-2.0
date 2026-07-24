@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { UserTable } from '../../components/admin/UserTable.js';
 import { UserDetailDrawer } from '../../components/admin/UserDetailDrawer.js';
 import { Button } from '../../components/ui/button.js';
 import { Input } from '../../components/ui/input.js';
 import { Skeleton } from '../../components/ui/skeleton.js';
+import { ApiError } from '../../lib/api.js';
 import {
   useAdminUsers,
   useUpdateAdminUser,
@@ -13,6 +15,10 @@ import {
   type AdminUser,
 } from '../../lib/admin.js';
 
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError ? err.message : fallback;
+}
+
 const ROLES = ['', 'CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN'] as const;
 
 export function UserManagement() {
@@ -20,7 +26,7 @@ export function UserManagement() {
   const [role, setRole] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [detail, setDetail] = useState<AdminUser | null>(null);
+  const [detailId, setDetailId] = useState<number | null>(null);
 
   const params = useMemo(
     () => ({
@@ -40,6 +46,7 @@ export function UserManagement() {
   const bulk = useBulkSetActive();
 
   const users = data?.users ?? [];
+  const detail = detailId !== null ? (users.find((u) => u.id === detailId) ?? null) : null;
 
   const toggle = (id: number) => {
     setSelected((prev) => {
@@ -59,16 +66,20 @@ export function UserManagement() {
   };
 
   const setActive = (user: AdminUser, isActive: boolean) => {
-    updateUser.mutate({ id: user.id, isActive });
-    if (detail?.id === user.id) {
-      setDetail({ ...user, isActive });
-    }
+    updateUser.mutate(
+      { id: user.id, isActive },
+      {
+        onError: (err) =>
+          toast.error(errorMessage(err, `${user.email} konnte nicht aktualisiert werden`)),
+      },
+    );
   };
 
   const handleDelete = (user: AdminUser) => {
     if (!window.confirm(`User ${user.email} soft-deleten?`)) return;
     deleteUser.mutate(user.id, {
-      onSuccess: () => setDetail(null),
+      onSuccess: () => setDetailId(null),
+      onError: (err) => toast.error(errorMessage(err, `${user.email} konnte nicht gelöscht werden`)),
     });
   };
 
@@ -76,7 +87,10 @@ export function UserManagement() {
     if (selected.size === 0) return;
     bulk.mutate(
       { userIds: [...selected], isActive },
-      { onSuccess: () => setSelected(new Set()) },
+      {
+        onSuccess: () => setSelected(new Set()),
+        onError: (err) => toast.error(errorMessage(err, 'Bulk-Aktion fehlgeschlagen')),
+      },
     );
   };
 
@@ -164,7 +178,7 @@ export function UserManagement() {
           selected={selected}
           onToggle={toggle}
           onToggleAll={toggleAll}
-          onView={setDetail}
+          onView={(u) => setDetailId(u.id)}
           onDeactivate={(u) => setActive(u, false)}
           onActivate={(u) => setActive(u, true)}
         />
@@ -173,7 +187,7 @@ export function UserManagement() {
       <UserDetailDrawer
         user={detail}
         open={!!detail}
-        onClose={() => setDetail(null)}
+        onClose={() => setDetailId(null)}
         onToggleActive={(u) => setActive(u, !u.isActive)}
         onDelete={handleDelete}
         busy={updateUser.isPending || deleteUser.isPending}
