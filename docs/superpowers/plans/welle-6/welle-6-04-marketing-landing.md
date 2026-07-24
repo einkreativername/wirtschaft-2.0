@@ -1,6 +1,6 @@
 # Welle 6 Plan 04: Marketing-Landing (8 Sections) + Beta-Signup-Form
 
-> **Status:** Rev1 (2026-07-23) | **Repo:** wirtschaft-webapp | **Aufwand:** 2 + 1.5 Tage
+> **Status:** ✅ DONE (2026-07-24) | **Repo:** wirtschaft-webapp | **Aufwand:** 2 + 1.5 Tage
 > **Spec:** `docs/superpowers/specs/welle-6/README.md`
 > **Quelle:** dev.digital-dorf.de-Evaluation — Landing von 4 auf 8 Sections erweitert (Hero+Trust, ValueProp, TargetGroups-Municipal, HowItWorks, Impact, Testimonials, Newsletter, Footer-6-Spalten)
 > **Wireframes-Reference:** `docs/design/Wirtschaft-Wireframes.dc.html` (Tab "Landing")

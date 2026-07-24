@@ -43,8 +43,8 @@
 |---|---|---|---|---|---|
 | #6.1 | apps/server | ✅ Admin-Endpoints (stats, users, groups, verify) | `welle-6`, `priority:high` | — | **DONE** |
 | #6.2 | apps/webapp | ✅ Admin-Dashboard (Overview, Users, Groups) | `welle-6`, `priority:high` | #6.1 | **DONE** |
-| #6.3 | apps/webapp | Public-Marketing-Page mit Video-Hero | `welle-6`, `priority:medium` | — | TODO |
-| #6.4 | apps/webapp | ✅ Public-Info-Pages (Imprint, Privacy, Terms, Cookies) | `welle-6`, `priority:high` | — | **DONE** (Legal; About/Marketing open in 6-07/04) |
+| #6.3 | apps/webapp | ✅ Marketing-Landing (8 Sections + Beta-Signup) | `welle-6`, `priority:medium` | — | **DONE** |
+| #6.4 | apps/webapp | ✅ Public-Info-Pages (Legal + About/Careers/Press/Blog/…) | `welle-6`, `priority:high` | — | **DONE** |
 | #6.5 | apps/webapp | Municipal-Dashboard (5 Recharts-Charts, Mock-Data) | `welle-6`, `priority:medium` | — | TODO |
 | #6.6 | apps/webapp | Plausible-Analytics-Integration (DSGVO-friendly) | `welle-6`, `priority:medium` | — | TODO |
 

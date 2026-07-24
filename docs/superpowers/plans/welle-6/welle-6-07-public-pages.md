@@ -1,6 +1,6 @@
 # Welle 6 Plan 07: Public-Pages (8 Pages)
 
-> **Status:** NEU (2026-07-23) | **Repo:** wirtschaft-webapp | **Aufwand:** 1.5 Tage
+> **Status:** ✅ DONE (2026-07-24) | **Repo:** wirtschaft-webapp | **Aufwand:** 1.5 Tage
 > **Spec:** `docs/superpowers/specs/welle-6/README.md`
 > **Quelle:** dev.digital-dorf.de-Evaluation — 8 Public-Pages in 1.0 vorhanden, in 2.0-Spec fehlend → hinzugefügt
 > **Pattern:** Statisches Markdown + i18n (de + en), Routes ohne Auth-Guard, SEO-optimiert

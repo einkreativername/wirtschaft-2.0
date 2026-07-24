@@ -40,7 +40,7 @@ export const adminRouter: Router = Router();
 // Auth only for this router (mounted at /admin) — does not intercept other paths
 adminRouter.use(requireAuth(), requireRole('ADMIN'));
 
-function handleDomainError(err: unknown, res: Response, next: NextFunction): boolean {
+function handleDomainError(err: unknown, res: Response): boolean {
   if (err instanceof DomainError) {
     sendError(res, err.statusCode, err.message, err.code);
     return true;
@@ -91,7 +91,7 @@ adminRouter.get('/users', async (req: Request, res: Response, next: NextFunction
     const result = await listUsers(query);
     res.json(result);
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -105,7 +105,7 @@ adminRouter.get('/users/:id', async (req: Request, res: Response, next: NextFunc
     const user = await getUserAdmin(id);
     res.json({ user });
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -126,10 +126,11 @@ adminRouter.patch('/users/:id', async (req: Request, res: Response, next: NextFu
       })
       .parse(req.body);
 
-    const user = await updateUserAdmin(id, body);
+    const actorId = Number((req as AuthenticatedRequest).user.sub);
+    const user = await updateUserAdmin(id, body, actorId);
     res.json({ user });
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -140,10 +141,11 @@ adminRouter.delete('/users/:id', async (req: Request, res: Response, next: NextF
       sendError(res, 400, 'Invalid user id', 'BAD_REQUEST');
       return;
     }
-    await softDeleteUserAdmin(id);
+    const actorId = Number((req as AuthenticatedRequest).user.sub);
+    await softDeleteUserAdmin(id, actorId);
     res.status(204).send();
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -155,10 +157,11 @@ adminRouter.post('/users/bulk-active', async (req: Request, res: Response, next:
         isActive: z.boolean(),
       })
       .parse(req.body);
-    const updated = await bulkSetActive(body.userIds, body.isActive);
+    const actorId = Number((req as AuthenticatedRequest).user.sub);
+    const updated = await bulkSetActive(body.userIds, body.isActive, actorId);
     res.json({ updated, isActive: body.isActive });
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -177,7 +180,7 @@ adminRouter.get('/groups', async (req: Request, res: Response, next: NextFunctio
     const result = await listGroupsAdmin(query);
     res.json(result);
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -193,7 +196,7 @@ adminRouter.patch('/groups/:id/verify', async (req: Request, res: Response, next
     const group = await setGroupVerified(id, body.isVerified, adminId);
     res.json({ group });
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -210,7 +213,7 @@ adminRouter.get('/verifications', async (req: Request, res: Response, next: Next
     const result = await listPendingVerifications(query.limit, query.offset);
     res.json(result);
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -233,7 +236,7 @@ adminRouter.post(
       const group = await reviewGroupVerification(id, adminId, body.decision, body.notes);
       res.json({ group });
     } catch (err) {
-      if (!handleDomainError(err, res, next)) next(err);
+      if (!handleDomainError(err, res)) next(err);
     }
   },
 );
@@ -254,7 +257,7 @@ adminRouter.get('/products', async (req: Request, res: Response, next: NextFunct
     const result = await listProductsAdmin(query);
     res.json(result);
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -269,7 +272,7 @@ adminRouter.patch('/products/:id', async (req: Request, res: Response, next: Nex
     const product = await setProductActive(id, body.isActive);
     res.json({ product });
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -283,7 +286,7 @@ adminRouter.delete('/products/:id', async (req: Request, res: Response, next: Ne
     await softDeleteProductAdmin(id);
     res.status(204).send();
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -302,7 +305,7 @@ adminRouter.get('/pickup-locations', async (req: Request, res: Response, next: N
     const result = await listPickupLocationsAdmin(query);
     res.json(result);
   } catch (err) {
-    if (!handleDomainError(err, res, next)) next(err);
+    if (!handleDomainError(err, res)) next(err);
   }
 });
 
@@ -319,7 +322,48 @@ adminRouter.patch(
       const location = await setPickupLocationActive(id, body.isActive);
       res.json({ location });
     } catch (err) {
-      if (!handleDomainError(err, res, next)) next(err);
+      if (!handleDomainError(err, res)) next(err);
+    }
+  },
+);
+
+// ─── Beta Signups (Welle 6 Plan 03) ───────────────────────────
+
+adminRouter.get('/beta-signups', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { listBetaSignups } = await import('../modules/beta/betaSignupService.js');
+    const query = z
+      .object({
+        status: z.enum(['PENDING', 'CONTACTED', 'CONVERTED', 'REJECTED']).optional(),
+        q: z.string().optional(),
+        limit: z.coerce.number().int().min(1).max(200).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    const result = await listBetaSignups(query);
+    res.json(result);
+  } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+adminRouter.patch(
+  '/beta-signups/:id',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { updateBetaSignupStatus } = await import('../modules/beta/betaSignupService.js');
+      const id = Number(req.params.id);
+      if (!Number.isFinite(id)) {
+        sendError(res, 400, 'Invalid id', 'BAD_REQUEST');
+        return;
+      }
+      const body = z
+        .object({ status: z.enum(['PENDING', 'CONTACTED', 'CONVERTED', 'REJECTED']) })
+        .parse(req.body);
+      const signup = await updateBetaSignupStatus(id, body.status);
+      res.json({ signup });
+    } catch (err) {
+      if (!handleDomainError(err, res)) next(err);
     }
   },
 );

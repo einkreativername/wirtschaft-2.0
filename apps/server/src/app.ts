@@ -19,6 +19,7 @@ import { pickupRouter } from './routes/pickup.js';
 import { searchRouter } from './routes/search.js';
 import { pushRouter } from './routes/push.js';
 import { adminRouter } from './routes/admin.js';
+import { publicRouter } from './routes/public.js';
 import { logger } from './lib/logger.js';
 import { getLiveness, getReadiness } from './lib/health.js';
 
@@ -146,6 +147,9 @@ export function createApp(): Express {
   // Admin-Routes (ADMIN-only, Welle 6 Plan 01) — mount at /admin so auth middleware
   // does not intercept unrelated paths (would turn 404s into 401s).
   app.use('/admin', adminRouter);
+
+  // Public routes (no auth) — beta signup, public status
+  app.use('/', publicRouter);
 
   // 404-Handler
   app.use(notFoundHandler);

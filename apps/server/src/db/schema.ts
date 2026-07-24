@@ -650,3 +650,25 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
 
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;
 export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;
+
+// ─── Beta Signups (Welle 6 Plan 03/04) ──────────────────────────
+
+export const BETA_SIGNUP_STATUSES = ['PENDING', 'CONTACTED', 'CONVERTED', 'REJECTED'] as const;
+export type BetaSignupStatus = (typeof BETA_SIGNUP_STATUSES)[number];
+
+export const betaSignups = pgTable('beta_signups', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  email: varchar('email', { length: 255 }).notNull(),
+  name: varchar('name', { length: 128 }),
+  roleInterest: varchar('role_interest', { length: 32 }).notNull().default('CONSUMER'),
+  message: text('message'),
+  status: varchar('status', { length: 32 }).$type<BetaSignupStatus>().notNull().default('PENDING'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  emailIdx: index('idx_beta_signups_email').on(t.email),
+  statusIdx: index('idx_beta_signups_status').on(t.status),
+}));
+
+export type BetaSignup = typeof betaSignups.$inferSelect;
+export type NewBetaSignup = typeof betaSignups.$inferInsert;

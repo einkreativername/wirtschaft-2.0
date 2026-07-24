@@ -50,7 +50,8 @@ describe('AppShell', () => {
       </TestProviders>,
     );
     expect(screen.getByTestId('app-header')).toBeInTheDocument();
-    expect(screen.getByText('WIRtschaft')).toBeInTheDocument();
+    // Header + footer both show brand name
+    expect(screen.getAllByText('WIRtschaft').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Test content')).toBeInTheDocument();
   });
 
@@ -62,8 +63,10 @@ describe('AppShell', () => {
         </AppShell>
       </TestProviders>,
     );
-    expect(screen.getByText('Entdecken')).toBeInTheDocument();
+    // Header nav + footer product column both link "Entdecken"
+    expect(screen.getAllByText('Entdecken').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Profil')).toBeInTheDocument();
     expect(screen.getByText('Anmelden')).toBeInTheDocument();
   });
 });
+

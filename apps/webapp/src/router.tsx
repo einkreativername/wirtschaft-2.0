@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import { SignInPage } from './pages/auth/SignIn.js';
 import { SignUpPage } from './pages/auth/SignUp.js';
@@ -28,6 +28,18 @@ import { ProductModeration } from './pages/admin/ProductModeration.js';
 import { PickupLocationModeration } from './pages/admin/PickupLocationModeration.js';
 import { AdminGuard } from './lib/AdminGuard.js';
 import { LegalPage } from './pages/legal/LegalPage.js';
+import { AboutPage } from './pages/public/About.js';
+import { CareersPage } from './pages/public/Careers.js';
+import { PressPage } from './pages/public/Press.js';
+import { CommunityPage } from './pages/public/Community.js';
+import { StatusPage } from './pages/public/Status.js';
+import { HelpOfflinePage } from './pages/public/HelpOffline.js';
+import { BlogPage, BlogPostPage } from './pages/public/Blog.js';
+
+function BlogPostRoute() {
+  const { slug } = useParams<{ slug: string }>();
+  return <BlogPostPage slug={slug ?? ''} />;
+}
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -210,6 +222,14 @@ function AnimatedRoutes() {
           <Route path="/terms" element={<LegalPage doc="terms" />} />
           <Route path="/privacy" element={<LegalPage doc="privacy" />} />
           <Route path="/cookies" element={<LegalPage doc="cookies" />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/careers" element={<CareersPage />} />
+          <Route path="/press" element={<PressPage />} />
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/status" element={<StatusPage />} />
+          <Route path="/help/offline" element={<HelpOfflinePage />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogPostRoute />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </PageTransition>

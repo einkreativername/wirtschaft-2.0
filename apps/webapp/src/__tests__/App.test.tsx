@@ -49,7 +49,8 @@ describe('wirtschaft-webapp smoke-test', () => {
 
   it('displays landing page hero', () => {
     render(<App />);
-    expect(screen.getByText(/Regional/)).toBeInTheDocument();
+    expect(screen.getByTestId('marketing-landing')).toBeInTheDocument();
+    expect(screen.getByTestId('landing-hero')).toBeInTheDocument();
   });
 
   it('has a skip-to-content link for keyboard users', () => {
