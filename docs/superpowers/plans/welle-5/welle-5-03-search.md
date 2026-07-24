@@ -1,6 +1,6 @@
 # Welle 5 Plan 03: Search-Page mit Volltext + Filter + Sort
 
-> **Status:** 🟡 TODO | **Repo:** wirtschaft-2.0/apps/server + apps/webapp | **Aufwand:** 1 Tag | **Priorität:** medium
+> **Status:** ✅ DONE (2026-07-24, commit 750c62b2) | **Repo:** wirtschaft-2.0/apps/server + apps/webapp | **Aufwand:** 1 Tag | **Priorität:** medium
 > **Spec:** (zu erstellen in `docs/superpowers/specs/2026-07-24--search.md`)
 > **Issue-Reference:** #S.1, #S.2 in `backlog-addendum.md`
 > **Plan-Refresh:** 2026-07-24 — komplett neu für Monorepo+Group-Architektur. Basiert auf pg_trgm-Extension (Welle 1), TanStack-Query-Debounce, URL-Sync.

@@ -1,36 +1,53 @@
 import rateLimit, { type RateLimitRequestHandler } from 'express-rate-limit';
 import { sendError } from '../lib/error.js';
+import { RedisRateLimitStore } from './redis-rate-limit-store.js';
+
+export interface RateLimiterOptions {
+  windowMs?: number;
+  max?: number;
+  skipSuccessful?: boolean;
+  message?: string;
+  /** Force memory store (tests). Default: Redis outside test env. */
+  forceMemory?: boolean;
+  /** Optional Redis key prefix (unique per limiter when sharing Redis). */
+  redisPrefix?: string;
+}
 
 /**
  * createRateLimiter — factory for IP-basiertes Rate-Limiting.
  *
  * Defaults für /auth/* (Brute-Force-Schutz):
  * - 10 Requests / 15 Minuten / IP
- * - Skip successful requests (200-299) damit echte User nicht blockiert werden
  * - Custom-Handler gibt 429 + JSON zurück
  *
- * Für Production: in-memory store ist NICHT cluster-safe. Bei Multi-Instance:
- * `rate-limit-redis` als store nutzen. Aktuell OK für MVP.
+ * Production / non-test: Redis store (cluster-safe, #P.6).
+ * Test / forceMemory: built-in MemoryStore.
+ * passOnStoreError: request passes if Redis is briefly down.
  */
-export function createRateLimiter(options: {
-  windowMs?: number;
-  max?: number;
-  skipSuccessful?: boolean;
-  message?: string;
-} = {}): RateLimitRequestHandler {
+export function createRateLimiter(options: RateLimiterOptions = {}): RateLimitRequestHandler {
+  const windowMs = options.windowMs ?? 15 * 60 * 1000;
+  const useRedis =
+    !options.forceMemory &&
+    process.env.NODE_ENV !== 'test' &&
+    Boolean(process.env.REDIS_URL);
+
   return rateLimit({
-    windowMs: options.windowMs ?? 15 * 60 * 1000, // 15 min
+    windowMs,
     max: options.max ?? 10,
-    standardHeaders: true, // RateLimit-* headers
+    standardHeaders: true,
     legacyHeaders: false,
-    // For auth: count ALL requests (success + failure) — brute-force protection
-    // For other routes: pass skipSuccessfulRequests: true via options if needed
     skipSuccessfulRequests: options.skipSuccessful ?? false,
-    handler: (_req, res, _next, options) => {
+    passOnStoreError: true,
+    store: useRedis
+      ? new RedisRateLimitStore({
+          prefix: options.redisPrefix ?? `rl:${windowMs}:`,
+        })
+      : undefined,
+    handler: (_req, res, _next, opts) => {
       sendError(
         res,
         429,
-        options.message?.message ?? 'Too many requests, please try again later.',
+        opts.message?.message ?? 'Too many requests, please try again later.',
         'RATE_LIMITED',
       );
     },

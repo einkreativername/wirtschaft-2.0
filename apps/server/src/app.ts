@@ -18,6 +18,7 @@ import { stripeWebhookRouter } from './routes/stripeWebhook.js';
 import { pickupRouter } from './routes/pickup.js';
 import { searchRouter } from './routes/search.js';
 import { logger } from './lib/logger.js';
+import { getLiveness, getReadiness } from './lib/health.js';
 
 export const APP_NAME = 'wirtschaft-server';
 export const APP_VERSION = '0.1.0';
@@ -83,18 +84,20 @@ export function createApp(): Express {
   // Custom Middleware
   app.use(requestIdMiddleware);
 
-  // Health-Endpoints
+  // Health-Endpoints (#P.9)
+  // Liveness: process up only (no dependency checks)
   app.get('/health', (_req: Request, res: Response) => {
-    res.json({ status: 'ok', service: APP_NAME });
+    res.json(getLiveness(APP_NAME));
   });
 
-  app.get('/health/ready', (_req: Request, res: Response) => {
-    res.json({
+  // Readiness: Postgres + Redis must be reachable → 200 ready / 503 not_ready
+  app.get('/health/ready', async (_req: Request, res: Response) => {
+    const body = await getReadiness({
       service: APP_NAME,
       version: APP_VERSION,
-      uptime: Math.floor((Date.now() - startTime) / 1000),
-      env: process.env.NODE_ENV ?? 'development',
+      startTime,
     });
+    res.status(body.status === 'ready' ? 200 : 503).json(body);
   });
 
   // Auth-Routes: 10 req / 15min / IP (Brute-Force-Schutz)

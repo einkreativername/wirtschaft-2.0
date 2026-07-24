@@ -22,20 +22,20 @@
 
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
-| #5.1 | apps/server | Orders-Schema (orders + order_items + payments + cart) | `welle-5`, `priority:high` | — | TODO (Plan 5-04) |
-| #5.2 | apps/server | Cart-Endpoints (GET/POST/PATCH/DELETE /cart) | `welle-5`, `priority:high` | #5.1 | TODO (Plan 5-04) |
-| #5.3 | apps/server | Stripe-PaymentIntents + Webhook-Handler (Idempotent) | `welle-5`, `priority:high` | #5.1 | TODO (Plan 5-04) |
-| #5.4 | apps/webapp | Cart-Page + Cart-Drawer | `welle-5`, `priority:high` | #5.2 | TODO (Plan 5-04) |
-| #5.5 | apps/webapp | Checkout-Flow (Multi-Step + StripePaymentElement) | `welle-5`, `priority:high` | #5.3 | TODO (Plan 5-04) |
-| #5.6 | apps/webapp | Order-Confirmation-Page + Order-History + Order-Detail | `welle-5`, `priority:high` | #5.3 | TODO (Plan 5-04+5-05) |
-| #5.7 | apps/webapp | Producer-Kanban (Drag-and-Drop mit @dnd-kit) | `welle-5`, `priority:high` | #5.3 | TODO (Plan 5-05) |
-| #5.8 | apps/server | Search-Service (pg_trgm + ILIKE-Fallback) | `welle-5`, `priority:medium` | — | TODO (Plan 5-03) |
-| #5.9 | apps/webapp | Search-Page + SearchInput + FilterPanel + Suggestions | `welle-5`, `priority:medium` | #5.8 | TODO (Plan 5-03) |
-| #5.10 | apps/server | Pickup-Locations + Slots-Schema (Migration 0012) | `welle-5`, `priority:high` | — | TODO (Plan 5-06) |
-| #5.11 | apps/server | Group-Stats-Service (Revenue, Top-Products, Customer-Count) | `welle-5`, `priority:medium` | #5.1 | TODO (Plan 5-06) |
-| #5.12 | apps/webapp | Group-Dashboard (Stats + Charts) | `welle-5`, `priority:medium` | #5.11 | TODO (Plan 5-06) |
-| #5.13 | apps/webapp | Group-Products-Management (CRUD + Form) | `welle-5`, `priority:high` | #5.10 | TODO (Plan 5-06) |
-| #5.14 | apps/webapp | Group-Settings + Members + Invite + Pickup-Locations | `welle-5`, `priority:medium` | #5.10 | TODO (Plan 5-06) |
+| #5.1 | apps/server | ✅ Orders-Schema (orders + order_items + payments + cart) | `welle-5`, `priority:high` | — | **DONE** (Plan 5-04) |
+| #5.2 | apps/server | ✅ Cart-Endpoints (GET/POST/PATCH/DELETE /cart) | `welle-5`, `priority:high` | #5.1 | **DONE** (Plan 5-04) |
+| #5.3 | apps/server | ✅ Stripe-PaymentIntents + Webhook-Handler (Idempotent) | `welle-5`, `priority:high` | #5.1 | **DONE** (Plan 5-04) |
+| #5.4 | apps/webapp | ✅ Cart-Page + Cart-Drawer | `welle-5`, `priority:high` | #5.2 | **DONE** (Plan 5-04) |
+| #5.5 | apps/webapp | ✅ Checkout-Flow (Multi-Step + StripePaymentElement) | `welle-5`, `priority:high` | #5.3 | **DONE** (Plan 5-04) |
+| #5.6 | apps/webapp | ✅ Order-Confirmation-Page + Order-History + Order-Detail | `welle-5`, `priority:high` | #5.3 | **DONE** (Plan 5-04+5-05) |
+| #5.7 | apps/webapp | ✅ Producer-Kanban (Drag-and-Drop mit @dnd-kit) | `welle-5`, `priority:high` | #5.3 | **DONE** (Plan 5-05) |
+| #5.8 | apps/server | ✅ Search-Service (pg_trgm + ILIKE-Fallback) | `welle-5`, `priority:medium` | — | **DONE** (Plan 5-03) |
+| #5.9 | apps/webapp | ✅ Search-Page + SearchInput + FilterPanel + Suggestions | `welle-5`, `priority:medium` | #5.8 | **DONE** (Plan 5-03) |
+| #5.10 | apps/server | ✅ Pickup-Locations + Slots-Schema | `welle-5`, `priority:high` | — | **DONE** (Plan 5-06) |
+| #5.11 | apps/server | ✅ Group-Stats-Service (Revenue, Top-Products, Customer-Count) | `welle-5`, `priority:medium` | #5.1 | **DONE** (Plan 5-06) |
+| #5.12 | apps/webapp | ✅ Group-Dashboard (Stats + Charts) | `welle-5`, `priority:medium` | #5.11 | **DONE** (Plan 5-06) |
+| #5.13 | apps/webapp | ✅ Group-Products-Management (CRUD + Form) | `welle-5`, `priority:high` | #5.10 | **DONE** (Plan 5-06) |
+| #5.14 | apps/webapp | ✅ Group-Settings + Members + Invite + Pickup-Locations | `welle-5`, `priority:medium` | #5.10 | **DONE** (Plan 5-06) |
 
 ## Welle 6 (Admin + Public-Pages + Analytics)
 
@@ -57,10 +57,10 @@
 | #P.3 | apps/server | ✅ CORS-Whitelist (env-basiert, kein *) | `prod-hardening`, `priority:high` | — | **DONE** |
 | #P.4 | apps/server | ✅ Pino-File-Transport (Production-Logging) | `prod-hardening`, `priority:high` | — | **DONE** |
 | #P.5 | apps/server | ✅ DB-Migration-Strategy (idempotent, db:migrate) | `prod-hardening`, `priority:high` | — | **DONE** |
-| #P.6 | apps/server | Rate-Limit-Redis-Store (cluster-safe) | `prod-hardening`, `priority:medium` | #P.2 | TODO |
+| #P.6 | apps/server | ✅ Rate-Limit-Redis-Store (cluster-safe) | `prod-hardening`, `priority:medium` | #P.2 | **DONE** |
 | #P.7 | apps/server | ✅ Helmet-CSP-Production-Policy (defaultSrc 'self', OpenFreeMap+Nominatim allowlist, frameAncestors 'none', upgradeInsecureRequests) | `prod-hardening`, `priority:high` | — | **DONE** |
 | #P.8 | apps/webapp | MapTiler-Integration (kleinere maplibre-gl) | `prod-hardening`, `priority:medium` | — | TODO |
-| #P.9 | apps/server | Health-Checks (Postgres + Redis + Liveness/Readiness-Probes) | `prod-hardening`, `priority:medium` | — | TODO |
+| #P.9 | apps/server | ✅ Health-Checks (Postgres + Redis + Liveness/Readiness-Probes) | `prod-hardening`, `priority:medium` | — | **DONE** |
 | #P.10 | apps/server | Pino-Log-Rotation in Production (5d/30d) — verify | `prod-hardening`, `priority:low` | #P.4 | TODO |
 
 ## DevOps / CI/CD
@@ -85,20 +85,18 @@
 ## Stats
 
 - **Total Issues (Addendum, post 2026-07-24 Refresh)**: 42
-- **DONE**: 9 (CookieConsent, BetaBanner, Sentry, Rate-Limit, CORS, Pino, DB-Migration, Helmet-CSP, Messages-Schema+Endpoints)
-- **TODO**: 32
+- **DONE**: 27 (Welle 5 komplett + Quick-Wins #P.6/#P.9 + vorherige Hardening/DM)
+- **TODO**: 14
 - **BLOCKED**: 1 (CI/CD wartet auf PAT)
 
-## Reihenfolge-Empfehlung (post 2026-07-24 Plan-Refresh)
+## Reihenfolge-Empfehlung (post Welle-5-DONE, 2026-07-24)
 
-1. **Quick-Wins zuerst**: #P.6 (Redis-Store), #P.9 (Health-Checks)
-2. **Welle 5 Cart+Stripe (REVENUE-CRITICAL)**: #5.1 → #5.2 → #5.3 → #5.4 → #5.5 → #5.6 → #5.7 (3-5 Tage)
-3. **Welle 5 Group-Management parallel**: #5.10 → #5.11 → #5.13 → #5.14 → #5.12 (2-3 Tage)
-4. **Welle 5 Search** (nice-to-have): #5.8 → #5.9 (1 Tag)
-5. **Welle 4 Push-Notifications**: #4.5 → #4.6 → #4.7 (1.5 Tage)
-6. **Welle 4 vite-imagetools**: #4.3 → #4.4 (0.5 Tage, optional)
-7. **Welle 6 Admin + Public-Pages + Marketing**: #6.1-#6.6 (3-5 Tage)
-8. **DevOps parallel**: #D.1 (CI/CD) sobald PAT da ist
+1. ~~Quick-Wins #P.6/#P.9~~ **DONE**
+2. ~~Welle 5 Cart+Stripe+Orders+Search+Group-Mgmt~~ **DONE**
+3. **Welle 4 Push-Notifications**: #4.5 → #4.6 → #4.7 (1.5 Tage)
+4. **Welle 6 Admin + Public-Pages + Marketing**: #6.1-#6.6 (3-5 Tage)
+5. **Welle 4 vite-imagetools**: #4.3 → #4.4 (0.5 Tage, optional)
+6. **DevOps parallel**: #D.1 (CI/CD) sobald PAT da ist
 
 ## Issue-File-Pattern
 
