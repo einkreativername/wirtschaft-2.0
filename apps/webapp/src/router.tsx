@@ -23,7 +23,11 @@ import { GroupPickupLocations } from './pages/groups/producer/GroupPickupLocatio
 import { SearchPage } from './pages/search/SearchPage.js';
 import { AdminDashboard } from './pages/admin/AdminDashboard.js';
 import { UserManagement } from './pages/admin/UserManagement.js';
+import { ProducerVerification } from './pages/admin/ProducerVerification.js';
+import { ProductModeration } from './pages/admin/ProductModeration.js';
+import { PickupLocationModeration } from './pages/admin/PickupLocationModeration.js';
 import { AdminGuard } from './lib/AdminGuard.js';
+import { LegalPage } from './pages/legal/LegalPage.js';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -178,6 +182,34 @@ function AnimatedRoutes() {
               </AdminGuard>
             }
           />
+          <Route
+            path="/admin/verifications"
+            element={
+              <AdminGuard>
+                <ProducerVerification />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/products"
+            element={
+              <AdminGuard>
+                <ProductModeration />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/pickups"
+            element={
+              <AdminGuard>
+                <PickupLocationModeration />
+              </AdminGuard>
+            }
+          />
+          <Route path="/imprint" element={<LegalPage doc="imprint" />} />
+          <Route path="/terms" element={<LegalPage doc="terms" />} />
+          <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+          <Route path="/cookies" element={<LegalPage doc="cookies" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </PageTransition>

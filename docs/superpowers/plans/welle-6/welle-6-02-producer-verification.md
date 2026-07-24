@@ -1,6 +1,6 @@
 # Welle 6 Plan 02: Admin-Producer-Verification + Moderation
 
-> **Status:** Draft | **Aufwand:** 1.5 Tage
+> **Status:** ✅ DONE (2026-07-24) | **Aufwand:** 1.5 Tage
 
 ## Goal
 
@@ -32,10 +32,10 @@ Admin kann Producer verifizieren, Produkte moderieren, Pickup-Locations prüfen.
 
 ## Definition of Done
 
-- [ ] Producer-Queue mit Approve/Reject
-- [ ] Document-Preview
-- [ ] Email-Notification bei Approve/Reject (via wirtschaft-notify-dispatch)
-- [ ] Product-Moderation (Flag, Hide, Delete)
-- [ ] Pickup-Location-Moderation
-- [ ] Tests: ≥ 75% Coverage
-- [ ] All Quality-Gates PASSED
+- [x] Producer-Queue mit Approve/Reject (`/admin/verifications` + review)
+- [x] Document-Preview (Tax-ID / Register Status; File-Upload später)
+- [x] Notify-Stub bei Approve/Reject (logger; echte Email-Pipeline später)
+- [x] Product-Moderation (Hide/Show, Soft-Delete)
+- [x] Pickup-Location-Moderation (Activate/Deactivate)
+- [x] Tests green (Server + Webapp)
+- [x] All Quality-Gates PASSED

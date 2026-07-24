@@ -20,11 +20,29 @@ export function AdminDashboard() {
             Platform-Übersicht und Quick-Actions
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" data-testid="nav-users">
             <Link to="/admin/users">
               <span className="material-symbols-outlined text-base mr-1">manage_accounts</span>
-              User-Management
+              Users
+            </Link>
+          </Button>
+          <Button asChild variant="outline" data-testid="nav-verifications">
+            <Link to="/admin/verifications">
+              <span className="material-symbols-outlined text-base mr-1">verified_user</span>
+              Verifizierungen
+            </Link>
+          </Button>
+          <Button asChild variant="outline" data-testid="nav-products">
+            <Link to="/admin/products">
+              <span className="material-symbols-outlined text-base mr-1">inventory_2</span>
+              Produkte
+            </Link>
+          </Button>
+          <Button asChild variant="outline" data-testid="nav-pickups">
+            <Link to="/admin/pickups">
+              <span className="material-symbols-outlined text-base mr-1">storefront</span>
+              Abholung
             </Link>
           </Button>
         </div>
@@ -115,11 +133,14 @@ export function AdminDashboard() {
           <Button asChild variant="outline" data-testid="qa-users">
             <Link to="/admin/users">User verwalten</Link>
           </Button>
+          <Button asChild variant="outline" data-testid="qa-verifications">
+            <Link to="/admin/verifications">Producer verifizieren</Link>
+          </Button>
+          <Button asChild variant="outline" data-testid="qa-products">
+            <Link to="/admin/products">Produkte moderieren</Link>
+          </Button>
           <Button asChild variant="outline" data-testid="qa-search">
             <Link to="/search">Suche öffnen</Link>
-          </Button>
-          <Button asChild variant="outline" data-testid="qa-discover">
-            <Link to="/discover">Discover</Link>
           </Button>
         </CardContent>
       </Card>

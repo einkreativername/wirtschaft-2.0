@@ -5,6 +5,7 @@ import { BrandToggle } from '../theme/BrandToggle.js';
 import { Button } from '../ui/button.js';
 import { SkipToContent } from '../SkipToContent.js';
 import { PushOptIn } from '../notifications/PushOptIn.js';
+import { SiteFooter } from './SiteFooter.js';
 import { useAuth } from '../../lib/auth-context.js';
 import { cn } from '../../lib/cn.js';
 
@@ -112,6 +113,7 @@ export function AppShell({ children }: AppShellProps) {
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
       </main>
+      <SiteFooter />
     </div>
   );
 }

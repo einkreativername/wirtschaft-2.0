@@ -14,7 +14,7 @@
  */
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth, requireRole, type AuthenticatedRequest } from '../middleware/auth.js';
 import { sendError, DomainError } from '../lib/error.js';
 import {
   getPlatformStats,
@@ -26,6 +26,13 @@ import {
   bulkSetActive,
   listGroupsAdmin,
   setGroupVerified,
+  listPendingVerifications,
+  reviewGroupVerification,
+  listProductsAdmin,
+  setProductActive,
+  softDeleteProductAdmin,
+  listPickupLocationsAdmin,
+  setPickupLocationActive,
 } from '../modules/admin/adminService.js';
 
 export const adminRouter: Router = Router();
@@ -182,9 +189,137 @@ adminRouter.patch('/groups/:id/verify', async (req: Request, res: Response, next
       return;
     }
     const body = z.object({ isVerified: z.boolean() }).parse(req.body);
-    const group = await setGroupVerified(id, body.isVerified);
+    const adminId = Number((req as AuthenticatedRequest).user.sub);
+    const group = await setGroupVerified(id, body.isVerified, adminId);
     res.json({ group });
   } catch (err) {
     if (!handleDomainError(err, res, next)) next(err);
   }
 });
+
+// ─── Welle 6 Plan 02: Verification Queue + Product/Pickup Moderation ──
+
+adminRouter.get('/verifications', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        limit: z.coerce.number().int().min(1).max(100).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    const result = await listPendingVerifications(query.limit, query.offset);
+    res.json(result);
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.post(
+  '/verifications/:id/review',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isFinite(id)) {
+        sendError(res, 400, 'Invalid group id', 'BAD_REQUEST');
+        return;
+      }
+      const body = z
+        .object({
+          decision: z.enum(['approve', 'reject']),
+          notes: z.string().max(2000).optional(),
+        })
+        .parse(req.body);
+      const adminId = Number((req as AuthenticatedRequest).user.sub);
+      const group = await reviewGroupVerification(id, adminId, body.decision, body.notes);
+      res.json({ group });
+    } catch (err) {
+      if (!handleDomainError(err, res, next)) next(err);
+    }
+  },
+);
+
+adminRouter.get('/products', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        q: z.string().optional(),
+        isActive: z
+          .enum(['true', 'false'])
+          .optional()
+          .transform((v) => (v === undefined ? undefined : v === 'true')),
+        limit: z.coerce.number().int().min(1).max(100).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    const result = await listProductsAdmin(query);
+    res.json(result);
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.patch('/products/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid product id', 'BAD_REQUEST');
+      return;
+    }
+    const body = z.object({ isActive: z.boolean() }).parse(req.body);
+    const product = await setProductActive(id, body.isActive);
+    res.json({ product });
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.delete('/products/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid product id', 'BAD_REQUEST');
+      return;
+    }
+    await softDeleteProductAdmin(id);
+    res.status(204).send();
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.get('/pickup-locations', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        isActive: z
+          .enum(['true', 'false'])
+          .optional()
+          .transform((v) => (v === undefined ? undefined : v === 'true')),
+        limit: z.coerce.number().int().min(1).max(100).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    const result = await listPickupLocationsAdmin(query);
+    res.json(result);
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.patch(
+  '/pickup-locations/:id',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isFinite(id)) {
+        sendError(res, 400, 'Invalid pickup location id', 'BAD_REQUEST');
+        return;
+      }
+      const body = z.object({ isActive: z.boolean() }).parse(req.body);
+      const location = await setPickupLocationActive(id, body.isActive);
+      res.json({ location });
+    } catch (err) {
+      if (!handleDomainError(err, res, next)) next(err);
+    }
+  },
+);

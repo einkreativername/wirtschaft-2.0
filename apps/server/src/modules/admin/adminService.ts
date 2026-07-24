@@ -6,8 +6,16 @@
  */
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db/client.js';
-import { groups, orders, users, type User } from '../../db/schema.js';
+import {
+  groups,
+  orders,
+  users,
+  products,
+  pickupLocations,
+  type User,
+} from '../../db/schema.js';
 import { NotFoundError, BadRequestError } from '../../lib/error.js';
+import { logger } from '../../lib/logger.js';
 
 export interface PlatformStats {
   totalUsers: number;
@@ -333,12 +341,17 @@ export async function listGroupsAdmin(opts: {
   };
 }
 
-export async function setGroupVerified(groupId: number, isVerified: boolean) {
+export async function setGroupVerified(
+  groupId: number,
+  isVerified: boolean,
+  adminUserId?: number,
+) {
   const [updated] = await db
     .update(groups)
     .set({
       isVerified,
       verifiedAt: isVerified ? new Date() : null,
+      verifiedBy: isVerified ? (adminUserId ?? null) : null,
       updatedAt: new Date(),
     })
     .where(and(eq(groups.id, groupId), isNull(groups.deletedAt)))
@@ -347,7 +360,332 @@ export async function setGroupVerified(groupId: number, isVerified: boolean) {
       name: groups.name,
       isVerified: groups.isVerified,
       verifiedAt: groups.verifiedAt,
+      verifiedBy: groups.verifiedBy,
     });
   if (!updated) throw new NotFoundError(`Group ${groupId} not found`);
+  return updated;
+}
+
+// ─── Welle 6 Plan 02: Verification Queue + Moderation ─────────
+
+export interface PendingVerificationItem {
+  id: number;
+  name: string;
+  type: string;
+  subcategory: string | null;
+  description: string | null;
+  address: string | null;
+  city: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  taxId: string | null;
+  businessRegistration: string | null;
+  coverImage: string | null;
+  profileImage: string | null;
+  memberCount: number;
+  productCount: number;
+  createdAt: Date;
+  createdBy: number | null;
+  ownerEmail: string | null;
+  ownerName: string | null;
+  metadata: unknown;
+}
+
+export async function listPendingVerifications(
+  limit = 20,
+  offset = 0,
+): Promise<{ items: PendingVerificationItem[]; total: number }> {
+  const take = Math.min(Math.max(limit, 1), 100);
+  const skip = Math.max(offset, 0);
+  const where = and(
+    isNull(groups.deletedAt),
+    eq(groups.isVerified, false),
+    eq(groups.isActive, true),
+    eq(groups.type, 'BUSINESS'),
+  );
+
+  const [rows, [countRow]] = await Promise.all([
+    db
+      .select({
+        id: groups.id,
+        name: groups.name,
+        type: groups.type,
+        subcategory: groups.subcategory,
+        description: groups.description,
+        address: groups.address,
+        city: groups.city,
+        postalCode: groups.postalCode,
+        latitude: groups.latitude,
+        longitude: groups.longitude,
+        taxId: groups.taxId,
+        businessRegistration: groups.businessRegistration,
+        coverImage: groups.coverImage,
+        profileImage: groups.profileImage,
+        memberCount: groups.memberCount,
+        productCount: groups.productCount,
+        createdAt: groups.createdAt,
+        createdBy: groups.createdBy,
+        metadata: groups.metadata,
+        ownerEmail: users.email,
+        ownerFirstName: users.firstName,
+        ownerLastName: users.lastName,
+      })
+      .from(groups)
+      .leftJoin(users, eq(users.id, groups.createdBy))
+      .where(where)
+      .orderBy(asc(groups.createdAt))
+      .limit(take)
+      .offset(skip),
+    db.select({ count: sql<number>`COUNT(*)::int` }).from(groups).where(where),
+  ]);
+
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      type: r.type,
+      subcategory: r.subcategory,
+      description: r.description,
+      address: r.address,
+      city: r.city,
+      postalCode: r.postalCode,
+      latitude: r.latitude,
+      longitude: r.longitude,
+      taxId: r.taxId,
+      businessRegistration: r.businessRegistration,
+      coverImage: r.coverImage,
+      profileImage: r.profileImage,
+      memberCount: r.memberCount,
+      productCount: r.productCount,
+      createdAt: r.createdAt,
+      createdBy: r.createdBy,
+      ownerEmail: r.ownerEmail,
+      ownerName: [r.ownerFirstName, r.ownerLastName].filter(Boolean).join(' ') || null,
+      metadata: r.metadata,
+    })),
+    total: Number(countRow?.count ?? 0),
+  };
+}
+
+/**
+ * Approve or reject a BUSINESS group verification.
+ * Notes are stored in groups.metadata.verification (no separate docs table yet).
+ * Email/push dispatch is logged as a stub (notify pipeline comes later).
+ */
+export async function reviewGroupVerification(
+  groupId: number,
+  adminUserId: number,
+  decision: 'approve' | 'reject',
+  notes?: string,
+) {
+  const [group] = await db
+    .select()
+    .from(groups)
+    .where(and(eq(groups.id, groupId), isNull(groups.deletedAt)))
+    .limit(1);
+  if (!group) throw new NotFoundError(`Group ${groupId} not found`);
+
+  const prevMeta =
+    group.metadata && typeof group.metadata === 'object' && !Array.isArray(group.metadata)
+      ? (group.metadata as Record<string, unknown>)
+      : {};
+
+  const metadata = {
+    ...prevMeta,
+    verification: {
+      decision,
+      notes: notes?.trim() || null,
+      reviewedAt: new Date().toISOString(),
+      reviewedBy: adminUserId,
+    },
+  };
+
+  const approved = decision === 'approve';
+  const [updated] = await db
+    .update(groups)
+    .set({
+      isVerified: approved,
+      verifiedAt: approved ? new Date() : null,
+      verifiedBy: approved ? adminUserId : null,
+      // Reject keeps listing inactive so it leaves the pending queue
+      isActive: approved ? true : false,
+      metadata,
+      updatedAt: new Date(),
+    })
+    .where(eq(groups.id, groupId))
+    .returning({
+      id: groups.id,
+      name: groups.name,
+      isVerified: groups.isVerified,
+      isActive: groups.isActive,
+      verifiedAt: groups.verifiedAt,
+      verifiedBy: groups.verifiedBy,
+      metadata: groups.metadata,
+      createdBy: groups.createdBy,
+    });
+
+  // Stub notify (email/push pipeline not fully wired — log for ops)
+  logger.info(
+    {
+      groupId,
+      decision,
+      adminUserId,
+      ownerId: updated!.createdBy,
+      notes: notes ?? null,
+    },
+    `admin verification ${decision} — notify dispatch stub`,
+  );
+
+  return updated!;
+}
+
+export interface AdminProductItem {
+  id: number;
+  name: string;
+  category: string;
+  priceCents: number;
+  isActive: boolean;
+  groupId: number;
+  groupName: string;
+  createdAt: Date;
+}
+
+export async function listProductsAdmin(opts: {
+  q?: string;
+  isActive?: boolean;
+  limit?: number;
+  offset?: number;
+} = {}) {
+  const limit = Math.min(Math.max(opts.limit ?? 20, 1), 100);
+  const offset = Math.max(opts.offset ?? 0, 0);
+  const conditions: SQL[] = [isNull(products.deletedAt)];
+  if (opts.isActive !== undefined) conditions.push(eq(products.isActive, opts.isActive));
+  if (opts.q?.trim()) conditions.push(ilike(products.name, `%${opts.q.trim()}%`));
+  const where = and(...conditions);
+
+  const [rows, [countRow]] = await Promise.all([
+    db
+      .select({
+        id: products.id,
+        name: products.name,
+        category: products.category,
+        priceCents: products.priceCents,
+        isActive: products.isActive,
+        groupId: products.groupId,
+        groupName: groups.name,
+        createdAt: products.createdAt,
+      })
+      .from(products)
+      .innerJoin(groups, eq(groups.id, products.groupId))
+      .where(where)
+      .orderBy(desc(products.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db.select({ count: sql<number>`COUNT(*)::int` }).from(products).where(where),
+  ]);
+
+  return {
+    products: rows as AdminProductItem[],
+    total: Number(countRow?.count ?? 0),
+    limit,
+    offset,
+  };
+}
+
+export async function setProductActive(productId: number, isActive: boolean) {
+  const [updated] = await db
+    .update(products)
+    .set({ isActive, updatedAt: new Date() })
+    .where(and(eq(products.id, productId), isNull(products.deletedAt)))
+    .returning({
+      id: products.id,
+      name: products.name,
+      isActive: products.isActive,
+    });
+  if (!updated) throw new NotFoundError(`Product ${productId} not found`);
+  return updated;
+}
+
+export async function softDeleteProductAdmin(productId: number) {
+  const [updated] = await db
+    .update(products)
+    .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
+    .where(and(eq(products.id, productId), isNull(products.deletedAt)))
+    .returning({ id: products.id });
+  if (!updated) throw new NotFoundError(`Product ${productId} not found`);
+}
+
+export interface AdminPickupItem {
+  id: number;
+  name: string;
+  addressStreet: string;
+  addressCity: string;
+  addressZip: string;
+  isActive: boolean;
+  groupId: number;
+  groupName: string;
+  latitude: number;
+  longitude: number;
+  createdAt: Date;
+}
+
+export async function listPickupLocationsAdmin(opts: {
+  isActive?: boolean;
+  limit?: number;
+  offset?: number;
+} = {}) {
+  const limit = Math.min(Math.max(opts.limit ?? 20, 1), 100);
+  const offset = Math.max(opts.offset ?? 0, 0);
+  const conditions: SQL[] = [];
+  if (opts.isActive !== undefined) conditions.push(eq(pickupLocations.isActive, opts.isActive));
+  const where = conditions.length ? and(...conditions) : undefined;
+
+  const [rows, [countRow]] = await Promise.all([
+    db
+      .select({
+        id: pickupLocations.id,
+        name: pickupLocations.name,
+        addressStreet: pickupLocations.addressStreet,
+        addressCity: pickupLocations.addressCity,
+        addressZip: pickupLocations.addressZip,
+        isActive: pickupLocations.isActive,
+        groupId: pickupLocations.groupId,
+        groupName: groups.name,
+        latitude: pickupLocations.latitude,
+        longitude: pickupLocations.longitude,
+        createdAt: pickupLocations.createdAt,
+      })
+      .from(pickupLocations)
+      .innerJoin(groups, eq(groups.id, pickupLocations.groupId))
+      .where(where)
+      .orderBy(desc(pickupLocations.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db
+      .select({ count: sql<number>`COUNT(*)::int` })
+      .from(pickupLocations)
+      .where(where),
+  ]);
+
+  return {
+    locations: rows as AdminPickupItem[],
+    total: Number(countRow?.count ?? 0),
+    limit,
+    offset,
+  };
+}
+
+export async function setPickupLocationActive(locationId: number, isActive: boolean) {
+  const [updated] = await db
+    .update(pickupLocations)
+    .set({ isActive, updatedAt: new Date() })
+    .where(eq(pickupLocations.id, locationId))
+    .returning({
+      id: pickupLocations.id,
+      name: pickupLocations.name,
+      isActive: pickupLocations.isActive,
+    });
+  if (!updated) throw new NotFoundError(`Pickup location ${locationId} not found`);
   return updated;
 }

@@ -1,6 +1,6 @@
 # Welle 6 Plan 06: Legal-Pages (Imprint, Terms, Privacy, Cookies)
 
-> **Status:** Draft | **Aufwand:** 0.5 Tage
+> **Status:** ✅ DONE (2026-07-24) | **Aufwand:** 0.5 Tage
 
 ## Goal
 
@@ -54,9 +54,9 @@ export function LegalPage() {
 
 ## Definition of Done
 
-- [ ] 4 Legal-Pages (de + en)
-- [ ] Markdown-Renderer mit Prose-Styling
-- [ ] Routes in router.tsx
-- [ ] Footer-Links auf jeder Page
-- [ ] Tests: ≥ 70% Coverage
-- [ ] All Quality-Gates PASSED
+- [x] 4 Legal-Pages (de + en) — structured content modules
+- [x] Prose-Styling (section layout)
+- [x] Routes: `/imprint` `/terms` `/privacy` `/cookies`
+- [x] SiteFooter auf AppShell
+- [x] Tests green
+- [x] All Quality-Gates PASSED

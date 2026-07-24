@@ -186,6 +186,161 @@ export function useVerifyGroup() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin', 'groups'] });
       void qc.invalidateQueries({ queryKey: ['admin', 'stats'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'verifications'] });
     },
+  });
+}
+
+// ─── Welle 6-02: Verification Queue + Moderation ─────────────
+
+export interface PendingVerification {
+  id: number;
+  name: string;
+  type: string;
+  subcategory: string | null;
+  description: string | null;
+  address: string | null;
+  city: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  taxId: string | null;
+  businessRegistration: string | null;
+  coverImage: string | null;
+  profileImage: string | null;
+  memberCount: number;
+  productCount: number;
+  createdAt: string;
+  createdBy: number | null;
+  ownerEmail: string | null;
+  ownerName: string | null;
+  metadata: unknown;
+}
+
+export function usePendingVerifications(limit = 50) {
+  const { api, user } = useAuth();
+  return useQuery({
+    queryKey: ['admin', 'verifications', limit],
+    queryFn: () =>
+      api.request<{ items: PendingVerification[]; total: number }>(
+        `/admin/verifications?limit=${limit}`,
+      ),
+    enabled: user?.role === 'ADMIN',
+  });
+}
+
+export function useReviewVerification() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: number; decision: 'approve' | 'reject'; notes?: string }) =>
+      api.request<{ group: { id: number; isVerified: boolean; isActive: boolean } }>(
+        `/admin/verifications/${input.id}/review`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ decision: input.decision, notes: input.notes }),
+        },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'verifications'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'groups'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'stats'] });
+    },
+  });
+}
+
+export interface AdminProduct {
+  id: number;
+  name: string;
+  category: string;
+  priceCents: number;
+  isActive: boolean;
+  groupId: number;
+  groupName: string;
+  createdAt: string;
+}
+
+export function useAdminProducts(params: { q?: string; isActive?: boolean; limit?: number } = {}) {
+  const { api, user } = useAuth();
+  const sp = new URLSearchParams();
+  if (params.q) sp.set('q', params.q);
+  if (params.isActive !== undefined) sp.set('isActive', String(params.isActive));
+  if (params.limit) sp.set('limit', String(params.limit));
+  const qs = sp.toString();
+  return useQuery({
+    queryKey: ['admin', 'products', params],
+    queryFn: () =>
+      api.request<{ products: AdminProduct[]; total: number }>(
+        qs ? `/admin/products?${qs}` : '/admin/products',
+      ),
+    enabled: user?.role === 'ADMIN',
+  });
+}
+
+export function useSetProductActive() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: number; isActive: boolean }) =>
+      api.request<{ product: { id: number; isActive: boolean } }>(`/admin/products/${input.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive: input.isActive }),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'products'] }),
+  });
+}
+
+export function useDeleteAdminProduct() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.request<void>(`/admin/products/${id}`, { method: 'DELETE' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'products'] }),
+  });
+}
+
+export interface AdminPickup {
+  id: number;
+  name: string;
+  addressStreet: string;
+  addressCity: string;
+  addressZip: string;
+  isActive: boolean;
+  groupId: number;
+  groupName: string;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+}
+
+export function useAdminPickups(params: { isActive?: boolean; limit?: number } = {}) {
+  const { api, user } = useAuth();
+  const sp = new URLSearchParams();
+  if (params.isActive !== undefined) sp.set('isActive', String(params.isActive));
+  if (params.limit) sp.set('limit', String(params.limit));
+  const qs = sp.toString();
+  return useQuery({
+    queryKey: ['admin', 'pickups', params],
+    queryFn: () =>
+      api.request<{ locations: AdminPickup[]; total: number }>(
+        qs ? `/admin/pickup-locations?${qs}` : '/admin/pickup-locations',
+      ),
+    enabled: user?.role === 'ADMIN',
+  });
+}
+
+export function useSetPickupActive() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: number; isActive: boolean }) =>
+      api.request<{ location: { id: number; isActive: boolean } }>(
+        `/admin/pickup-locations/${input.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ isActive: input.isActive }),
+        },
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'pickups'] }),
   });
 }
