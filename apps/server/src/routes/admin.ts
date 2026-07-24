@@ -1,0 +1,190 @@
+/**
+ * Admin routes (Welle 6 Plan 01) — ADMIN role required
+ *
+ * Mounted at /admin in app.ts:
+ * GET    /admin/stats
+ * GET    /admin/activity
+ * GET    /admin/users
+ * GET    /admin/users/:id
+ * PATCH  /admin/users/:id
+ * DELETE /admin/users/:id
+ * POST   /admin/users/bulk-active
+ * GET    /admin/groups
+ * PATCH  /admin/groups/:id/verify
+ */
+import { Router, type Request, type Response, type NextFunction } from 'express';
+import { z } from 'zod';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+import { sendError, DomainError } from '../lib/error.js';
+import {
+  getPlatformStats,
+  getRecentActivity,
+  listUsers,
+  getUserAdmin,
+  updateUserAdmin,
+  softDeleteUserAdmin,
+  bulkSetActive,
+  listGroupsAdmin,
+  setGroupVerified,
+} from '../modules/admin/adminService.js';
+
+export const adminRouter: Router = Router();
+
+// Auth only for this router (mounted at /admin) — does not intercept other paths
+adminRouter.use(requireAuth(), requireRole('ADMIN'));
+
+function handleDomainError(err: unknown, res: Response, next: NextFunction): boolean {
+  if (err instanceof DomainError) {
+    sendError(res, err.statusCode, err.message, err.code);
+    return true;
+  }
+  if (err instanceof z.ZodError) {
+    sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());
+    return true;
+  }
+  return false;
+}
+
+adminRouter.get('/stats', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const stats = await getPlatformStats();
+    res.json(stats);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.get('/activity', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const limit = req.query.limit ? Number(req.query.limit) : 10;
+    const activity = await getRecentActivity(Number.isFinite(limit) ? limit : 10);
+    res.json({ activity });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.get('/users', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        q: z.string().optional(),
+        role: z.enum(['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN']).optional(),
+        isActive: z
+          .enum(['true', 'false'])
+          .optional()
+          .transform((v) => (v === undefined ? undefined : v === 'true')),
+        limit: z.coerce.number().int().min(1).max(100).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+        sortBy: z.enum(['createdAt', 'email', 'role']).optional(),
+        sortDir: z.enum(['asc', 'desc']).optional(),
+      })
+      .parse(req.query);
+
+    const result = await listUsers(query);
+    res.json(result);
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.get('/users/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid user id', 'BAD_REQUEST');
+      return;
+    }
+    const user = await getUserAdmin(id);
+    res.json({ user });
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.patch('/users/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid user id', 'BAD_REQUEST');
+      return;
+    }
+    const body = z
+      .object({
+        isActive: z.boolean().optional(),
+        role: z.enum(['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN']).optional(),
+        firstName: z.string().max(64).nullable().optional(),
+        lastName: z.string().max(64).nullable().optional(),
+        onboarded: z.boolean().optional(),
+      })
+      .parse(req.body);
+
+    const user = await updateUserAdmin(id, body);
+    res.json({ user });
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.delete('/users/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid user id', 'BAD_REQUEST');
+      return;
+    }
+    await softDeleteUserAdmin(id);
+    res.status(204).send();
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.post('/users/bulk-active', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = z
+      .object({
+        userIds: z.array(z.number().int().positive()).min(1).max(100),
+        isActive: z.boolean(),
+      })
+      .parse(req.body);
+    const updated = await bulkSetActive(body.userIds, body.isActive);
+    res.json({ updated, isActive: body.isActive });
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.get('/groups', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        verified: z
+          .enum(['true', 'false'])
+          .optional()
+          .transform((v) => (v === undefined ? undefined : v === 'true')),
+        limit: z.coerce.number().int().min(1).max(100).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    const result = await listGroupsAdmin(query);
+    res.json(result);
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});
+
+adminRouter.patch('/groups/:id/verify', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid group id', 'BAD_REQUEST');
+      return;
+    }
+    const body = z.object({ isVerified: z.boolean() }).parse(req.body);
+    const group = await setGroupVerified(id, body.isVerified);
+    res.json({ group });
+  } catch (err) {
+    if (!handleDomainError(err, res, next)) next(err);
+  }
+});

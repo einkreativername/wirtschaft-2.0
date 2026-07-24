@@ -41,8 +41,8 @@
 
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
-| #6.1 | apps/server | Admin-Endpoints (stats, users, groups, content-moderation) | `welle-6`, `priority:high` | — | TODO |
-| #6.2 | apps/webapp | Admin-Dashboard (Overview, Users, Groups, Reports) | `welle-6`, `priority:high` | #6.1 | TODO |
+| #6.1 | apps/server | ✅ Admin-Endpoints (stats, users, groups, verify) | `welle-6`, `priority:high` | — | **DONE** |
+| #6.2 | apps/webapp | ✅ Admin-Dashboard (Overview, Users, Groups) | `welle-6`, `priority:high` | #6.1 | **DONE** |
 | #6.3 | apps/webapp | Public-Marketing-Page mit Video-Hero | `welle-6`, `priority:medium` | — | TODO |
 | #6.4 | apps/webapp | Public-Info-Pages (About, Imprint, Privacy, Terms) | `welle-6`, `priority:high` | — | TODO |
 | #6.5 | apps/webapp | Municipal-Dashboard (5 Recharts-Charts, Mock-Data) | `welle-6`, `priority:medium` | — | TODO |

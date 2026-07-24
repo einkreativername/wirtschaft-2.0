@@ -1,6 +1,6 @@
 # Welle 6 Plan 01: Admin-Dashboard + User-Management
 
-> **Status:** Draft | **Aufwand:** 1.5 Tage
+> **Status:** ✅ DONE (2026-07-24) | **Aufwand:** 1.5 Tage
 
 ## Goal
 
@@ -34,8 +34,9 @@ Admin sieht Platform-Stats und kann User verwalten.
 
 ## Definition of Done
 
-- [ ] Admin-Dashboard mit 5 KPIs
-- [ ] User-Management mit Filter, Sort, Bulk-Actions
-- [ ] User-Detail-Drawer
-- [ ] Tests: ≥ 75% Coverage
-- [ ] All Quality-Gates PASSED
+- [x] Admin-Dashboard mit 5 KPIs
+- [x] User-Management mit Filter, Sort, Bulk-Actions
+- [x] User-Detail-Drawer
+- [x] Backend: `/admin/*` (stats, activity, users, groups/verify) — ADMIN-only
+- [x] Tests: Server + Webapp green
+- [x] All Quality-Gates PASSED

@@ -21,6 +21,9 @@ import { GroupMembers } from './pages/groups/producer/GroupMembers.js';
 import { GroupSettings } from './pages/groups/producer/GroupSettings.js';
 import { GroupPickupLocations } from './pages/groups/producer/GroupPickupLocations.js';
 import { SearchPage } from './pages/search/SearchPage.js';
+import { AdminDashboard } from './pages/admin/AdminDashboard.js';
+import { UserManagement } from './pages/admin/UserManagement.js';
+import { AdminGuard } from './lib/AdminGuard.js';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -157,6 +160,22 @@ function AnimatedRoutes() {
               <AuthGuard>
                 <GroupPickupLocations />
               </AuthGuard>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminGuard>
+                <AdminDashboard />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <AdminGuard>
+                <UserManagement />
+              </AdminGuard>
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />

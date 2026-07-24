@@ -65,11 +65,26 @@ export function AppShell({ children }: AppShellProps) {
               Entdecken
             </Link>
             <Link
+              to="/search"
+              className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+            >
+              Suche
+            </Link>
+            <Link
               to="/me"
               className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
             >
               Profil
             </Link>
+            {user?.role === 'ADMIN' && (
+              <Link
+                to="/admin"
+                className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                data-testid="nav-admin"
+              >
+                Admin
+              </Link>
+            )}
           </nav>
 
           <div className="flex items-center gap-1">
