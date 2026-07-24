@@ -17,28 +17,13 @@ import {
 } from '../../db/schema.js';
 import { NotFoundError, BadRequestError } from '../../lib/error.js';
 import { logger } from '../../lib/logger.js';
+import { escapeLikePattern } from '../../lib/sql.js';
 
-/** Escapes LIKE/ILIKE metacharacters (`%`, `_`, `\`) so user search input is matched literally. */
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, '\\$&');
-}
-
-/** Active ADMIN count, optionally excluding a set of user ids (used for last-admin checks). */
-async function countActiveAdmins(excludeUserIds: number[] = []): Promise<number> {
-  const conditions: SQL[] = [isNull(users.deletedAt), eq(users.role, 'ADMIN'), eq(users.isActive, true)];
-  if (excludeUserIds.length > 0) conditions.push(notInArray(users.id, excludeUserIds));
-  const [row] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(users).where(and(...conditions));
-  return Number(row?.count ?? 0);
-}
-
-/** How many of the given user ids are currently active ADMINs. */
-async function countActiveAdminsWithin(userIds: number[]): Promise<number> {
-  if (userIds.length === 0) return 0;
-  const [row] = await db
-    .select({ count: sql<number>`COUNT(*)::int` })
-    .from(users)
-    .where(and(isNull(users.deletedAt), eq(users.role, 'ADMIN'), eq(users.isActive, true), inArray(users.id, userIds)));
-  return Number(row?.count ?? 0);
+/** Throws if a mutation would leave zero active admins on the platform. */
+function assertAdminCoverageRemains(remainingActiveAdminCount: number): void {
+  if (remainingActiveAdminCount === 0) {
+    throw new BadRequestError('Cannot remove the last active admin(s)');
+  }
 }
 
 async function revokeRefreshTokensForUsers(userIds: number[]): Promise<void> {
@@ -225,10 +210,8 @@ export async function getUserAdmin(userId: number): Promise<AdminUserListItem> {
 export async function updateUserAdmin(
   userId: number,
   data: UpdateAdminUserInput,
-  actorId?: number,
+  actorId: number,
 ): Promise<AdminUserListItem> {
-  const current = await getUserAdmin(userId);
-
   if (data.role !== undefined) {
     const allowed = ['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN'];
     if (!allowed.includes(data.role)) {
@@ -239,103 +222,163 @@ export async function updateUserAdmin(
   const demotesOrDeactivates =
     (data.role !== undefined && data.role !== 'ADMIN') || data.isActive === false;
 
-  if (demotesOrDeactivates && current.role === 'ADMIN' && current.isActive) {
-    if (actorId !== undefined && actorId === userId) {
-      throw new BadRequestError('Admins cannot change their own role or active status');
-    }
-    if ((await countActiveAdmins([userId])) === 0) {
-      throw new BadRequestError('Cannot remove the last active admin');
-    }
-  }
+  // The last-active-admin check reads admin rows, decides, then writes — done
+  // inside one transaction with FOR UPDATE row locks so a concurrent request
+  // demoting/deactivating a DIFFERENT admin can't race this decision (both
+  // would otherwise see "another admin is still active" and both proceed).
+  const { updated, wasAdmin } = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .limit(1)
+      .for('update');
+    if (!current) throw new NotFoundError(`User ${userId} not found`);
 
-  const [updated] = await db
-    .update(users)
-    .set({
-      ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
-      ...(data.role !== undefined ? { role: data.role } : {}),
-      ...(data.firstName !== undefined ? { firstName: data.firstName } : {}),
-      ...(data.lastName !== undefined ? { lastName: data.lastName } : {}),
-      ...(data.onboarded !== undefined ? { onboarded: data.onboarded } : {}),
-      updatedAt: new Date(),
-    })
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
-    .returning();
+    if (demotesOrDeactivates && current.role === 'ADMIN' && current.isActive) {
+      if (actorId === userId) {
+        throw new BadRequestError('Admins cannot change their own role or active status');
+      }
+      const otherActiveAdmins = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          and(
+            isNull(users.deletedAt),
+            eq(users.role, 'ADMIN'),
+            eq(users.isActive, true),
+            notInArray(users.id, [userId]),
+          ),
+        )
+        .for('update');
+      assertAdminCoverageRemains(otherActiveAdmins.length);
+    }
 
-  if (!updated) throw new NotFoundError(`User ${userId} not found`);
+    const [row] = await tx
+      .update(users)
+      .set({
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+        ...(data.role !== undefined ? { role: data.role } : {}),
+        ...(data.firstName !== undefined ? { firstName: data.firstName } : {}),
+        ...(data.lastName !== undefined ? { lastName: data.lastName } : {}),
+        ...(data.onboarded !== undefined ? { onboarded: data.onboarded } : {}),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .returning();
+    if (!row) throw new NotFoundError(`User ${userId} not found`);
+
+    return { updated: row, wasAdmin: current.role === 'ADMIN' };
+  });
 
   // Revoked instead of re-checked per-request: closes the window where a
   // demoted/deactivated user could silently mint fresh access tokens via
   // /auth/refresh with their old privileges (the still-unexpired access
-  // token itself remains valid until it naturally expires, ~15min).
-  if (demotesOrDeactivates && current.role === 'ADMIN') {
+  // token itself remains valid until it naturally expires, ~15min). Applied
+  // for any deactivation (any role), and additionally for an ADMIN's role
+  // downgrade even without deactivating, matching bulkSetActive's behavior.
+  if (data.isActive === false || (demotesOrDeactivates && wasAdmin)) {
     await revokeRefreshTokensForUsers([userId]);
   }
 
-  logger.info({ actorId: actorId ?? null, targetUserId: userId, changes: data }, 'admin updated user');
+  logger.info({ actorId, targetUserId: userId, changes: data }, 'admin updated user');
 
   return toListItem(updated);
 }
 
-export async function softDeleteUserAdmin(userId: number, actorId?: number): Promise<void> {
-  const current = await getUserAdmin(userId);
-
-  if (actorId !== undefined && actorId === userId) {
+export async function softDeleteUserAdmin(userId: number, actorId: number): Promise<void> {
+  if (actorId === userId) {
     throw new BadRequestError('Admins cannot delete their own account');
   }
-  if (current.role === 'ADMIN' && current.isActive && (await countActiveAdmins([userId])) === 0) {
-    throw new BadRequestError('Cannot remove the last active admin');
-  }
 
-  const [updated] = await db
-    .update(users)
-    .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
-    .returning({ id: users.id });
+  await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .limit(1)
+      .for('update');
+    if (!current) throw new NotFoundError(`User ${userId} not found`);
 
-  if (!updated) throw new NotFoundError(`User ${userId} not found`);
+    if (current.role === 'ADMIN' && current.isActive) {
+      const otherActiveAdmins = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          and(
+            isNull(users.deletedAt),
+            eq(users.role, 'ADMIN'),
+            eq(users.isActive, true),
+            notInArray(users.id, [userId]),
+          ),
+        )
+        .for('update');
+      assertAdminCoverageRemains(otherActiveAdmins.length);
+    }
 
-  if (current.role === 'ADMIN') {
-    await revokeRefreshTokensForUsers([userId]);
-  }
+    const [row] = await tx
+      .update(users)
+      .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .returning({ id: users.id });
+    if (!row) throw new NotFoundError(`User ${userId} not found`);
+  });
 
-  logger.info({ actorId: actorId ?? null, targetUserId: userId }, 'admin soft-deleted user');
+  // Soft-delete always deactivates, regardless of role — revoke unconditionally
+  // (consistent with bulkSetActive; see updateUserAdmin's comment for why).
+  await revokeRefreshTokensForUsers([userId]);
+
+  logger.info({ actorId, targetUserId: userId }, 'admin soft-deleted user');
 }
 
 export async function bulkSetActive(
   userIds: number[],
   isActive: boolean,
-  actorId?: number,
+  actorId: number,
 ): Promise<number> {
   if (userIds.length === 0) return 0;
 
   // A bulk action can never touch the caller's own account, even if it was
   // included (e.g. a "select all" click) — self-lockout must go through the
   // single-user endpoint's explicit guard, not slip through in bulk.
-  const targetIds = actorId !== undefined ? userIds.filter((id) => id !== actorId) : userIds;
+  const targetIds = userIds.filter((id) => id !== actorId);
   if (targetIds.length === 0) return 0;
 
-  if (!isActive && (await countActiveAdminsWithin(targetIds)) > 0) {
-    if ((await countActiveAdmins(targetIds)) === 0) {
-      throw new BadRequestError('Cannot deactivate the last active admin(s)');
+  const updatedIds = await db.transaction(async (tx) => {
+    if (!isActive) {
+      // One locked query answers both "how many active admins are in the
+      // target set" and "how many would remain outside it" — replacing what
+      // used to be two separate unlocked COUNT round trips.
+      const activeAdmins = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(isNull(users.deletedAt), eq(users.role, 'ADMIN'), eq(users.isActive, true)))
+        .for('update');
+      const targetSet = new Set(targetIds);
+      const targetAdminCount = activeAdmins.filter((a) => targetSet.has(a.id)).length;
+      if (targetAdminCount > 0) {
+        assertAdminCoverageRemains(activeAdmins.length - targetAdminCount);
+      }
     }
-  }
 
-  const updated = await db
-    .update(users)
-    .set({ isActive, updatedAt: new Date() })
-    .where(and(inArray(users.id, targetIds), isNull(users.deletedAt)))
-    .returning({ id: users.id });
+    const rows = await tx
+      .update(users)
+      .set({ isActive, updatedAt: new Date() })
+      .where(and(inArray(users.id, targetIds), isNull(users.deletedAt)))
+      .returning({ id: users.id });
+    return rows.map((r) => r.id);
+  });
 
   if (!isActive) {
-    await revokeRefreshTokensForUsers(updated.map((u) => u.id));
+    await revokeRefreshTokensForUsers(updatedIds);
   }
 
   logger.info(
-    { actorId: actorId ?? null, targetUserIds: updated.map((u) => u.id), isActive },
+    { actorId, targetUserIds: updatedIds, isActive },
     'admin bulk-updated user active status',
   );
 
-  return updated.length;
+  return updatedIds.length;
 }
 
 export async function getRecentActivity(limit = 10): Promise<RecentActivityItem[]> {

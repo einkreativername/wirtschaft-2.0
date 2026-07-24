@@ -12,6 +12,7 @@ import { groups, products, userGroups } from '../../db/schema.js';
 import { and, eq, sql, or, ilike, desc, asc } from 'drizzle-orm';
 import { z } from 'zod';
 import { geoService } from '../geo/geoService.js';
+import { escapeLikePattern } from '../../lib/sql.js';
 
 export const searchSchema = z.object({
   q: z.string().optional(),
@@ -89,9 +90,10 @@ export async function searchGroups(opts: SearchOptions): Promise<{ items: Search
   if (opts.subcategory) conditions.push(eq(groups.subcategory, opts.subcategory as any));
   if (opts.verified) conditions.push(eq(groups.isVerified, true));
   if (q) {
+    const likeQ = `%${escapeLikePattern(q)}%`;
     conditions.push(or(
-      ilike(groups.name, `%${q}%`),
-      ilike(groups.description, `%${q}%`),
+      ilike(groups.name, likeQ),
+      ilike(groups.description, likeQ),
     ));
   }
   const where = and(...conditions);
@@ -147,9 +149,10 @@ export async function searchProducts(opts: SearchOptions): Promise<{ items: Sear
   const q = opts.q;
   const conditions: any[] = [sql`${products.deletedAt} IS NULL`, eq(products.isActive, true)];
   if (q) {
+    const likeQ = `%${escapeLikePattern(q)}%`;
     conditions.push(or(
-      ilike(products.name, `%${q}%`),
-      ilike(products.description, `%${q}%`),
+      ilike(products.name, likeQ),
+      ilike(products.description, likeQ),
     ));
   }
   const where = and(...conditions);
@@ -217,15 +220,16 @@ export async function searchProducts(opts: SearchOptions): Promise<{ items: Sear
 export async function getSuggestions(query: string, limit = 10): Promise<string[]> {
   const q = query.trim();
   if (q.length < 2) return [];
+  const likeQ = `%${escapeLikePattern(q)}%`;
 
   const groupSuggestions = await db.select({ name: groups.name })
     .from(groups)
-    .where(and(sql`${groups.deletedAt} IS NULL`, ilike(groups.name, `%${q}%`)))
+    .where(and(sql`${groups.deletedAt} IS NULL`, ilike(groups.name, likeQ)))
     .limit(limit);
 
   const productSuggestions = await db.select({ name: products.name })
     .from(products)
-    .where(and(sql`${products.deletedAt} IS NULL`, ilike(products.name, `%${q}%`)))
+    .where(and(sql`${products.deletedAt} IS NULL`, ilike(products.name, likeQ)))
     .limit(limit);
 
   const combined = [...groupSuggestions, ...productSuggestions].map((s) => s.name);

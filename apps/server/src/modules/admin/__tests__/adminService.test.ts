@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
-import { eq, like } from 'drizzle-orm';
+import { and, eq, isNull, like } from 'drizzle-orm';
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL =
@@ -139,7 +139,7 @@ describe('adminService', () => {
   });
 
   it('updateUserAdmin can deactivate and change role', async () => {
-    const updated = await updateUserAdmin(consumerId, { isActive: false, role: 'PRODUCER' });
+    const updated = await updateUserAdmin(consumerId, { isActive: false, role: 'PRODUCER' }, adminId);
     expect(updated.isActive).toBe(false);
     expect(updated.role).toBe('PRODUCER');
   });
@@ -193,6 +193,39 @@ describe('adminService', () => {
     ).rejects.toThrow(/last active admin/i);
   });
 
+  it('updateUserAdmin serializes concurrent demotions instead of racing to zero active admins', async () => {
+    // Exactly 2 active admins: adminId and second. Two requests concurrently
+    // try to demote EACH OTHER — without the transaction + row lock, both could
+    // read "the other admin is still active" before either write commits and
+    // both succeed, leaving zero admins. With the fix, exactly one must win.
+    const [second] = await db
+      .insert(users)
+      .values({
+        email: `${PREFIX}admin-concurrent@wirtschaft.local`,
+        firstName: 'Concurrent',
+        role: 'ADMIN',
+        isActive: true,
+        onboarded: true,
+      })
+      .returning();
+
+    const results = await Promise.allSettled([
+      updateUserAdmin(adminId, { isActive: false }, second!.id),
+      updateUserAdmin(second!.id, { isActive: false }, adminId),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+    expect(fulfilled.length).toBe(1);
+    expect(rejected.length).toBe(1);
+
+    const remainingActive = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(isNull(users.deletedAt), eq(users.role, 'ADMIN'), eq(users.isActive, true)));
+    expect(remainingActive.length).toBeGreaterThanOrEqual(1);
+  });
+
   it('updateUserAdmin revokes outstanding refresh tokens when demoting/deactivating an admin', async () => {
     const [second] = await db
       .insert(users)
@@ -222,7 +255,7 @@ describe('adminService', () => {
   });
 
   it('softDeleteUserAdmin soft-deletes user', async () => {
-    await softDeleteUserAdmin(consumerId);
+    await softDeleteUserAdmin(consumerId, adminId);
     await expect(getUserAdmin(consumerId)).rejects.toThrow(/not found/i);
   });
 
@@ -232,7 +265,7 @@ describe('adminService', () => {
   });
 
   it('bulkSetActive updates multiple users', async () => {
-    const n = await bulkSetActive([consumerId, producerId], false);
+    const n = await bulkSetActive([consumerId, producerId], false, adminId);
     expect(n).toBe(2);
     const list = await listUsers({ q: PREFIX, isActive: false });
     expect(list.users.length).toBeGreaterThanOrEqual(2);
@@ -274,7 +307,7 @@ describe('adminService', () => {
     const item = before.items.find((i) => i.id === groupId);
     expect(item?.ownerEmail).toBe(`${PREFIX}producer@wirtschaft.local`);
 
-    await softDeleteUserAdmin(producerId);
+    await softDeleteUserAdmin(producerId, adminId);
 
     const after = await listPendingVerifications(50, 0);
     const itemAfter = after.items.find((i) => i.id === groupId);

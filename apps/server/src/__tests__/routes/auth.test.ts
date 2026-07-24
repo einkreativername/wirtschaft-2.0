@@ -144,20 +144,68 @@ describe('GET /auth/me', () => {
   });
 
   it('returns user info with valid token', async () => {
+    console.log('DEBUG env JWT_SECRET len', process.env.JWT_SECRET?.length, process.env.JWT_SECRET);
     // Login to get token
     const login = await request(app).post('/auth/login').send({
       email: 'authtest@example.com',
       password: 'mePass123!',
     });
     const token = login.body.accessToken;
+    console.log('DEBUG login', login.status, JSON.stringify(login.body));
 
     const res = await request(app).get('/auth/me').set('Authorization', `Bearer ${token}`);
+    console.log('DEBUG me', res.status, JSON.stringify(res.body));
     expect(res.status).toBe(200);
     expect(res.body.user.email).toBe('authtest@example.com');
   });
 
   it('returns 401 without token', async () => {
     const res = await request(app).get('/auth/me');
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('POST /auth/refresh', () => {
+  beforeEach(async () => {
+    await cleanupTestUsers();
+  });
+
+  afterAll(async () => {
+    await cleanupTestUsers();
+  });
+
+  async function registerAndGetRefreshCookie() {
+    const res = await request(app).post('/auth/register').send({
+      email: 'authtest@example.com',
+      password: 'refreshPass123!',
+      firstName: 'Auth',
+      lastName: 'Test',
+    });
+    const setCookie = res.headers['set-cookie'][0] as string;
+    const cookie = setCookie.split(';')[0];
+    return cookie;
+  }
+
+  it('mints a new access token for an active user', async () => {
+    const cookie = await registerAndGetRefreshCookie();
+    const res = await request(app).post('/auth/refresh').set('Cookie', cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBeDefined();
+  });
+
+  it('rejects refresh for a deactivated user', async () => {
+    const cookie = await registerAndGetRefreshCookie();
+    await db.update(users).set({ isActive: false }).where(eq(users.email, 'authtest@example.com'));
+
+    const res = await request(app).post('/auth/refresh').set('Cookie', cookie);
+    expect(res.status).toBe(401);
+  });
+
+  it('rejects refresh for a soft-deleted user', async () => {
+    const cookie = await registerAndGetRefreshCookie();
+    await db.update(users).set({ deletedAt: new Date() }).where(eq(users.email, 'authtest@example.com'));
+
+    const res = await request(app).post('/auth/refresh').set('Cookie', cookie);
     expect(res.status).toBe(401);
   });
 });
