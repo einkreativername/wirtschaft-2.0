@@ -15,6 +15,11 @@ import { CheckoutPage } from './pages/checkout/CheckoutPage.js';
 import { OrdersListPage } from './pages/orders/OrdersListPage.js';
 import { OrderDetailPage } from './pages/orders/OrderDetailPage.js';
 import { ProducerOrdersKanbanPage } from './pages/orders/producer/ProducerOrdersKanbanPage.js';
+import { GroupDashboard } from './pages/groups/producer/GroupDashboard.js';
+import { GroupProducts } from './pages/groups/producer/GroupProducts.js';
+import { GroupMembers } from './pages/groups/producer/GroupMembers.js';
+import { GroupSettings } from './pages/groups/producer/GroupSettings.js';
+import { GroupPickupLocations } from './pages/groups/producer/GroupPickupLocations.js';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -102,6 +107,46 @@ function AnimatedRoutes() {
             element={
               <AuthGuard>
                 <ProducerOrdersKanbanPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/groups/:groupId/dashboard"
+            element={
+              <AuthGuard>
+                <GroupDashboard />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/groups/:groupId/products"
+            element={
+              <AuthGuard>
+                <GroupProducts />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/groups/:groupId/members"
+            element={
+              <AuthGuard>
+                <GroupMembers />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/groups/:groupId/settings"
+            element={
+              <AuthGuard>
+                <GroupSettings />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/groups/:groupId/pickup-locations"
+            element={
+              <AuthGuard>
+                <GroupPickupLocations />
               </AuthGuard>
             }
           />

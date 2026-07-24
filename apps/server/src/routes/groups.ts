@@ -4,6 +4,10 @@ import { requireAuth } from '../middleware/auth.js';
 import { updateGroup, listMembers, inviteMemberByEmail, changeMemberRole, removeMember } from '../modules/groups/groupService.js'; // eslint-disable-line @typescript-eslint/no-unused-vars
 import { createPickupLocation, listPickupLocationsForGroup } from '../modules/pickup/pickupService.js';
 import { getGroupStats } from '../modules/groups/groupStatsService.js';
+import { db } from '../db/client.js';
+import { products } from '../db/schema.js';
+import { eq, and, isNull } from 'drizzle-orm';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { NotFoundError, ForbiddenError, BadRequestError, ConflictError } from '../lib/error.js';
 import { sendError } from '../lib/error.js';
 
@@ -103,6 +107,18 @@ groupRouter.get('/:id/pickup-locations', requireAuthMw, async (req, res) => {
     const groupId = Number(req.params.id);
     const locations = await listPickupLocationsForGroup(groupId);
     res.json({ locations });
+  } catch (err) { sendError(res, 500, 'Internal error', 'INTERNAL_ERROR'); }
+});
+
+// Group-Products (List alle Produkte einer Group, für Group-Management-UI)
+groupRouter.get('/:id/products', requireAuthMw, async (req, res) => {
+  try {
+    const groupId = Number(req.params.id);
+    const list = await db.select()
+      .from(products)
+      .where(and(eq(products.groupId, groupId), isNull(products.deletedAt)))
+      .orderBy(products.name);
+    res.json({ products: list });
   } catch (err) { sendError(res, 500, 'Internal error', 'INTERNAL_ERROR'); }
 });
 
