@@ -57,6 +57,18 @@ export function AdminDashboard() {
               Municipal
             </Link>
           </Button>
+          <Button asChild variant="outline" data-testid="nav-media">
+            <Link to="/admin/media">
+              <span className="material-symbols-outlined text-base mr-1">photo_library</span>
+              Media
+            </Link>
+          </Button>
+          <Button asChild variant="outline" data-testid="nav-settings">
+            <Link to="/admin/settings">
+              <span className="material-symbols-outlined text-base mr-1">settings</span>
+              Settings
+            </Link>
+          </Button>
         </div>
       </div>
 

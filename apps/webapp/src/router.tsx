@@ -36,6 +36,8 @@ import { StatusPage } from './pages/public/Status.js';
 import { HelpOfflinePage } from './pages/public/HelpOffline.js';
 import { BlogPage, BlogPostPage } from './pages/public/Blog.js';
 import { BetaSignupsPage } from './pages/admin/BetaSignups.js';
+import { PlatformSettingsPage } from './pages/admin/PlatformSettings.js';
+import { MediaLibraryPage } from './pages/admin/MediaLibrary.js';
 import { MunicipalDashboard } from './pages/municipal/MunicipalDashboard.js';
 import { RoleGuard } from './lib/RoleGuard.js';
 
@@ -226,6 +228,22 @@ function AnimatedRoutes() {
             element={
               <AdminGuard>
                 <BetaSignupsPage />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/settings"
+            element={
+              <AdminGuard>
+                <PlatformSettingsPage />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/media"
+            element={
+              <AdminGuard>
+                <MediaLibraryPage />
               </AdminGuard>
             }
           />

@@ -407,3 +407,99 @@ export function betaSignupsToCsv(signups: BetaSignup[]): string {
   );
   return [header.join(','), ...rows].join('\n');
 }
+
+// ─── Platform Settings + Media (Welle 6 Plan 03) ─────────────
+
+export interface PlatformSettings {
+  maintenanceMode: boolean;
+  betaSignupActive: boolean;
+  defaultProducerRadiusKm: number;
+  welcomeMessage: string;
+}
+
+export function usePlatformSettings() {
+  const { api, user } = useAuth();
+  return useQuery({
+    queryKey: ['admin', 'settings'],
+    queryFn: () => api.request<PlatformSettings>('/admin/settings'),
+    enabled: user?.role === 'ADMIN',
+  });
+}
+
+export function useUpdatePlatformSettings() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: Partial<PlatformSettings>) =>
+      api.request<PlatformSettings>('/admin/settings', {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }),
+  });
+}
+
+export interface MediaAsset {
+  id: number;
+  filename: string;
+  originalName: string | null;
+  mime: string;
+  sizeBytes: number;
+  bucket: string;
+  ownerId: number | null;
+  createdAt: string;
+  url: string;
+}
+
+export function useAdminMedia(params: { bucket?: string; limit?: number } = {}) {
+  const { api, user } = useAuth();
+  const sp = new URLSearchParams();
+  if (params.bucket) sp.set('bucket', params.bucket);
+  if (params.limit) sp.set('limit', String(params.limit));
+  const qs = sp.toString();
+  return useQuery({
+    queryKey: ['admin', 'media', params],
+    queryFn: () =>
+      api.request<{ media: MediaAsset[]; total: number }>(
+        qs ? `/admin/media?${qs}` : '/admin/media',
+      ),
+    enabled: user?.role === 'ADMIN',
+  });
+}
+
+export function useUploadMedia() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { filename: string; dataBase64: string; bucket?: string }) =>
+      api.request<{ media: MediaAsset }>('/admin/media', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'media'] }),
+  });
+}
+
+export function useDeleteMedia() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.request<void>(`/admin/media/${id}`, { method: 'DELETE' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'media'] }),
+  });
+}
+
+/** Read file as base64 (no data-url prefix) */
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? '');
+      const b64 = result.includes(',') ? result.split(',')[1]! : result;
+      resolve(b64);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+

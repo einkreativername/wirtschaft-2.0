@@ -1,6 +1,6 @@
 # Welle 6 Plan 03: Admin-Beta-Signups + Media + Settings
 
-> **Status:** 🟡 PARTIAL (Beta-Signup-Liste + CSV DONE; Media/Settings open) | **Aufwand:** 1 Tag
+> **Status:** ✅ DONE (2026-07-24) | **Aufwand:** 1 Tag
 
 ## Goal
 
@@ -46,7 +46,7 @@ Admin verwaltet Beta-Signup-Leads, Media-Library, Platform-Settings.
 ## Definition of Done
 
 - [x] Beta-Signup-Liste mit CSV-Export (`/admin/beta-signups`)
-- [ ] Media-Library mit Delete
-- [ ] Platform-Settings mit Maintenance-Mode
-- [x] Tests green for Beta-UI + API
-- [x] Quality-Gates for delivered slice
+- [x] Media-Library mit Delete (`/admin/media`, base64 upload, soft-delete)
+- [x] Platform-Settings mit Maintenance-Mode (`/admin/settings` + `/public/settings`)
+- [x] Tests green
+- [x] Quality-Gates

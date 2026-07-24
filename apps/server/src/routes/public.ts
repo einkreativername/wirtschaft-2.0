@@ -62,3 +62,13 @@ publicRouter.get('/public/status', async (_req: Request, res: Response, next: Ne
     next(err);
   }
 });
+
+publicRouter.get('/public/settings', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { getPublicSettings } = await import('../modules/admin/settingsService.js');
+    const settings = await getPublicSettings();
+    res.json(settings);
+  } catch (err) {
+    next(err);
+  }
+});

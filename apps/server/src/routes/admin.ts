@@ -367,3 +367,111 @@ adminRouter.patch(
     }
   },
 );
+
+// ─── Platform Settings (Welle 6 Plan 03) ──────────────────────
+
+adminRouter.get('/settings', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { getAllSettings } = await import('../modules/admin/settingsService.js');
+    res.json(await getAllSettings());
+  } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+adminRouter.patch('/settings', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { updateSettings } = await import('../modules/admin/settingsService.js');
+    const body = z
+      .object({
+        maintenanceMode: z.boolean().optional(),
+        betaSignupActive: z.boolean().optional(),
+        defaultProducerRadiusKm: z.number().min(1).max(500).optional(),
+        welcomeMessage: z.string().max(500).optional(),
+      })
+      .parse(req.body);
+    const settings = await updateSettings(body);
+    res.json(settings);
+  } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+// ─── Media Library (Welle 6 Plan 03) ─────────────────────────
+
+adminRouter.get('/media', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { listMedia } = await import('../modules/admin/mediaService.js');
+    const query = z
+      .object({
+        bucket: z.string().optional(),
+        limit: z.coerce.number().int().min(1).max(100).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    res.json(await listMedia(query));
+  } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+adminRouter.post('/media', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { createMediaFromBase64 } = await import('../modules/admin/mediaService.js');
+    const body = z
+      .object({
+        filename: z.string().min(1).max(255),
+        dataBase64: z.string().min(1),
+        bucket: z.string().max(64).optional(),
+      })
+      .parse(req.body);
+    const ownerId = Number((req as AuthenticatedRequest).user.sub);
+    const media = await createMediaFromBase64({
+      ...body,
+      ownerId: Number.isFinite(ownerId) ? ownerId : undefined,
+    });
+    res.status(201).json({ media });
+  } catch (err) {
+    if (err && typeof err === 'object' && 'code' in err && 'message' in err) {
+      // UploadValidationError
+      const u = err as { message: string; code: string };
+      if (u.code === 'EMPTY_FILE' || u.code === 'FILE_TOO_LARGE' || u.code === 'UNSUPPORTED_MIME') {
+        sendError(res, 400, u.message, 'BAD_REQUEST', { code: u.code });
+        return;
+      }
+    }
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+adminRouter.get('/media/:id/file', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { readMediaFile } = await import('../modules/admin/mediaService.js');
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid id', 'BAD_REQUEST');
+      return;
+    }
+    const file = await readMediaFile(id);
+    res.setHeader('Content-Type', file.mime);
+    res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
+    res.send(file.buffer);
+  } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+adminRouter.delete('/media/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { softDeleteMedia } = await import('../modules/admin/mediaService.js');
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid id', 'BAD_REQUEST');
+      return;
+    }
+    await softDeleteMedia(id);
+    res.status(204).send();
+  } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});

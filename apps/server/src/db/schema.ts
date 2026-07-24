@@ -672,3 +672,32 @@ export const betaSignups = pgTable('beta_signups', {
 
 export type BetaSignup = typeof betaSignups.$inferSelect;
 export type NewBetaSignup = typeof betaSignups.$inferInsert;
+
+// ─── Platform Settings + Media (Welle 6 Plan 03) ─────────────
+
+export const platformSettings = pgTable('platform_settings', {
+  key: varchar('key', { length: 64 }).primaryKey(),
+  value: jsonb('value').notNull().default({}),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const mediaAssets = pgTable('media_assets', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  filename: text('filename').notNull(),
+  originalName: text('original_name'),
+  mime: varchar('mime', { length: 64 }).notNull(),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+  storagePath: text('storage_path').notNull(),
+  bucket: varchar('bucket', { length: 64 }).notNull().default('default'),
+  ownerId: bigint('owner_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  bucketIdx: index('idx_media_assets_bucket').on(t.bucket),
+  ownerIdx: index('idx_media_assets_owner').on(t.ownerId),
+  createdIdx: index('idx_media_assets_created').on(t.createdAt),
+}));
+
+export type PlatformSetting = typeof platformSettings.$inferSelect;
+export type MediaAsset = typeof mediaAssets.$inferSelect;
+export type NewMediaAsset = typeof mediaAssets.$inferInsert;

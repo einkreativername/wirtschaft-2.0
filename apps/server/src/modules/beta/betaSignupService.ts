@@ -5,6 +5,8 @@ import { and, desc, eq, ilike, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { betaSignups, type BetaSignupStatus } from '../../db/schema.js';
 import { BadRequestError, NotFoundError } from '../../lib/error.js';
+import { escapeLikePattern } from '../../lib/sql.js';
+import { getAllSettings } from '../admin/settingsService.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,6 +16,11 @@ export async function createBetaSignup(input: {
   roleInterest?: string;
   message?: string;
 }) {
+  const settings = await getAllSettings();
+  if (!settings.betaSignupActive) {
+    throw new BadRequestError('Beta signup is currently closed');
+  }
+
   const email = input.email.trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw new BadRequestError('Invalid email');
 
@@ -47,7 +54,7 @@ export async function listBetaSignups(opts: {
   const conditions = [];
   if (opts.status) conditions.push(eq(betaSignups.status, opts.status));
   if (opts.q?.trim()) {
-    const q = `%${opts.q.trim()}%`;
+    const q = `%${escapeLikePattern(opts.q.trim())}%`;
     conditions.push(ilike(betaSignups.email, q));
   }
   const where = conditions.length ? and(...conditions) : undefined;
