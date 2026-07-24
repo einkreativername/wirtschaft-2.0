@@ -5,6 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Skeleton } from '../../components/ui/skeleton.js';
 import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
+import { ReviewsSection } from '../../components/reviews/ReviewsSection.js';
+import { useProductRating } from '../../lib/reviews.js';
+import { StarRating } from '../../components/reviews/StarRating.js';
 
 export function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +40,8 @@ export function ProductDetail() {
 
   const p = data.product;
   const euros = (p.priceCents / 100).toFixed(2);
+  const { data: ratingData } = useProductRating(p.id);
+  const rating = ratingData?.rating;
 
   return (
     <div className="container py-12 max-w-3xl">
@@ -47,6 +52,14 @@ export function ProductDetail() {
             <Badge variant="secondary">{p.category}</Badge>
             {p.isOrganic && <Badge>Bio</Badge>}
           </div>
+          {rating && rating.reviewCount > 0 && (
+            <div className="flex items-center gap-2 mt-2" data-testid="product-header-rating">
+              <StarRating value={Math.round(rating.avgRating)} readOnly size="sm" />
+              <span className="text-sm text-muted-foreground">
+                {rating.avgRating.toFixed(1)} · {rating.reviewCount} Bewertungen
+              </span>
+            </div>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           {p.description && <p className="text-muted-foreground">{p.description}</p>}
@@ -62,6 +75,8 @@ export function ProductDetail() {
           </Button>
         </CardContent>
       </Card>
+
+      <ReviewsSection productId={p.id} />
     </div>
   );
 }

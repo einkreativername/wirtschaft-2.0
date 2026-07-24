@@ -106,6 +106,16 @@ describe('PATCH /users/me', () => {
     expect(res.body.user.language).toBe('en');
   });
 
+  it('updates bio field (Welle 7 Plan 01)', async () => {
+    const token = signAccessToken({ sub: '999101', role: 'CONSUMER', email: 'route-patch@wirtschaft.local' });
+    const res = await request(app)
+      .patch('/users/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ bio: 'Ich bin ein Test-User aus Konstanz.' });
+    expect(res.status).toBe(200);
+    expect(res.body.user.bio).toBe('Ich bin ein Test-User aus Konstanz.');
+  });
+
   it('rejects invalid language with 400', async () => {
     const token = signAccessToken({ sub: '999101', role: 'CONSUMER', email: 'route-patch@wirtschaft.local' });
     const res = await request(app)

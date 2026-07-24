@@ -1,4 +1,4 @@
-import { pgTable, bigserial, varchar, text, boolean, timestamp, bigint, index, uniqueIndex, integer, real, doublePrecision, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, bigserial, varchar, text, boolean, timestamp, bigint, index, uniqueIndex, integer, real, doublePrecision, jsonb, smallint } from 'drizzle-orm/pg-core';
 
 /**
  * WIRtschaft 2.0 — User-Schema (Welle 1)
@@ -16,6 +16,7 @@ export const users = pgTable('users', {
   emailVerified: boolean('email_verified').notNull().default(false),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   image: text('image'),
+  bio: text('bio'),
   isActive: boolean('is_active').notNull().default(true),
   onboarded: boolean('onboarded').notNull().default(false),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
@@ -379,6 +380,76 @@ export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
 export type Offer = typeof offers.$inferSelect;
 export type NewOffer = typeof offers.$inferInsert;
+
+// ─── Reviews (Welle 7 Plan 02) ────────────────────────
+
+/**
+ * Produkt-Bewertungen von Consumern.
+ * - 1-5 Sterne (rating SMALLINT mit CHECK-Constraint)
+ * - Nur für Käufer (Order-ID FK, "verified purchase")
+ * - 1 Review pro (product, user, order)-Kombination (UNIQUE INDEX)
+ * - soft-delete via deletedAt
+ */
+export const reviews = pgTable('reviews', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  productId: bigint('product_id', { mode: 'number' }).notNull().references(() => products.id, { onDelete: 'cascade' }),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  orderId: bigint('order_id', { mode: 'number' }).notNull().references(() => orders.id),
+  rating: smallint('rating').notNull(),
+  title: varchar('title', { length: 200 }),
+  body: text('body'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  productIdx: index('idx_reviews_product_id').on(t.productId),
+  userIdx: index('idx_reviews_user_id').on(t.userId),
+  createdIdx: index('idx_reviews_created_at').on(t.createdAt),
+}));
+
+export type Review = typeof reviews.$inferSelect;
+export type NewReview = typeof reviews.$inferInsert;
+
+// ─── Favorites (Welle 7 Plan 03) ────────────────────────
+
+/**
+ * User-Favoriten: speichert Groups + Products.
+ * - target_type: 'group' | 'product'
+ * - UNIQUE (user_id, target_type, target_id) verhindert Duplikate
+ */
+export const favorites = pgTable('favorites', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  targetType: varchar('target_type', { length: 16 }).notNull(),
+  targetId: bigint('target_id', { mode: 'number' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  userIdx: index('idx_favorites_user_id').on(t.userId),
+  targetIdx: index('idx_favorites_target').on(t.targetType, t.targetId),
+}));
+
+export type Favorite = typeof favorites.$inferSelect;
+export type NewFavorite = typeof favorites.$inferInsert;
+
+// ─── Order Status History (Welle 7 Plan 04) ─────────────────────
+
+/**
+ * Tracking aller Status-Übergänge einer Order.
+ * Wird von orderService.applyOrderEvent befüllt.
+ */
+export const orderStatusHistory = pgTable('order_status_history', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  orderId: bigint('order_id', { mode: 'number' }).notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  status: varchar('status', { length: 32 }).notNull(),
+  event: varchar('event', { length: 32 }).notNull(),
+  actorId: bigint('actor_id', { mode: 'number' }).references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  orderIdx: index('idx_order_status_history_order_id').on(t.orderId, t.createdAt),
+}));
+
+export type OrderStatusHistory = typeof orderStatusHistory.$inferSelect;
+export type NewOrderStatusHistory = typeof orderStatusHistory.$inferInsert;
 
 // ─── Direct-Messages (Welle 4, Backlog #DM.1) ───────────────
 

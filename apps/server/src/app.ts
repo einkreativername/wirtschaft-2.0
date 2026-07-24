@@ -17,6 +17,8 @@ import { orderRouter } from './routes/order.js';
 import { stripeWebhookRouter } from './routes/stripeWebhook.js';
 import { pickupRouter } from './routes/pickup.js';
 import { searchRouter } from './routes/search.js';
+import { reviewRouter } from './routes/reviews.js';
+import { favoriteRouter } from './routes/favorites.js';
 import { pushRouter } from './routes/push.js';
 import { adminRouter } from './routes/admin.js';
 import { publicRouter } from './routes/public.js';
@@ -141,6 +143,12 @@ export function createApp(): Express {
 
   // Search-Routes (public, Welle 5 Plan 03)
   app.use('/', searchRouter);
+
+  // Review-Routes (Welle 7 Plan 02)
+  app.use('/', reviewRouter);
+
+  // Favorites-Routes (Welle 7 Plan 03)
+  app.use('/', favoriteRouter);
 
   // Push-Subscription-Routes (auth-required, Welle 4 Plan 05)
   app.use('/', pushRouter);

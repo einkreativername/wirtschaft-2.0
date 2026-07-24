@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
-import { createOrder, applyOrderEvent, getOrderById, listOrdersForUser, listOrdersForGroup, OrderNotFoundError, OrderForbiddenError, OrderBadRequestError } from '../modules/orders/orderService.js';
+import { createOrder, applyOrderEvent, getOrderById, listOrdersForUser, listOrdersForGroup, getOrderStatusHistory, OrderNotFoundError, OrderForbiddenError, OrderBadRequestError } from '../modules/orders/orderService.js';
 import { ORDER_EVENTS, type OrderEvent } from '../modules/orders/orderStateMachine.js';
 import { sendError } from '../lib/error.js';
 
@@ -59,7 +59,9 @@ orderRouter.get('/orders/:id', requireAuthMw, async (req, res) => {
       sendError(res, 404, 'Order not found', 'NOT_FOUND');
       return;
     }
-    res.json(order);
+    // Welle 7 Plan 04: Status-History inkludieren
+    const statusHistory = await getOrderStatusHistory(orderId);
+    res.json({ ...order, statusHistory });
   } catch (err) {
     sendError(res, 500, 'Internal error', 'INTERNAL_ERROR');
   }

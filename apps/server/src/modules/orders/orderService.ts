@@ -10,10 +10,11 @@
  * - Admin: full access (TODO Welle 6)
  */
 import { db } from '../../db/client.js';
-import { orders, orderItems, carts, cartItems, products, userGroups } from '../../db/schema.js';
+import { orders, orderItems, carts, cartItems, products, userGroups, orderStatusHistory } from '../../db/schema.js';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { createPaymentIntent } from '../payments/paymentService.js';
+import { emailService } from '../notifications/emailService.js';
 import { applyTransition, type OrderEvent, type OrderStatus } from './orderStateMachine.js';
 import { logger } from '../../lib/logger.js';
 
@@ -175,9 +176,47 @@ export async function applyOrderEvent(userId: number, orderId: number, event: Or
     .where(eq(orders.id, orderId))
     .returning();
 
+  // 6. History-Entry (Welle 7 Plan 04)
+  await db.insert(orderStatusHistory).values({
+    orderId,
+    status: newStatus,
+    event,
+    actorId: userId,
+  });
+
   logger.info({ orderId, from: order.status, to: newStatus, event, userId }, 'Order state-transition');
 
+  // 7. Email-Notification (Welle 7 Plan 05) — non-blocking, fire-and-forget
+  triggerOrderEmail(orderId, newStatus).catch((err) => {
+    logger.error({ err, orderId, status: newStatus }, 'Order email failed');
+  });
+
   return updated;
+}
+
+/**
+ * Mappt Order-Status auf Email-Notification (non-blocking).
+ */
+async function triggerOrderEmail(orderId: number, status: string) {
+  try {
+    if (status === 'CONFIRMED') await emailService.onOrderConfirmed(orderId);
+    else if (status === 'READY') await emailService.onOrderReady(orderId);
+    else if (status === 'COMPLETED') await emailService.onOrderCompleted(orderId);
+    else if (status === 'CANCELED') await emailService.onOrderCanceled(orderId);
+  } catch (err) {
+    logger.error({ err, orderId, status }, 'Email trigger failed');
+  }
+}
+
+/**
+ * Liefert die Status-History einer Order.
+ */
+export async function getOrderStatusHistory(orderId: number) {
+  return db
+    .select()
+    .from(orderStatusHistory)
+    .where(eq(orderStatusHistory.orderId, orderId))
+    .orderBy(orderStatusHistory.createdAt);
 }
 
 /**

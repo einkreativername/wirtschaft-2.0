@@ -26,12 +26,16 @@ export function OrderDetailPage() {
   }
 
   const canCancel = ['PENDING', 'CONFIRMED'].includes(order.status);
-  const timeline = [
-    { status: 'PENDING', at: order.createdAt },
-    order.confirmedAt ? { status: 'CONFIRMED', at: order.confirmedAt } : null,
-    order.completedAt ? { status: 'COMPLETED', at: order.completedAt } : null,
-    order.canceledAt ? { status: 'CANCELED', at: order.canceledAt } : null,
-  ].filter(Boolean) as Array<{ status: string; at: string }>;
+  // Status-History (Welle 7 Plan 04): prefer statusHistory from API, fallback to legacy fields
+  const statusHistory = (order as any).statusHistory as Array<{ status: string; event: string; createdAt: string }> | undefined;
+  const timeline = statusHistory && statusHistory.length > 0
+    ? statusHistory.map((h) => ({ status: h.status, at: h.createdAt }))
+    : [
+        { status: 'PENDING', at: order.createdAt },
+        order.confirmedAt ? { status: 'CONFIRMED', at: order.confirmedAt } : null,
+        order.completedAt ? { status: 'COMPLETED', at: order.completedAt } : null,
+        order.canceledAt ? { status: 'CANCELED', at: order.canceledAt } : null,
+      ].filter(Boolean) as Array<{ status: string; at: string }>;
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-3xl">

@@ -11,6 +11,7 @@ const updateUserSchema = z.object({
   firstName: z.string().min(1).max(64).optional(),
   lastName: z.string().min(1).max(64).optional(),
   image: z.string().url().max(500).optional(),
+  bio: z.string().max(500).optional(),
   language: z.enum(['de', 'en']).optional(),
 });
 
