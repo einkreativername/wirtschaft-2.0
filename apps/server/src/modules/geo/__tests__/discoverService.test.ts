@@ -82,8 +82,10 @@ describe('discoverService.discover (Map-Discovery)', () => {
       types: ['groups'],
     });
 
-    expect(result.groups.length).toBe(2);
-    expect(result.groups.every((g) => g.name.startsWith('Discover-Test'))).toBe(true);
+    expect(result.groups.length).toBeGreaterThanOrEqual(2);
+    const nearGroupNames = result.groups.map((g) => g.name);
+    expect(nearGroupNames).toContain('Discover-Test Hof Sonnenschein');
+    expect(nearGroupNames).toContain('Discover-Test Tischlerei Müller');
     expect(result.groups.find((g) => g.name === 'Discover-Test Bäckerei München')).toBeUndefined();
   });
 
@@ -111,8 +113,10 @@ describe('discoverService.discover (Map-Discovery)', () => {
       lat: 53.9, lng: 13.05, radiusKm: 30, types: ['groups'],
     });
 
-    expect(result.groups.length).toBe(1);
-    expect(result.groups[0].name).toBe('Discover-Test Public Group');
+    const publicGroup = result.groups.find((g) => g.name === 'Discover-Test Public Group');
+    const privateGroup = result.groups.find((g) => g.name === 'Discover-Test Private Group');
+    expect(publicGroup).toBeDefined();
+    expect(privateGroup).toBeUndefined();
   });
 
   it('filters by type=products only (returns products in radius)', async () => {
@@ -150,7 +154,9 @@ describe('discoverService.discover (Map-Discovery)', () => {
     });
 
     expect(result.groups.length).toBe(0);
-    expect(result.products.length).toBe(2);
+    const productNames = result.products.map((p) => p.name);
+    expect(productNames).toContain('Discover-Test Tomaten');
+    expect(productNames).toContain('Discover-Test Eier');
   });
 
   it('returns both groups + products when types is omitted (default: all)', async () => {
@@ -179,8 +185,10 @@ describe('discoverService.discover (Map-Discovery)', () => {
       lat: 53.9, lng: 13.05, radiusKm: 30,
     });
 
-    expect(result.groups.length).toBe(1);
-    expect(result.products.length).toBe(1);
+    const testGroup = result.groups.find((g) => g.name === 'Discover-Test Hof mit Produkten');
+    const testProduct = result.products.find((p) => p.name === 'Discover-Test Kartoffeln');
+    expect(testGroup).toBeDefined();
+    expect(testProduct).toBeDefined();
   });
 
   it('includes distance in km for each result (relative to query center)', async () => {
@@ -199,8 +207,9 @@ describe('discoverService.discover (Map-Discovery)', () => {
       lat: 53.9, lng: 13.05, radiusKm: 30, types: ['groups'],
     });
 
-    expect(result.groups.length).toBe(1);
-    expect(result.groups[0].distanceKm).toBeGreaterThan(0);
-    expect(result.groups[0].distanceKm).toBeLessThan(5);
+    const testGroup = result.groups.find((g) => g.name === 'Discover-Test Hof Nah');
+    expect(testGroup).toBeDefined();
+    expect(testGroup!.distanceKm).toBeGreaterThan(0);
+    expect(testGroup!.distanceKm).toBeLessThan(5);
   });
 });

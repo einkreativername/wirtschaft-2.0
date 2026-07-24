@@ -82,21 +82,58 @@
 | #DM.3 | apps/webapp | Messages-Page + Thread-View (Polling-basiert) | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 | #DM.4 | apps/webapp | WebSocket-Integration (Socket.io) für Realtime-Messages | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 
-## Stats
+## Stats (post Welle-7/8/9 Planung, 2026-07-24)
 
-- **Total Issues (Addendum, post 2026-07-24 Refresh)**: 42
-- **DONE**: 27 (Welle 5 komplett + Quick-Wins #P.6/#P.9 + vorherige Hardening/DM)
-- **TODO**: 14
-- **BLOCKED**: 1 (CI/CD wartet auf PAT)
+- **Total Issues**: 57 (42 old + 15 new)
+- **DONE**: 28 (Welle 5+6 komplett + Quick-Wins #P.6/#P.9 + vorherige Hardening/DM)
+- **TODO**: 28 (Welle 4 vite-imagetools, Welle 7, Welle 8, Welle 9, DevOps)
+- **BLOCKED**: 1 (#D.1 CI/CD wartet auf Sebi's PAT)
 
-## Reihenfolge-Empfehlung (post Welle-5-DONE, 2026-07-24)
+## Welle 7 (Commerce-Features missing from MVP)
+
+> Neue Pläne: `welle-7-01..05.md`
+> Alte Welle-7-Pläne (`welle-7-01-phase-a-users.md` etc.) sind **outdated** — betrafen DB-Migration von wirtschaft 1.0 (Prisma), nicht mehr relevant.
+
+| Issue | Repo | Title | Labels | Depends-On | Status |
+|---|---|---|---|---|---|
+| #7.1 | apps/server+webapp | User-Profile bearbeiten + Avatar-Upload | `welle-7`, `priority:medium` | — | TODO |
+| #7.2 | apps/server+webapp | Produkt-Bewertungen (Reviews + Rating-Aggregate) | `welle-7`, `priority:medium` | — | TODO |
+| #7.3 | apps/server+webapp | Favoriten / Wunschliste (Groups + Products) | `welle-7`, `priority:low` | — | TODO |
+| #7.4 | apps/server+webapp | Order-Status-History + Timeline-Verbesserung | `welle-7`, `priority:low` | — | TODO |
+| #7.5 | apps/server | Email-Benachrichtigungen (Resend + Templates) | `welle-7`, `priority:medium` | — | TODO |
+
+## Welle 8 (Social + Messaging + Engagement)
+
+> Neue Pläne: `welle-8-01..04.md`
+
+| Issue | Repo | Title | Labels | Depends-On | Status |
+|---|---|---|---|---|---|
+| #8.1 | apps/webapp | Messages-UI (Thread-Liste + Chat-View, Polling) | `welle-8`, `priority:medium` | #DM.2 | TODO |
+| #8.2 | apps/webapp | In-App-Notification-Center (Bell-Icon + Liste) | `welle-8`, `priority:medium` | — | TODO |
+| #8.3 | apps/server+webapp | Invite-Awards (Referral-Codes + Bonus) | `welle-8`, `priority:low` | — | TODO |
+| #8.4 | apps/webapp | Social Sharing (WhatsApp, Email Share-Buttons) | `welle-8`, `priority:low` | — | TODO |
+
+## Welle 9 (Scale + Performance)
+
+> Neue Pläne: `welle-9-01..05.md`
+
+| Issue | Repo | Title | Labels | Depends-On | Status |
+|---|---|---|---|---|---|
+| #9.1 | apps/server | Redis-Caching (Discover, Search, Stats) | `welle-9`, `priority:medium` | — | TODO |
+| #9.2 | apps/server | DB-Read-Replicas (Scaling) | `welle-9`, `priority:low` | — | TODO |
+| #9.3 | apps/server | WebSocket-RealTime (Socket.io) | `welle-9`, `priority:medium` | — | TODO |
+| #9.4 | apps/webapp | Lighthouse-Audit + PWA-Optimierung | `welle-9`, `priority:medium` | — | TODO |
+
+## Reihenfolge-Empfehlung (post Welle-6-DONE, 2026-07-24)
 
 1. ~~Quick-Wins #P.6/#P.9~~ **DONE**
 2. ~~Welle 5 Cart+Stripe+Orders+Search+Group-Mgmt~~ **DONE**
 3. ~~Welle 4 Push-Notifications #4.5-#4.7~~ **DONE**
-4. **Welle 6 Admin + Public-Pages + Marketing**: #6.1-#6.6 (3-5 Tage)
-5. **Welle 4 vite-imagetools**: #4.3 → #4.4 (0.5 Tage, optional)
-6. **DevOps parallel**: #D.1 (CI/CD) sobald PAT da ist
+4. ~~Welle 6 Admin+Public+Marketing~~ **DONE** (Commit `355e39b0`)
+5. **Welle 7 MVP-Features** (#7.2 Reviews → #7.3 Favorites → #7.1 Profile → #7.4 Timeline → #7.5 Email) — 3-5 Tage
+6. **Welle 8 Social** (#8.1 Messages → #8.2 Notifications → #8.3/8.4) — 2-3 Tage
+7. **DevOps parallel**: #D.1 (CI/CD) sobald PAT da
+8. **Welle 9 Scale**: #9.1 Caching → #9.3 WebSocket → #9.4 Lighthouse — 2-3 Tage
 
 ## Issue-File-Pattern
 

@@ -1,8 +1,9 @@
-import { useState, useMemo, lazy, Suspense } from 'react';
+import { useState, useMemo, lazy, Suspense, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../lib/auth-context.js';
+import { useUserLocation } from '../../lib/useUserLocation.js';
 import { Card, CardContent } from '../../components/ui/card.js';
 import { Skeleton } from '../../components/ui/skeleton.js';
 import { Button } from '../../components/ui/button.js';
@@ -57,10 +58,27 @@ export function DiscoverPage() {
   const [params, setParams] = useSearchParams();
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
   const [bottomSheetOpen, setBottomSheetOpen] = useState(false);
+  const { position: geoPosition, konstantz, konstantzRadiusKm } = useUserLocation();
 
-  const lat = Number(params.get('lat') ?? '53.9');
-  const lng = Number(params.get('lng') ?? '13.05');
-  const radiusKm = Number(params.get('radiusKm') ?? '50');
+  // First non-null geo position wins — map to URL params
+  const effectivePos = geoPosition ?? konstantz;
+
+  // Sync geolocation into URL params (only if not already set by user)
+  useEffect(() => {
+    if (geoPosition && !params.has('lat')) {
+      const next = new URLSearchParams(params);
+      next.set('lat', String(geoPosition.lat));
+      next.set('lng', String(geoPosition.lng));
+      next.set('radiusKm', '25');
+      setParams(next, { replace: true });
+    }
+  }, [geoPosition, params, setParams]);
+
+  const urlLat = params.get('lat');
+  const urlLng = params.get('lng');
+  const lat = urlLat ? Number(urlLat) : effectivePos.lat;
+  const lng = urlLng ? Number(urlLng) : effectivePos.lng;
+  const radiusKm = Number(params.get('radiusKm') ?? (geoPosition ? '25' : String(konstantzRadiusKm)));
   const subcategory = params.get('subcategory') ?? '';
   const types = params.get('types') ?? 'groups,products';
 
