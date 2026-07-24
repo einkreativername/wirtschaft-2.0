@@ -15,6 +15,7 @@ import messageRouter from './routes/message.js';
 import { cartRouter } from './routes/cart.js';
 import { orderRouter } from './routes/order.js';
 import { stripeWebhookRouter } from './routes/stripeWebhook.js';
+import { pickupRouter } from './routes/pickup.js';
 import { logger } from './lib/logger.js';
 
 export const APP_NAME = 'wirtschaft-server';
@@ -126,6 +127,9 @@ export function createApp(): Express {
   // Stripe-Webhook (raw body, no auth, signature-verified, Welle 5 Plan 04)
   // NOTE: Already mounted BEFORE express.json() — see line ~76
   // app.use('/', stripeWebhookRouter);  // ← moved up
+
+  // Pickup-Location-Slot-Routes (auth-required, Welle 5 Plan 06)
+  app.use('/', pickupRouter);
 
   // 404-Handler
   app.use(notFoundHandler);

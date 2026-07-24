@@ -575,3 +575,51 @@ export type Payment = typeof payments.$inferSelect;
 export type NewPayment = typeof payments.$inferInsert;
 export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
 export type NewStripeWebhookEvent = typeof stripeWebhookEvents.$inferInsert;
+
+// ─── Pickup-Locations + Slots (Welle 5 Plan 06) ─────────────────
+
+/**
+ * Pickup-Locations: Abholstandorte einer Group.
+ * - Group-scoped (jede BUSINESS-Group kann 0..N Locations haben)
+ * - Geokoordinaten für Map-Display
+ * - is_active: soft-disable ohne Löschen
+ */
+export const pickupLocations = pgTable('pickup_locations', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  groupId: bigint('group_id', { mode: 'number' }).notNull().references(() => groups.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 128 }).notNull(),
+  addressStreet: varchar('address_street', { length: 255 }).notNull(),
+  addressCity: varchar('address_city', { length: 128 }).notNull(),
+  addressZip: varchar('address_zip', { length: 16 }).notNull(),
+  latitude: doublePrecision('latitude').notNull(),
+  longitude: doublePrecision('longitude').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  groupIdIdx: index('idx_pickup_locations_group_id').on(t.groupId),
+  activeIdx: index('idx_pickup_locations_active').on(t.groupId, t.isActive),
+}));
+
+/**
+ * Pickup-Slots: Zeitfenster pro Pickup-Location.
+ * - capacity: max gleichzeitig abholbare Consumer
+ * - reserved_count: aktuell reservierte Plätze
+ */
+export const pickupSlots = pgTable('pickup_slots', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  pickupLocationId: bigint('pickup_location_id', { mode: 'number' }).notNull().references(() => pickupLocations.id, { onDelete: 'cascade' }),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  capacity: integer('capacity').notNull().default(10),
+  reservedCount: integer('reserved_count').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  locationIdIdx: index('idx_pickup_slots_location_id').on(t.pickupLocationId),
+  startsAtIdx: index('idx_pickup_slots_starts_at').on(t.startsAt),
+}));
+
+export type PickupLocation = typeof pickupLocations.$inferSelect;
+export type NewPickupLocation = typeof pickupLocations.$inferInsert;
+export type PickupSlot = typeof pickupSlots.$inferSelect;
+export type NewPickupSlot = typeof pickupSlots.$inferInsert;
