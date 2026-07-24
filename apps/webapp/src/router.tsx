@@ -35,6 +35,9 @@ import { CommunityPage } from './pages/public/Community.js';
 import { StatusPage } from './pages/public/Status.js';
 import { HelpOfflinePage } from './pages/public/HelpOffline.js';
 import { BlogPage, BlogPostPage } from './pages/public/Blog.js';
+import { BetaSignupsPage } from './pages/admin/BetaSignups.js';
+import { MunicipalDashboard } from './pages/municipal/MunicipalDashboard.js';
+import { RoleGuard } from './lib/RoleGuard.js';
 
 function BlogPostRoute() {
   const { slug } = useParams<{ slug: string }>();
@@ -216,6 +219,22 @@ function AnimatedRoutes() {
               <AdminGuard>
                 <PickupLocationModeration />
               </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/beta-signups"
+            element={
+              <AdminGuard>
+                <BetaSignupsPage />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/municipal"
+            element={
+              <RoleGuard roles={['MUNICIPAL', 'ADMIN']}>
+                <MunicipalDashboard />
+              </RoleGuard>
             }
           />
           <Route path="/imprint" element={<LegalPage doc="imprint" />} />

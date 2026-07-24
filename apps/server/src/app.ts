@@ -20,6 +20,7 @@ import { searchRouter } from './routes/search.js';
 import { pushRouter } from './routes/push.js';
 import { adminRouter } from './routes/admin.js';
 import { publicRouter } from './routes/public.js';
+import { municipalRouter } from './routes/municipal.js';
 import { logger } from './lib/logger.js';
 import { getLiveness, getReadiness } from './lib/health.js';
 
@@ -150,6 +151,9 @@ export function createApp(): Express {
 
   // Public routes (no auth) — beta signup, public status
   app.use('/', publicRouter);
+
+  // Municipal dashboard (MUNICIPAL | ADMIN)
+  app.use('/municipal', municipalRouter);
 
   // 404-Handler
   app.use(notFoundHandler);

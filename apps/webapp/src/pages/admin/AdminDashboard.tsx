@@ -45,6 +45,18 @@ export function AdminDashboard() {
               Abholung
             </Link>
           </Button>
+          <Button asChild variant="outline" data-testid="nav-beta">
+            <Link to="/admin/beta-signups">
+              <span className="material-symbols-outlined text-base mr-1">science</span>
+              Beta-Signups
+            </Link>
+          </Button>
+          <Button asChild variant="outline" data-testid="nav-municipal">
+            <Link to="/municipal">
+              <span className="material-symbols-outlined text-base mr-1">account_balance</span>
+              Municipal
+            </Link>
+          </Button>
         </div>
       </div>
 

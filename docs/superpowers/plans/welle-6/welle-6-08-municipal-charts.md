@@ -1,6 +1,6 @@
 # Welle 6 Plan 08: Municipal-Dashboard-Charts (Recharts)
 
-> **Status:** NEU (2026-07-23) | **Repo:** wirtschaft-webapp + wirtschaft-server | **Aufwand:** 1.5 Tage
+> **Status:** ✅ DONE (2026-07-24, Overview+Charts+Mock-API) | **Repo:** apps/webapp + apps/server | **Aufwand:** 1.5 Tage
 > **Spec:** `docs/superpowers/specs/welle-6/README.md`
 > **Muss-vor-Launch** (Top-5-Liste aus Spec-Pack-Audit)
 > **Baut auf:** Welle 6 Plan 01 (Admin-Dashboard + Municipal-Dashboard aus Rev1) — Layout ist da, fehlen konkrete Charts

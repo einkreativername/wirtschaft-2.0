@@ -45,8 +45,8 @@
 | #6.2 | apps/webapp | ✅ Admin-Dashboard (Overview, Users, Groups) | `welle-6`, `priority:high` | #6.1 | **DONE** |
 | #6.3 | apps/webapp | ✅ Marketing-Landing (8 Sections + Beta-Signup) | `welle-6`, `priority:medium` | — | **DONE** |
 | #6.4 | apps/webapp | ✅ Public-Info-Pages (Legal + About/Careers/Press/Blog/…) | `welle-6`, `priority:high` | — | **DONE** |
-| #6.5 | apps/webapp | Municipal-Dashboard (5 Recharts-Charts, Mock-Data) | `welle-6`, `priority:medium` | — | TODO |
-| #6.6 | apps/webapp | Plausible-Analytics-Integration (DSGVO-friendly) | `welle-6`, `priority:medium` | — | TODO |
+| #6.5 | apps/webapp | ✅ Municipal-Dashboard (Recharts + Mock-API) | `welle-6`, `priority:medium` | — | **DONE** |
+| #6.6 | apps/webapp | Plausible-Analytics-Integration (DSGVO-friendly) | `welle-6`, `priority:medium` | — | TODO (partial: init exists) |
 
 ## Production-Hardening
 

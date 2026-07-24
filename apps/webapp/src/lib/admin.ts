@@ -344,3 +344,66 @@ export function useSetPickupActive() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'pickups'] }),
   });
 }
+
+// ─── Beta Signups (Welle 6 Plan 03) ───────────────────────────
+
+export type BetaSignupStatus = 'PENDING' | 'CONTACTED' | 'CONVERTED' | 'REJECTED';
+
+export interface BetaSignup {
+  id: number;
+  email: string;
+  name: string | null;
+  roleInterest: string;
+  message: string | null;
+  status: BetaSignupStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function useBetaSignups(params: { status?: BetaSignupStatus; q?: string; limit?: number } = {}) {
+  const { api, user } = useAuth();
+  const sp = new URLSearchParams();
+  if (params.status) sp.set('status', params.status);
+  if (params.q) sp.set('q', params.q);
+  if (params.limit) sp.set('limit', String(params.limit));
+  const qs = sp.toString();
+  return useQuery({
+    queryKey: ['admin', 'beta-signups', params],
+    queryFn: () =>
+      api.request<{ signups: BetaSignup[]; total: number }>(
+        qs ? `/admin/beta-signups?${qs}` : '/admin/beta-signups',
+      ),
+    enabled: user?.role === 'ADMIN',
+  });
+}
+
+export function useUpdateBetaSignup() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: number; status: BetaSignupStatus }) =>
+      api.request<{ signup: BetaSignup }>(`/admin/beta-signups/${input.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: input.status }),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'beta-signups'] }),
+  });
+}
+
+export function betaSignupsToCsv(signups: BetaSignup[]): string {
+  const header = ['id', 'email', 'name', 'roleInterest', 'status', 'message', 'createdAt'];
+  const rows = signups.map((s) =>
+    [
+      s.id,
+      s.email,
+      s.name ?? '',
+      s.roleInterest,
+      s.status,
+      (s.message ?? '').replace(/"/g, '""'),
+      s.createdAt,
+    ]
+      .map((v) => `"${String(v)}"`)
+      .join(','),
+  );
+  return [header.join(','), ...rows].join('\n');
+}

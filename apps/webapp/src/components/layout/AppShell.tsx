@@ -86,6 +86,15 @@ export function AppShell({ children }: AppShellProps) {
                 Admin
               </Link>
             )}
+            {(user?.role === 'MUNICIPAL' || user?.role === 'ADMIN') && (
+              <Link
+                to="/municipal"
+                className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                data-testid="nav-municipal"
+              >
+                Region
+              </Link>
+            )}
           </nav>
 
           <div className="flex items-center gap-1">
