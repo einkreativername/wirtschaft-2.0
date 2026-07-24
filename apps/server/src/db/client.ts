@@ -15,5 +15,12 @@ const pool = new Pool({
   connectionTimeoutMillis: 5_000,
 });
 
+// Set search_path on every new connection (PostgreSQL doesn't honor ?schema= param)
+pool.on('connect', (client) => {
+  client.query('SET search_path TO wirtschaft2, public').catch((err) => {
+    console.error('Failed to set search_path on new connection', err);
+  });
+});
+
 export const db = drizzle(pool, { schema });
 export { pool, schema };

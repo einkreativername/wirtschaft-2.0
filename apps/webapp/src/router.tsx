@@ -20,6 +20,7 @@ import { GroupProducts } from './pages/groups/producer/GroupProducts.js';
 import { GroupMembers } from './pages/groups/producer/GroupMembers.js';
 import { GroupSettings } from './pages/groups/producer/GroupSettings.js';
 import { GroupPickupLocations } from './pages/groups/producer/GroupPickupLocations.js';
+import { SearchPage } from './pages/search/SearchPage.js';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -43,6 +44,14 @@ function AnimatedRoutes() {
             element={
               <AuthGuard requireOnboarded>
                 <DiscoverPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/search"
+            element={
+              <AuthGuard>
+                <SearchPage />
               </AuthGuard>
             }
           />

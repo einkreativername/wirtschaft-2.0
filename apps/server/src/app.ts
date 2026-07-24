@@ -16,6 +16,7 @@ import { cartRouter } from './routes/cart.js';
 import { orderRouter } from './routes/order.js';
 import { stripeWebhookRouter } from './routes/stripeWebhook.js';
 import { pickupRouter } from './routes/pickup.js';
+import { searchRouter } from './routes/search.js';
 import { logger } from './lib/logger.js';
 
 export const APP_NAME = 'wirtschaft-server';
@@ -130,6 +131,9 @@ export function createApp(): Express {
 
   // Pickup-Location-Slot-Routes (auth-required, Welle 5 Plan 06)
   app.use('/', pickupRouter);
+
+  // Search-Routes (public, Welle 5 Plan 03)
+  app.use('/', searchRouter);
 
   // 404-Handler
   app.use(notFoundHandler);
