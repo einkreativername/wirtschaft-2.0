@@ -623,3 +623,30 @@ export type PickupLocation = typeof pickupLocations.$inferSelect;
 export type NewPickupLocation = typeof pickupLocations.$inferInsert;
 export type PickupSlot = typeof pickupSlots.$inferSelect;
 export type NewPickupSlot = typeof pickupSlots.$inferInsert;
+
+// ─── Push Subscriptions (Welle 4 Plan 05) ───────────────────────
+
+/**
+ * Web-Push subscriptions (VAPID).
+ * - endpoint is UNIQUE (one browser endpoint → one row)
+ * - enabled=false: keep row but skip on send
+ * - 410/404 from push service → row deleted (auto-cleanup)
+ */
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  userAgent: text('user_agent'),
+  language: varchar('language', { length: 8 }).notNull().default('de'),
+  enabled: boolean('enabled').notNull().default(true),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  userIdIdx: index('idx_push_subscriptions_user_id').on(t.userId),
+}));
+
+export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;

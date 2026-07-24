@@ -17,6 +17,7 @@ import { orderRouter } from './routes/order.js';
 import { stripeWebhookRouter } from './routes/stripeWebhook.js';
 import { pickupRouter } from './routes/pickup.js';
 import { searchRouter } from './routes/search.js';
+import { pushRouter } from './routes/push.js';
 import { logger } from './lib/logger.js';
 import { getLiveness, getReadiness } from './lib/health.js';
 
@@ -137,6 +138,9 @@ export function createApp(): Express {
 
   // Search-Routes (public, Welle 5 Plan 03)
   app.use('/', searchRouter);
+
+  // Push-Subscription-Routes (auth-required, Welle 4 Plan 05)
+  app.use('/', pushRouter);
 
   // 404-Handler
   app.use(notFoundHandler);

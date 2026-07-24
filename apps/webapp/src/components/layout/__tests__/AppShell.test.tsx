@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { AppShell } from '../AppShell.js';
+import { TestProviders } from '../../../__tests__/TestProviders.js';
 
 const storage: Record<string, string> = {};
 const localStorageMock = {
@@ -43,11 +43,11 @@ beforeEach(() => {
 describe('AppShell', () => {
   it('renders header with logo and theme toggles', () => {
     render(
-      <MemoryRouter>
+      <TestProviders>
         <AppShell>
           <div>Test content</div>
         </AppShell>
-      </MemoryRouter>,
+      </TestProviders>,
     );
     expect(screen.getByTestId('app-header')).toBeInTheDocument();
     expect(screen.getByText('WIRtschaft')).toBeInTheDocument();
@@ -56,11 +56,11 @@ describe('AppShell', () => {
 
   it('renders navigation links', () => {
     render(
-      <MemoryRouter>
+      <TestProviders>
         <AppShell>
           <div />
         </AppShell>
-      </MemoryRouter>,
+      </TestProviders>,
     );
     expect(screen.getByText('Entdecken')).toBeInTheDocument();
     expect(screen.getByText('Profil')).toBeInTheDocument();

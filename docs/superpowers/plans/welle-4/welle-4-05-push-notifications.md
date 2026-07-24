@@ -1,6 +1,6 @@
 # Welle 4 Plan 05: Web-Push-Notifications (VAPID + Service Worker)
 
-> **Status:** 🟡 TODO | **Repo:** wirtschaft-2.0/apps/server + apps/webapp | **Aufwand:** 1.5 Tage | **Priorität:** medium
+> **Status:** ✅ DONE (2026-07-24) | **Repo:** wirtschaft-2.0/apps/server + apps/webapp | **Aufwand:** 1.5 Tage | **Priorität:** medium
 > **Spec:** (zu erstellen in `docs/superpowers/specs/2026-07-24--push-notifications.md`)
 > **Issue-Reference:** #4.5, #4.6, #4.7 in `backlog-addendum.md`
 > **Plan-Refresh:** 2026-07-24 — komplett neu für Monorepo-Architektur. Basiert auf altem Plan-Stand, aber mit Korrekturen (kein `web-push`-Dependency-Name-Wechsel, Group-basierte Targeting).

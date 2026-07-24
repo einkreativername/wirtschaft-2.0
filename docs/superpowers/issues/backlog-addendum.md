@@ -12,9 +12,9 @@
 | #4.2 | apps/webapp | ✅ BetaBanner (env-toggleable) | `welle-4`, `priority:high` | — | **DONE** |
 | #4.3 | apps/webapp | vite-imagetools (AVIF/WebP, responsive sizes) | `welle-4`, `priority:medium` | — | TODO |
 | #4.4 | apps/webapp | vite-imagetools config + sample image | `welle-4`, `priority:medium` | #4.3 | TODO |
-| #4.5 | apps/server | Push-Notification Subscription-Model (VAPID) | `welle-4`, `priority:low` | — | TODO |
-| #4.6 | apps/webapp | Web-Push-Handler + 5 Notification-Typen | `welle-4`, `priority:low` | #4.5 | TODO |
-| #4.7 | apps/webapp | pushsubscriptionchange-Handler + 410/404-Auto-Cleanup | `welle-4`, `priority:low` | #4.5 | TODO |
+| #4.5 | apps/server | ✅ Push-Notification Subscription-Model (VAPID) | `welle-4`, `priority:low` | — | **DONE** |
+| #4.6 | apps/webapp | ✅ Web-Push-Handler + 5 Notification-Typen | `welle-4`, `priority:low` | #4.5 | **DONE** |
+| #4.7 | apps/webapp | ✅ pushsubscriptionchange-Handler + 410/404-Auto-Cleanup | `welle-4`, `priority:low` | #4.5 | **DONE** |
 
 ## Welle 5 (Cart + Checkout + Stripe + Orders + Group-Management)
 
@@ -93,7 +93,7 @@
 
 1. ~~Quick-Wins #P.6/#P.9~~ **DONE**
 2. ~~Welle 5 Cart+Stripe+Orders+Search+Group-Mgmt~~ **DONE**
-3. **Welle 4 Push-Notifications**: #4.5 → #4.6 → #4.7 (1.5 Tage)
+3. ~~Welle 4 Push-Notifications #4.5-#4.7~~ **DONE**
 4. **Welle 6 Admin + Public-Pages + Marketing**: #6.1-#6.6 (3-5 Tage)
 5. **Welle 4 vite-imagetools**: #4.3 → #4.4 (0.5 Tage, optional)
 6. **DevOps parallel**: #D.1 (CI/CD) sobald PAT da ist

@@ -4,6 +4,7 @@ import { ThemeToggle } from '../theme/ThemeToggle.js';
 import { BrandToggle } from '../theme/BrandToggle.js';
 import { Button } from '../ui/button.js';
 import { SkipToContent } from '../SkipToContent.js';
+import { PushOptIn } from '../notifications/PushOptIn.js';
 import { cn } from '../../lib/cn.js';
 
 interface AppShellProps {
@@ -64,6 +65,7 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
 
           <div className="flex items-center gap-1">
+            <PushOptIn />
             <BrandToggle />
             <ThemeToggle />
             <Button asChild variant="default" size="sm" className="ml-2">
