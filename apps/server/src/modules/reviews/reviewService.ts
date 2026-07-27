@@ -12,6 +12,7 @@ import { reviews, orders, orderItems, products } from '../../db/schema.js';
 import { and, eq, isNull, sql, desc } from 'drizzle-orm';
 import { BadRequestError, NotFoundError, ForbiddenError, ConflictError } from '../../lib/error.js';
 import { z } from 'zod';
+import { createCache } from '../../lib/cache.js';
 
 export const createReviewSchema = z.object({
   productId: z.number().int().positive(),
@@ -112,6 +113,12 @@ export const reviewService = {
         body: validated.body ?? null,
       })
       .returning();
+
+    // 7. Cache-Invalidation (Welle 9-01)
+    const { createCache } = await import('../../lib/cache.js');
+    const ratingCache = createCache({ key: `product-rating:${validated.productId}`, ttl: 60 });
+    await ratingCache.invalidate();
+
     return created;
   },
 
@@ -149,15 +156,22 @@ export const reviewService = {
 
   /**
    * Aggregate-Ratings für ein Produkt (avg, count, distribution).
+   * Cached 60s in Redis (Welle 9-01).
    */
   async getProductRating(productId: number): Promise<ProductRating | null> {
+    const cache = createCache<ProductRating | null>({ key: `product-rating:${productId}`, ttl: 60 });
+    const cached = await cache.get();
+    if (cached !== null) return cached;
+
     const result: any = await db.execute(sql`
       SELECT * FROM wirtschaft2.product_ratings WHERE product_id = ${productId}
     `);
     const row = Array.isArray(result) ? result[0] : result.rows?.[0];
-    if (!row) return null;
-    // Map snake_case → camelCase
-    return {
+    if (!row) {
+      await cache.set(null);
+      return null;
+    }
+    const rating: ProductRating = {
       productId: Number(row.product_id),
       reviewCount: Number(row.review_count),
       avgRating: Number(row.avg_rating),
@@ -169,6 +183,8 @@ export const reviewService = {
       count2: Number(row.count_2),
       count1: Number(row.count_1),
     };
+    await cache.set(rating);
+    return rating;
   },
 
   /**

@@ -9,6 +9,7 @@ if (!process.env.DATABASE_URL) {
 const { createApp } = await import('../../app.js');
 const { db } = await import('../../db/client.js');
 const { users, groups, userGroups, products } = await import('../../db/schema.js');
+const { __resetCacheForTesting } = await import('../../lib/cache.js');
 
 const app = createApp();
 const mockFetch = vi.fn();
@@ -101,6 +102,7 @@ describe('GET /reverse', () => {
 describe('GET /discover', () => {
   beforeEach(async () => {
     await cleanup();
+    await __resetCacheForTesting(); // Welle 9-01: Cache zwischen Tests leeren
   });
   afterEach(async () => {
     await cleanup();

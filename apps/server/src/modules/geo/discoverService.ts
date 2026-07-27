@@ -17,6 +17,7 @@ import { db } from '../../db/client.js';
 import { groups, products, type Group, type Product } from '../../db/schema.js';
 import { whereActive } from '../../db/softDelete.js';
 import { geoService } from './geoService.js';
+import { createCache } from '../../lib/cache.js';
 
 export interface DiscoverInput {
   lat: number;
@@ -48,8 +49,26 @@ export const discoverService = {
    * Map-Discovery: findet alle öffentlichen Groups + Products in radiusKm um (lat, lng).
    * - types default: ['groups', 'products']
    * - Sortiert nach distanceKm ASC
+   * - Cached 60s in Redis (Welle 9-01)
    */
   async discover(input: DiscoverInput): Promise<DiscoverResult> {
+    const types = input.types ?? ['groups', 'products'];
+    const subcategory = input.subcategory ?? '';
+    const category = input.category ?? '';
+    const limit = input.limit ?? 100;
+    // Cache-Key: position-basiert (auf 2 Dezimalen gerundet für Cache-Hit-Rate)
+    const cacheKey = `discover:${input.lat.toFixed(2)}:${input.lng.toFixed(2)}:${input.radiusKm}:${types.join(',')}:${subcategory}:${category}:${limit}`;
+    const cache = createCache<DiscoverResult>({ key: cacheKey, ttl: 60 });
+    const cached = await cache.get();
+    if (cached) return cached;
+
+    const result = await this.computeDiscover(input);
+    await cache.set(result);
+    return result;
+  },
+
+  /** Internal: eigentliche Discover-Logik (ohne Cache) */
+  async computeDiscover(input: DiscoverInput): Promise<DiscoverResult> {
     const types = input.types ?? ['groups', 'products'];
     const includeGroups = types.includes('groups');
     const includeProducts = types.includes('products');

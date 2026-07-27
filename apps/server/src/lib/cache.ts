@@ -106,10 +106,20 @@ export function createCache<T = unknown>(options: CacheOptions) {
 
 /**
  * Test-Helper: nur in Vitest-Tests verwenden.
- * Schließt die Redis-Connections.
+ * Schließt die Redis-Connections + löscht alle Cache-Keys.
  */
 export async function __resetCacheForTesting(): Promise<void> {
+  // L1 (Memory) wird automatisch pro Cache-Instance neu erstellt
   if (cacheClient) {
+    try {
+      // Lösche alle Cache-Keys (Pattern: cache:*) — sauberer Test-State
+      const keys = await cacheClient.keys('cache:*');
+      if (keys.length > 0) {
+        await cacheClient.del(...keys);
+      }
+    } catch {
+      // ignore
+    }
     await cacheClient.quit();
     cacheClient = null;
   }

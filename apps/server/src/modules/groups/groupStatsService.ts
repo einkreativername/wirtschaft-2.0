@@ -11,6 +11,7 @@ import { db } from '../../db/client.js';
 import { orders, orderItems, products, userGroups } from '../../db/schema.js';
 import { eq, and, sql, gte, desc } from 'drizzle-orm';
 import { ForbiddenError } from '../../lib/error.js';
+import { createCache } from '../../lib/cache.js';
 
 export interface GroupStats {
   revenue30dCents: number;
@@ -29,6 +30,11 @@ export async function getGroupStats(userId: number, groupId: number): Promise<Gr
   if (!membership || !['OWNER', 'STAFF'].includes(membership.roleInGroup)) {
     throw new ForbiddenError('Staff role required');
   }
+
+  // Cache 5 Min (Welle 9-01) — Stats ändern sich nur bei neuen Bestellungen
+  const cache = createCache<GroupStats>({ key: `group-stats:${groupId}`, ttl: 300 });
+  const cached = await cache.get();
+  if (cached) return cached;
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 

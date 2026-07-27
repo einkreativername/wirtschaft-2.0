@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 
 if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = 'postgres://wirtschaft:wirtschaft@192.168.1.154:5432/wirtschaft_dev?schema=wirtschaft2';
+  process.env.DATABASE_URL = 'postgres://wirtschaft:wirtschaft@localhost:5432/wirtschaft_dev?schema=wirtschaft2';
 }
 
 const { db } = await import('../../../db/client.js');
+const { __resetCacheForTesting } = await import('../../../lib/cache.js');
 const { users, groups, userGroups, products } = await import('../../../db/schema.js');
 const { discoverService } = await import('../discoverService.js');
 
@@ -23,6 +24,7 @@ async function cleanup() {
 describe('discoverService.discover (Map-Discovery)', () => {
   beforeEach(async () => {
     await cleanup();
+    await __resetCacheForTesting(); // Welle 9-01: Cache zwischen Tests leeren
   });
 
   afterAll(async () => {

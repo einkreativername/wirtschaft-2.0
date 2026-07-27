@@ -13,6 +13,7 @@ import { and, eq, sql, or, ilike, desc, asc } from 'drizzle-orm';
 import { z } from 'zod';
 import { geoService } from '../geo/geoService.js';
 import { escapeLikePattern } from '../../lib/sql.js';
+import { createCache } from '../../lib/cache.js';
 
 export const searchSchema = z.object({
   q: z.string().optional(),
@@ -65,6 +66,21 @@ function similarityExpr(col: any, q: string) {
 export async function search(opts: SearchOptions): Promise<SearchResult> {
   const query = opts.q?.trim() || null;
   const type = opts.type ?? 'all';
+  const subcategory = opts.subcategory ?? '';
+  const verified = opts.verified ? '1' : '0';
+  const lat = opts.lat?.toFixed(2) ?? '';
+  const lng = opts.lng?.toFixed(2) ?? '';
+  const radiusKm = opts.radiusKm ?? '';
+  const sortBy = opts.sortBy ?? 'relevance';
+  const limit = opts.limit ?? 20;
+  const offset = opts.offset ?? 0;
+
+  // Cache-Key: query + alle Filter (30s TTL — search ändert sich öfter)
+  const cacheKey = `search:${query ?? ''}:${type}:${subcategory}:${verified}:${lat}:${lng}:${radiusKm}:${sortBy}:${limit}:${offset}`;
+  const cache = createCache<SearchResult>({ key: cacheKey, ttl: 30 });
+  const cached = await cache.get();
+  if (cached) return cached;
+
   const includeGroups = type === 'all' || type === 'groups';
   const includeProducts = type === 'all' || type === 'products';
 
@@ -73,13 +89,15 @@ export async function search(opts: SearchOptions): Promise<SearchResult> {
   const groupResult = includeGroups ? await searchGroups({ ...opts, q }) : { items: [], total: 0 };
   const productResult = includeProducts ? await searchProducts({ ...opts, q }) : { items: [], total: 0 };
 
-  return {
+  const result: SearchResult = {
     groups: groupResult.items,
     products: productResult.items,
     totalGroups: groupResult.total,
     totalProducts: productResult.total,
     query,
   };
+  await cache.set(result);
+  return result;
 }
 
 export async function searchGroups(opts: SearchOptions): Promise<{ items: SearchResult['groups']; total: number }> {
