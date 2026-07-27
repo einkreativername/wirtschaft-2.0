@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth-context.js';
 import { ApiError } from '../../lib/api.js';
 import { Button } from '../../components/ui/button.js';
@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 
 export function SignUpPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const inviteCode = searchParams.get('invite') ?? undefined;
   const { register } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,8 +24,9 @@ export function SignUpPage() {
     setError(null);
     setLoading(true);
     try {
-      await register(email, password, firstName);
-      toast.success('Willkommen bei WIRtschaft!');
+      await register(email, password, firstName, inviteCode);
+      const msg = inviteCode ? 'Willkommen! 5€ Bonus auf deinem Konto.' : 'Willkommen bei WIRtschaft!';
+      toast.success(msg);
       navigate('/onboarding');
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Registrierung fehlgeschlagen';
@@ -38,6 +41,15 @@ export function SignUpPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Account erstellen</CardTitle>
+          {inviteCode && (
+            <div
+              className="mt-2 p-2 bg-primary/10 border border-primary/20 rounded text-xs flex items-center gap-2"
+              data-testid="invite-banner"
+            >
+              <span className="material-symbols-outlined text-primary text-sm">redeem</span>
+              <span>Mit Invite-Code <code className="font-mono font-bold">{inviteCode}</code> registriert — du erhältst <strong>5€ Bonus</strong>!</span>
+            </div>
+          )}
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">

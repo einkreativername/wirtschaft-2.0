@@ -27,8 +27,13 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  // Welle 8-03: Referral-Programme
+  referralCode: varchar('referral_code', { length: 16 }),
+  referredBy: bigint('referred_by', { mode: 'number' }),
+  inviteCreditsCents: integer('invite_credits_cents').notNull().default(0),
 }, (t) => ({
   emailIdx: uniqueIndex('idx_users_email').on(t.email),
+  referralCodeIdx: uniqueIndex('uq_users_referral_code').on(t.referralCode),
   roleIdx: index('idx_users_role').on(t.role),
   deletedAtIdx: index('idx_users_deleted_at').on(t.deletedAt),
 }));

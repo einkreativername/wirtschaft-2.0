@@ -32,12 +32,14 @@ async function getResendClient() {
     return resendClient;
   }
   try {
-    // Dynamic import to avoid loading resend in test mode
+    // Dynamic import to avoid loading resend in test mode + handle missing dep gracefully
+    // @ts-ignore — resend is optional, only installed in production environments
     const { Resend } = await import('resend');
+    // @ts-ignore
     resendClient = new Resend(apiKey);
     return resendClient;
   } catch (err) {
-    logger.warn({ err }, 'Failed to load Resend — emails will be logged only');
+    logger.warn({ err }, 'Failed to load Resend — emails will be logged only (install `pnpm add resend` for production)');
     resendClient = false;
     return resendClient;
   }

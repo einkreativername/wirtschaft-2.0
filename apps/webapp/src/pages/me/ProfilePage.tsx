@@ -175,6 +175,45 @@ export function ProfilePage() {
         </CardContent>
       </Card>
 
+      {/* Welle 8-03: Invite-Awards / Referral-Code */}
+      {user.referralCode && (
+        <Card data-testid="invite-card">
+          <CardHeader>
+            <CardTitle>Freunde einladen</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Teile deinen Code und erhalte <strong>5€ Guthaben</strong> für jede geworbene Person.
+            </p>
+            <div className="flex items-center gap-2">
+              <code
+                className="flex-1 px-3 py-2 bg-muted rounded text-sm font-mono"
+                data-testid="invite-code"
+              >
+                {user.referralCode}
+              </code>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const url = `${window.location.origin}/signup?invite=${user.referralCode}`;
+                  navigator.clipboard?.writeText(url);
+                }}
+                data-testid="invite-copy"
+              >
+                <span className="material-symbols-outlined mr-1 text-base">content_copy</span>
+                Link kopieren
+              </Button>
+            </div>
+            {user.inviteCreditsCents != null && user.inviteCreditsCents > 0 && (
+              <p className="text-sm text-primary font-medium" data-testid="invite-credits">
+                Guthaben: {(user.inviteCreditsCents / 100).toFixed(2)} €
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Button variant="destructive" onClick={handleLogout} className="w-full sm:w-auto">
         Abmelden
       </Button>

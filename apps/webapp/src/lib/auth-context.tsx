@@ -9,6 +9,8 @@ export interface User {
   lastName: string | null;
   role: string;
   onboarded: boolean;
+  referralCode?: string;
+  inviteCreditsCents?: number;
 }
 
 export interface AuthContextValue {
@@ -17,7 +19,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   api: ApiClient;
   login: (email: string, password: string) => Promise<User>;
-  register: (email: string, password: string, firstName: string) => Promise<User>;
+  register: (email: string, password: string, firstName: string, inviteCode?: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setOnboarded: () => void;
@@ -106,10 +108,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (email: string, password: string, firstName: string) => {
+    async (email: string, password: string, firstName: string, inviteCode?: string) => {
       const data = await api.request<{ accessToken: string; user: User }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password, firstName }),
+        body: JSON.stringify({ email, password, firstName, inviteCode }),
       });
       localStorage.setItem(STORAGE_KEY, data.accessToken);
       setAccessToken(data.accessToken);

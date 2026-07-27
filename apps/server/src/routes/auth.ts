@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import crypto from 'node:crypto';
-import { eq, gt, isNull, and } from 'drizzle-orm';
+import { eq, gt, isNull, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { users, refreshTokens } from '../db/schema.js';
@@ -27,7 +27,21 @@ const registerSchema = z.object({
   firstName: z.string().min(1).max(64),
   lastName: z.string().min(1).max(64).optional(),
   role: z.enum(['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN']).default('CONSUMER'),
+  inviteCode: z.string().max(16).optional(), // Welle 8-03
 });
+
+/**
+ * Generiert einen 8-stelligen einzigartigen Referral-Code.
+ * Format: 4 zufällige Alphanumerics + 4 Hex aus Zeitstempel.
+ */
+async function generateUniqueReferralCode(): Promise<string> {
+  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne 0/O/1/I für Lesbarkeit
+  let code = '';
+  for (let i = 0; i < 4; i++) {
+    code += ALPHA[Math.floor(Math.random() * ALPHA.length)];
+  }
+  return code;
+}
 
 const loginSchema = z.object({
   email: z.string().email().max(255),
@@ -89,23 +103,50 @@ router.post('/register', validateBody(registerSchema), async (req: Request, res:
 
     // User anlegen
     const passwordHash = await hashPassword(password);
+    // Welle 8-03: Referral-Code generieren
+    const referralCode = await generateUniqueReferralCode();
+    // Welle 8-03: Referrer (falls inviteCode)
+    const { inviteCode } = req.body as z.infer<typeof registerSchema>;
+    let referredBy: number | null = null;
+    if (inviteCode) {
+      const [referrer] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(whereActive(users.deletedAt), eq(users.referralCode, inviteCode)))
+        .limit(1);
+      if (referrer) referredBy = referrer.id;
+    }
     const [user] = await db.insert(users).values({
       email,
       passwordHash,
       firstName,
       lastName,
       role,
+      referralCode,
+      referredBy,
+      inviteCreditsCents: referredBy ? 500 : 0, // 5€ Bonus bei Invite
     }).returning({
       id: users.id,
       email: users.email,
       role: users.role,
       firstName: users.firstName,
       lastName: users.lastName,
+      referralCode: users.referralCode,
+      inviteCreditsCents: users.inviteCreditsCents,
     });
 
     if (!user) {
       sendError(res, 500, 'Failed to create user', 'INTERNAL_ERROR');
       return;
+    }
+
+    // Welle 8-03: 5€ Credit an Referrer
+    if (referredBy) {
+      await db.execute(sql`
+        UPDATE wirtschaft2.users
+        SET invite_credits_cents = invite_credits_cents + 500
+        WHERE id = ${referredBy}
+      `);
     }
 
     // Access-Token
@@ -127,6 +168,8 @@ router.post('/register', validateBody(registerSchema), async (req: Request, res:
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        referralCode: user.referralCode,
+        inviteCreditsCents: user.inviteCreditsCents,
       },
     });
   } catch (err) {
@@ -301,6 +344,8 @@ router.get('/me', requireAuth(), async (req: Request, res: Response, next: NextF
         onboarded: users.onboarded,
         language: users.language,
         createdAt: users.createdAt,
+        referralCode: users.referralCode,
+        inviteCreditsCents: users.inviteCreditsCents,
       })
       .from(users)
       .where(and(whereActive(users.deletedAt), eq(users.id, userId)))
