@@ -59,9 +59,9 @@
 | #P.5 | apps/server | ✅ DB-Migration-Strategy (idempotent, db:migrate) | `prod-hardening`, `priority:high` | — | **DONE** |
 | #P.6 | apps/server | ✅ Rate-Limit-Redis-Store (cluster-safe) | `prod-hardening`, `priority:medium` | #P.2 | **DONE** |
 | #P.7 | apps/server | ✅ Helmet-CSP-Production-Policy (defaultSrc 'self', OpenFreeMap+Nominatim allowlist, frameAncestors 'none', upgradeInsecureRequests) | `prod-hardening`, `priority:high` | — | **DONE** |
-| #P.8 | apps/webapp | MapTiler-Integration (kleinere maplibre-gl) | `prod-hardening`, `priority:medium` | — | TODO |
+| #P.8 | apps/webapp | ✅ MapTiler-Integration (kleinere maplibre-gl) | `prod-hardening`, `priority:medium` | — | **DONE** |
 | #P.9 | apps/server | ✅ Health-Checks (Postgres + Redis + Liveness/Readiness-Probes) | `prod-hardening`, `priority:medium` | — | **DONE** |
-| #P.10 | apps/server | Pino-Log-Rotation in Production (5d/30d) — verify | `prod-hardening`, `priority:low` | #P.4 | TODO |
+| #P.10 | apps/server | ✅ Pino-Log-Rotation in Production (5d/30d) — verify | `prod-hardening`, `priority:low` | #P.4 | **DONE** |
 
 ## DevOps / CI/CD
 
