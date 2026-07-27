@@ -99,6 +99,11 @@ export const messageService = {
       .insert(messages)
       .values({ threadId: thread.id, senderId, body: body.trim() })
       .returning();
+
+    // Welle 9-03: WebSocket-Broadcast
+    const { wsEmit } = await import('../../lib/websocket.js');
+    wsEmit.messageNew(thread.id, { message, thread });
+
     return message!;
   },
 

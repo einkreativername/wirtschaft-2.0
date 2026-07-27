@@ -72,6 +72,21 @@ export const emailService = {
       subject: `Deine Bestellung #${orderId} ist bestätigt ✓`,
       body: `Hallo ${ctx.consumerName},\n\ndeine Bestellung bei ${ctx.groupName} wurde bestätigt.\n\nBestellung: #${orderId}\nBetrag: ${(ctx.totalCents / 100).toFixed(2)} €\n\nDetails: ${url}\n\nViele Grüße,\nDein wirtschaft-Team`,
     });
+    // Welle 9-03: Auch In-App-Notification erstellen
+    const { notificationService } = await import('./notificationService.js');
+    const { orders } = await import('../../db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    const { db } = await import('../../db/client.js');
+    const [orderRow] = await db.select().from(orders).where(eq(orders.id, orderId));
+    if (orderRow) {
+      await notificationService.create({
+        userId: orderRow.consumerId,
+        type: 'order_confirmed',
+        title: 'Bestellung bestätigt',
+        body: `Deine Bestellung #${orderId} bei ${ctx.groupName} wurde bestätigt.`,
+        link: `/orders/${orderId}`,
+      }).catch((err) => logger.error({ err }, 'Notification create failed'));
+    }
     logger.info({ orderId, to: ctx.consumerEmail }, 'Email: order confirmed sent');
   },
 

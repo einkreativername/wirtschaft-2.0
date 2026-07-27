@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { logger } from './lib/logger.js';
 import { shutdownWorkers } from './lib/queues.js';
 import { loadWorkers } from './workers/index.js';
+import { initWebSocket } from './lib/websocket.js';
 
 const port = Number(process.env.PORT ?? 3001);
 const app = createApp();
@@ -13,6 +14,9 @@ const server = app.listen(port, () => {
   );
   logger.info(`Health:     http://localhost:${port}/health`);
   logger.info(`Readiness:  http://localhost:${port}/health/ready`);
+
+  // Welle 9-03: WebSocket-Server an gleicher HTTP-Instanz
+  initWebSocket(server);
 });
 
 // Workers beim Start registrieren

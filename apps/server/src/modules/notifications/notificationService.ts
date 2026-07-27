@@ -51,6 +51,11 @@ export const notificationService = {
       link: input.link ?? null,
       icon: input.icon ?? defaultIcon(input.type),
     }).returning();
+
+    // Welle 9-03: WebSocket-Push an User-Channel
+    const { wsEmit } = await import('../../lib/websocket.js');
+    wsEmit.notificationNew(input.userId, n);
+
     return n;
   },
 

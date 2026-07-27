@@ -15,6 +15,7 @@ import { eq, and, desc, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { createPaymentIntent } from '../payments/paymentService.js';
 import { emailService } from '../notifications/emailService.js';
+import { wsEmit } from '../../lib/websocket.js';
 import { applyTransition, type OrderEvent, type OrderStatus } from './orderStateMachine.js';
 import { logger } from '../../lib/logger.js';
 
@@ -189,6 +190,19 @@ export async function applyOrderEvent(userId: number, orderId: number, event: Or
   // 7. Email-Notification (Welle 7 Plan 05) — non-blocking, fire-and-forget
   triggerOrderEmail(orderId, newStatus).catch((err) => {
     logger.error({ err, orderId, status: newStatus }, 'Order email failed');
+  });
+
+  // 8. WebSocket-Broadcast (Welle 9-03) — Producer + Consumer bekommen Update live
+  const { userGroups: ug } = await import('../../db/schema.js');
+  const staffRows = await db
+    .select({ userId: ug.userId })
+    .from(ug)
+    .where(eq(ug.groupId, order.groupId));
+  wsEmit.orderStatusChanged(orderId, order.consumerId, staffRows.map((r) => r.userId), {
+    orderId,
+    status: newStatus,
+    event,
+    at: new Date().toISOString(),
   });
 
   return updated;
