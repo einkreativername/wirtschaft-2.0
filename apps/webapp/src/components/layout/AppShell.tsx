@@ -5,6 +5,7 @@ import { BrandToggle } from '../theme/BrandToggle.js';
 import { Button } from '../ui/button.js';
 import { SkipToContent } from '../SkipToContent.js';
 import { PushOptIn } from '../notifications/PushOptIn.js';
+import { NotificationBell } from '../notifications/NotificationBell.js';
 import { SiteFooter } from './SiteFooter.js';
 import { useAuth } from '../../lib/auth-context.js';
 import { cn } from '../../lib/cn.js';
@@ -98,6 +99,7 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
 
           <div className="flex items-center gap-1">
+            {isAuthenticated && <NotificationBell />}
             <PushOptIn />
             <BrandToggle />
             <ThemeToggle />

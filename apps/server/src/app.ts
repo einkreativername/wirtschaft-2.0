@@ -19,6 +19,7 @@ import { pickupRouter } from './routes/pickup.js';
 import { searchRouter } from './routes/search.js';
 import { reviewRouter } from './routes/reviews.js';
 import { favoriteRouter } from './routes/favorites.js';
+import { notificationRouter } from './routes/notifications.js';
 import { pushRouter } from './routes/push.js';
 import { adminRouter } from './routes/admin.js';
 import { publicRouter } from './routes/public.js';
@@ -149,6 +150,9 @@ export function createApp(): Express {
 
   // Favorites-Routes (Welle 7 Plan 03)
   app.use('/', favoriteRouter);
+
+  // Notification-Routes (Welle 8 Plan 02)
+  app.use('/', notificationRouter);
 
   // Push-Subscription-Routes (auth-required, Welle 4 Plan 05)
   app.use('/', pushRouter);

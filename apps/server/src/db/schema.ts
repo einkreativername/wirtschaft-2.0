@@ -451,6 +451,33 @@ export const orderStatusHistory = pgTable('order_status_history', {
 export type OrderStatusHistory = typeof orderStatusHistory.$inferSelect;
 export type NewOrderStatusHistory = typeof orderStatusHistory.$inferInsert;
 
+// ─── In-App Notifications (Welle 8 Plan 02) ─────────────────────
+
+/**
+ * In-App-Benachrichtigungen (Bell-Icon + Dropdown).
+ * - type: order_confirmed, order_ready, order_completed, order_canceled,
+ *         payment_failed, new_message, new_order, system
+ * - link: relative URL zur Detail-Page
+ * - read_at: NULL = ungelesen
+ */
+export const notifications = pgTable('notifications', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: varchar('type', { length: 32 }).notNull(),
+  title: varchar('title', { length: 200 }).notNull(),
+  body: text('body'),
+  link: varchar('link', { length: 500 }),
+  icon: varchar('icon', { length: 64 }),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  userUnreadIdx: index('idx_notifications_user_unread').on(t.userId, t.createdAt),
+  userAllIdx: index('idx_notifications_user_all').on(t.userId, t.createdAt),
+}));
+
+export type Notification = typeof notifications.$inferSelect;
+export type NewNotification = typeof notifications.$inferInsert;
+
 // ─── Direct-Messages (Welle 4, Backlog #DM.1) ───────────────
 
 /**
