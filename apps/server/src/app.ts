@@ -52,9 +52,10 @@ export function createApp(): Express {
                 defaultSrc: ["'self'"],
                 scriptSrc: ["'self'", "'unsafe-inline'"], // Vite inline-scripts (could be tightened with nonce)
                 styleSrc: ["'self'", "'unsafe-inline'"], // Tailwind + shadcn inline-styles
-                imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+                // Welle #P.8: MapTiler + OpenFreeMap + Nominatim erlaubt
+                imgSrc: ["'self'", 'data:', 'blob:', 'https:', 'https://api.maptiler.com', 'https://cloud.maptiler.com'],
                 fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-                connectSrc: ["'self'", 'https://tiles.openfreemap.org', 'https://nominatim.openstreetmap.org'],
+                connectSrc: ["'self'", 'https://tiles.openfreemap.org', 'https://nominatim.openstreetmap.org', 'https://api.maptiler.com', 'https://cloud.maptiler.com'],
                 workerSrc: ["'self'", 'blob:'],
                 frameAncestors: ["'none'"],
                 baseUri: ["'self'"],
