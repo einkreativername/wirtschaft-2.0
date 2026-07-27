@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth-context.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.js';
 import { Skeleton } from '../../components/ui/skeleton.js';
+import { ShareButtons } from '../../components/ui/ShareButtons.js';
 
 export function GroupDetail() {
   const { id } = useParams<{ id: string }>();
@@ -45,8 +46,15 @@ export function GroupDetail() {
             {g.type} {g.subcategory ? `· ${g.subcategory}` : ''} {g.city ? `· ${g.city}` : ''}
           </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           {g.description && <p className="text-muted-foreground">{g.description}</p>}
+          <ShareButtons
+            url={typeof window !== 'undefined' ? `${window.location.origin}/groups/${g.id}` : `/groups/${g.id}`}
+            title={g.name}
+            text={`Schau dir ${g.name} auf wirtschaft an`}
+            className="pt-2 border-t"
+            size="sm"
+          />
         </CardContent>
       </Card>
     </div>

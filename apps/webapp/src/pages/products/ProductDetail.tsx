@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/button.js';
 import { ReviewsSection } from '../../components/reviews/ReviewsSection.js';
 import { useProductRating } from '../../lib/reviews.js';
 import { StarRating } from '../../components/reviews/StarRating.js';
+import { ShareButtons } from '../../components/ui/ShareButtons.js';
 
 export function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -73,6 +74,13 @@ export function ProductDetail() {
           <Button disabled className="w-full sm:w-auto">
             In den Warenkorb (bald verfügbar)
           </Button>
+          <ShareButtons
+            url={typeof window !== 'undefined' ? `${window.location.origin}/products/${p.id}` : `/products/${p.id}`}
+            title={p.name}
+            text={`Schau dir ${p.name} (${euros} €/${p.unit}) auf wirtschaft an`}
+            className="pt-4 border-t"
+            size="sm"
+          />
         </CardContent>
       </Card>
 
