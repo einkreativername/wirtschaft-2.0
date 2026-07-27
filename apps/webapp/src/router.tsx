@@ -22,6 +22,7 @@ import { GroupSettings } from './pages/groups/producer/GroupSettings.js';
 import { GroupPickupLocations } from './pages/groups/producer/GroupPickupLocations.js';
 import { SearchPage } from './pages/search/SearchPage.js';
 import { FavoritesPage } from './pages/favorites/FavoritesPage.js';
+import { MessagesPage } from './pages/messages/MessagesPage.js';
 import { AdminDashboard } from './pages/admin/AdminDashboard.js';
 import { UserManagement } from './pages/admin/UserManagement.js';
 import { ProducerVerification } from './pages/admin/ProducerVerification.js';
@@ -85,6 +86,22 @@ function AnimatedRoutes() {
             element={
               <AuthGuard>
                 <FavoritesPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/messages"
+            element={
+              <AuthGuard>
+                <MessagesPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/messages/:threadId"
+            element={
+              <AuthGuard>
+                <MessagesPage />
               </AuthGuard>
             }
           />

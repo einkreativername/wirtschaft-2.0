@@ -69,7 +69,7 @@ export function ProfilePage() {
 
   if (!user) return null;
 
-  const currentAvatar = avatarPreview ?? user.image ?? null;
+  const currentAvatar = avatarPreview ?? (user as any).image ?? null;
 
   return (
     <div className="container py-12 max-w-2xl space-y-6">
