@@ -54,6 +54,7 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5.7.2",
     "vite": "^5.4.11",
+    "vite-imagetools": "^10.0.1",
     "vitest": "^2.1.8",
     "vitest-axe": "^0.1.0"
   }

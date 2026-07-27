@@ -1,9 +1,25 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { imagetools } from 'vite-imagetools';
 import path from 'node:path';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    imagetools({
+      // Default formats: AVIF first (smallest), then WebP, fallback to original
+      defaultDirectives: (url) => {
+        if (url.searchParams.has('w') || url.searchParams.has('width')) {
+          // Responsive widths: AVIF + WebP
+          return new URLSearchParams({
+            format: 'avif;webp',
+            as: 'picture',
+          });
+        }
+        return new URLSearchParams();
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
