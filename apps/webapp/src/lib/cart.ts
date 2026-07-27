@@ -3,6 +3,7 @@
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth-context';
+import { PlausibleEvent } from './plausible';
 
 export interface CartItem {
   id: number;
@@ -35,7 +36,11 @@ export function useAddToCart() {
   return useMutation({
     mutationFn: (input: { productId: number; quantity: number }) =>
       api.request('/cart/items', { method: 'POST', body: JSON.stringify(input) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['cart'] }),
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['cart'] });
+      // Plausible tracking
+      PlausibleEvent.addToCart(vars.productId, 0); // price not available client-side without extra fetch
+    },
   });
 }
 
@@ -93,9 +98,11 @@ export function useCheckout() {
   return useMutation({
     mutationFn: (input: { billingAddress: BillingAddress; notes?: string }) =>
       api.request<CheckoutResult>('/orders/checkout', { method: 'POST', body: JSON.stringify(input) }),
-    onSuccess: () => {
+    onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['cart'] });
       qc.invalidateQueries({ queryKey: ['orders'] });
+      // Plausible tracking
+      PlausibleEvent.checkoutStarted(data.order.id);
     },
   });
 }

@@ -81,6 +81,11 @@ export function useSearch(opts: SearchOptions) {
     queryFn: async () => {
       const res = await fetch(`${API_BASE}${buildSearchUrl(opts)}`);
       if (!res.ok) throw new Error('Search failed');
+      // Track search (Welle 6-06: Plausible)
+      if (opts.q) {
+        // Dynamic import avoids loading plausible in test env where window.plausible is undefined
+        import('./plausible.js').then((m) => m.PlausibleEvent.search(opts.q!)).catch(() => {});
+      }
       return (await res.json()) as SearchResult;
     },
     enabled: opts.q !== undefined, // Trigger auch bei leerem q (alle Listen)

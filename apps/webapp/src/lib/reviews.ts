@@ -3,6 +3,7 @@
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth-context';
+import { PlausibleEvent } from './plausible';
 
 const API_BASE = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? 'http://localhost:3001';
 
@@ -73,6 +74,8 @@ export function useCreateReview() {
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['reviews', vars.productId] });
       qc.invalidateQueries({ queryKey: ['product-rating', vars.productId] });
+      // Plausible tracking
+      PlausibleEvent.reviewCreated(vars.productId, vars.rating);
     },
   });
 }

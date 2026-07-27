@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
 import { ApiClient, API_BASE } from './api.js';
+import { PlausibleEvent } from './plausible.js';
 
 export interface User {
   id: number;
@@ -98,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY, data.accessToken);
       setAccessToken(data.accessToken);
       setUser(data.user);
+      PlausibleEvent.login();
       return data.user;
     },
     [api],
@@ -112,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY, data.accessToken);
       setAccessToken(data.accessToken);
       setUser(data.user);
+      PlausibleEvent.signup();
       return data.user;
     },
     [api],

@@ -3,6 +3,7 @@
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth-context';
+import { PlausibleEvent } from './plausible';
 
 export type FavoriteTarget = 'group' | 'product';
 
@@ -48,9 +49,13 @@ export function useToggleFavorite() {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    onSuccess: () => {
+    onSuccess: (data, vars) => {
       qc.invalidateQueries({ queryKey: ['favorites'] });
       qc.invalidateQueries({ queryKey: ['favorite-status'] });
+      // Plausible tracking (only when adding, not removing)
+      if (data.isFavorited) {
+        PlausibleEvent.favoriteAdded(vars.targetType, vars.targetId);
+      }
     },
   });
 }
