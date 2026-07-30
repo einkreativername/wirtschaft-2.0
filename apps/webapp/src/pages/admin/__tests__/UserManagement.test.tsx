@@ -34,6 +34,8 @@ const users = [
 const updateMutate = vi.fn();
 const deleteMutate = vi.fn();
 const bulkMutate = vi.fn();
+const statusMutate = vi.fn();
+const auditMutate = vi.fn();
 
 vi.mock('../../../lib/admin.js', () => ({
   useAdminUsers: () => ({
@@ -43,6 +45,11 @@ vi.mock('../../../lib/admin.js', () => ({
   useUpdateAdminUser: () => ({ mutate: updateMutate, isPending: false }),
   useDeleteAdminUser: () => ({ mutate: deleteMutate, isPending: false }),
   useBulkSetActive: () => ({ mutate: bulkMutate, isPending: false }),
+  useSetUserStatus: () => ({ mutate: statusMutate, mutateAsync: statusMutate, isPending: false }),
+  useAuditLog: () => ({
+    data: { entries: [], total: 0 },
+    isLoading: false,
+  }),
 }));
 
 function renderPage() {

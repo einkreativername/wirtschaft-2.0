@@ -7,8 +7,10 @@
  * GET    /admin/users
  * GET    /admin/users/:id
  * PATCH  /admin/users/:id
+ * POST   /admin/users/:id/status          (Welle 10 — User-Status-Workflow)
  * DELETE /admin/users/:id
  * POST   /admin/users/bulk-active
+ * GET    /admin/audit-log                 (Welle 10 — Audit-Log)
  * GET    /admin/groups
  * PATCH  /admin/groups/:id/verify
  */
@@ -24,6 +26,7 @@ import {
   updateUserAdmin,
   softDeleteUserAdmin,
   bulkSetActive,
+  setUserStatus,
   listGroupsAdmin,
   setGroupVerified,
   listPendingVerifications,
@@ -161,6 +164,54 @@ adminRouter.post('/users/bulk-active', async (req: Request, res: Response, next:
     const updated = await bulkSetActive(body.userIds, body.isActive, actorId);
     res.json({ updated, isActive: body.isActive });
   } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+// Welle 10 — User-Status-Workflow (PENDING → ACTIVE → SUSPENDED → ARCHIVED)
+adminRouter.post('/users/:id/status', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      sendError(res, 400, 'Invalid user id', 'BAD_REQUEST');
+      return;
+    }
+    const body = z
+      .object({
+        to: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED', 'ARCHIVED']),
+        reason: z.string().max(500).optional(),
+      })
+      .parse(req.body);
+    const actorId = Number((req as AuthenticatedRequest).user.sub);
+    const result = await setUserStatus(id, body, actorId);
+    res.json(result);
+  } catch (err) {
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+// Welle 10 — Audit-Log für Nachvollziehbarkeit aller Admin-Aktionen
+adminRouter.get('/audit-log', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        actorId: z.coerce.number().int().positive().optional(),
+        action: z.string().max(64).optional(),
+        targetType: z.string().max(64).optional(),
+        targetId: z.string().max(64).optional(),
+        since: z.coerce.date().optional(),
+        limit: z.coerce.number().int().min(1).max(200).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
+      })
+      .parse(req.query);
+    const { listAudit } = await import('../modules/admin/auditService.js');
+    const result = await listAudit(query);
+    res.json(result);
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());
+      return;
+    }
     if (!handleDomainError(err, res)) next(err);
   }
 });

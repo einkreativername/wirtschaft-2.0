@@ -155,6 +155,83 @@ export function useBulkSetActive() {
   });
 }
 
+// ─── Welle 10: User-Status-Workflow + Audit-Log ────────────────────
+
+export type UserStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
+
+export function useSetUserStatus() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      to,
+      reason,
+    }: {
+      id: number;
+      to: UserStatus;
+      reason?: string;
+    }) =>
+      api.request<{
+        user: AdminUser;
+        fromStatus: string | null;
+        toStatus: UserStatus;
+      }>(`/admin/users/${id}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ to, reason }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'audit-log'] });
+    },
+  });
+}
+
+export interface AuditLogEntry {
+  id: number;
+  actorId: number | null;
+  actorEmail: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+}
+
+export interface ListAuditParams {
+  actorId?: number;
+  action?: string;
+  targetType?: string;
+  targetId?: string;
+  since?: Date;
+  limit?: number;
+  offset?: number;
+}
+
+export function useAuditLog(params: ListAuditParams = {}) {
+  const { api, user } = useAuth();
+  return useQuery({
+    queryKey: ['admin', 'audit-log', params],
+    queryFn: () => {
+      const sp = new URLSearchParams();
+      if (params.actorId) sp.set('actorId', String(params.actorId));
+      if (params.action) sp.set('action', params.action);
+      if (params.targetType) sp.set('targetType', params.targetType);
+      if (params.targetId) sp.set('targetId', params.targetId);
+      if (params.since) sp.set('since', params.since.toISOString());
+      if (params.limit) sp.set('limit', String(params.limit));
+      if (params.offset) sp.set('offset', String(params.offset));
+      const qs = sp.toString();
+      return api.request<{ entries: AuditLogEntry[]; total: number }>(
+        `/admin/audit-log${qs ? `?${qs}` : ''}`,
+      );
+    },
+    enabled: user?.role === 'ADMIN',
+  });
+}
+
 export function useAdminGroups(params: { verified?: boolean; limit?: number } = {}) {
   const { api, user } = useAuth();
   const sp = new URLSearchParams();

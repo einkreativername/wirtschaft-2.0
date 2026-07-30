@@ -18,6 +18,8 @@ import {
 import { NotFoundError, BadRequestError } from '../../lib/error.js';
 import { logger } from '../../lib/logger.js';
 import { escapeLikePattern } from '../../lib/sql.js';
+import { logAudit } from './auditService.js';
+import { userStatusHistory } from '../../db/schema.js';
 
 /** Throws if a mutation would leave zero active admins on the platform. */
 function assertAdminCoverageRemains(remainingActiveAdminCount: number): void {
@@ -226,7 +228,7 @@ export async function updateUserAdmin(
   // inside one transaction with FOR UPDATE row locks so a concurrent request
   // demoting/deactivating a DIFFERENT admin can't race this decision (both
   // would otherwise see "another admin is still active" and both proceed).
-  const { updated, wasAdmin } = await db.transaction(async (tx) => {
+  const { updated, wasAdmin, currentSnapshot } = await db.transaction(async (tx) => {
     const [current] = await tx
       .select()
       .from(users)
@@ -268,7 +270,18 @@ export async function updateUserAdmin(
       .returning();
     if (!row) throw new NotFoundError(`User ${userId} not found`);
 
-    return { updated: row, wasAdmin: current.role === 'ADMIN' };
+    return {
+      updated: row,
+      wasAdmin: current.role === 'ADMIN',
+      currentSnapshot: {
+        email: current.email,
+        role: current.role,
+        isActive: current.isActive,
+        firstName: current.firstName,
+        lastName: current.lastName,
+        onboarded: current.onboarded,
+      },
+    };
   });
 
   // Revoked instead of re-checked per-request: closes the window where a
@@ -281,9 +294,123 @@ export async function updateUserAdmin(
     await revokeRefreshTokensForUsers([userId]);
   }
 
+  // Audit-Log (Welle 10 — Digital Dorflife)
+  // Loggt jede Rollen- und Status-Änderung für Nachvollziehbarkeit.
+  const auditEntries: Array<{ action: string; metadata: Record<string, unknown> }> = [];
+  if (data.role !== undefined && data.role !== currentSnapshot.role) {
+    auditEntries.push({
+      action: 'user.role_change',
+      metadata: { from: currentSnapshot.role, to: data.role },
+    });
+  }
+  if (data.isActive !== undefined && data.isActive !== currentSnapshot.isActive) {
+    auditEntries.push({
+      action: 'user.active_change',
+      metadata: { from: currentSnapshot.isActive, to: data.isActive },
+    });
+  }
+  if (data.firstName !== undefined || data.lastName !== undefined) {
+    auditEntries.push({
+      action: 'user.profile_change',
+      metadata: {
+        firstName: {
+          from: currentSnapshot.firstName,
+          to: data.firstName ?? currentSnapshot.firstName,
+        },
+        lastName: {
+          from: currentSnapshot.lastName,
+          to: data.lastName ?? currentSnapshot.lastName,
+        },
+      },
+    });
+  }
+  if (data.onboarded !== undefined && data.onboarded !== currentSnapshot.onboarded) {
+    auditEntries.push({
+      action: 'user.onboarded_change',
+      metadata: { from: currentSnapshot.onboarded, to: data.onboarded },
+    });
+  }
+  for (const e of auditEntries) {
+    await logAudit({
+      actorId,
+      action: e.action,
+      targetType: 'user',
+      targetId: userId,
+      metadata: { ...e.metadata, email: currentSnapshot.email },
+    });
+  }
+
   logger.info({ actorId, targetUserId: userId, changes: data }, 'admin updated user');
 
   return toListItem(updated);
+}
+
+/**
+ * Welle 10: Setze User-Status mit Workflow-Validierung + Status-History.
+ * PENDING → ACTIVE → SUSPENDED → ARCHIVED (alle Übergänge erlaubt mit reason)
+ */
+export interface SetUserStatusInput {
+  to: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
+  reason?: string;
+}
+
+const STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED', 'ARCHIVED'] as const;
+
+export async function setUserStatus(
+  userId: number,
+  input: SetUserStatusInput,
+  actorId: number,
+): Promise<{ user: AdminUserListItem; fromStatus: string | null; toStatus: string }> {
+  if (!STATUSES.includes(input.to)) {
+    throw new BadRequestError(`Invalid status: ${input.to}`);
+  }
+
+  const { updated, fromStatus } = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .limit(1)
+      .for('update');
+    if (!current) throw new NotFoundError(`User ${userId} not found`);
+
+    const [row] = await tx
+      .update(users)
+      .set({ isActive: input.to === 'ACTIVE', updatedAt: new Date() })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .returning();
+
+    await tx.insert(userStatusHistory).values({
+      userId,
+      fromStatus: fromStatusOf(current),
+      toStatus: input.to,
+      reason: input.reason ?? null,
+      changedBy: actorId,
+    });
+
+    return { updated: row, fromStatus: fromStatusOf(current) };
+  });
+
+  if (input.to === 'SUSPENDED' || input.to === 'ARCHIVED') {
+    await revokeRefreshTokensForUsers([userId]);
+  }
+
+  await logAudit({
+    actorId,
+    action: 'user.status_change',
+    targetType: 'user',
+    targetId: userId,
+    metadata: { from: fromStatus, to: input.to, reason: input.reason ?? null },
+  });
+
+  logger.info({ actorId, userId, from: fromStatus, to: input.to }, 'user status changed');
+  return { user: toListItem(updated), fromStatus, toStatus: input.to };
+}
+
+function fromStatusOf(u: { isActive: boolean; onboarded: boolean }): string {
+  if (!u.isActive) return 'SUSPENDED';
+  if (!u.onboarded) return 'PENDING';
+  return 'ACTIVE';
 }
 
 export async function softDeleteUserAdmin(userId: number, actorId: number): Promise<void> {

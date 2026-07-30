@@ -139,6 +139,37 @@ describe('Admin routes', () => {
     expect(get.status).toBe(404);
   });
 
+  it('POST /admin/users/:id/status changes user status', async () => {
+    // Frischen Consumer für diesen Test anlegen
+    const [c] = await db
+      .insert(users)
+      .values({
+        email: `status-test-${Date.now()}@test.local`,
+        role: 'CONSUMER',
+        firstName: 'Status',
+      })
+      .returning();
+    const res = await request(app)
+      .post(`/admin/users/${c!.id}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ to: 'SUSPENDED', reason: 'unit test' });
+    expect(res.status).toBe(200);
+    expect(res.body.toStatus).toBe('SUSPENDED');
+    expect(res.body.user.isActive).toBe(false);
+
+    // Cleanup
+    await db.delete(users).where(eq(users.id, c!.id));
+  });
+
+  it('GET /admin/audit-log returns entries for the actor', async () => {
+    const res = await request(app)
+      .get(`/admin/audit-log?actorId=${admin.id}&limit=10`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.entries).toBeDefined();
+    expect(res.body.total).toBeGreaterThanOrEqual(0);
+  });
+
   it('GET /admin/activity returns feed', async () => {
     const res = await request(app)
       .get('/admin/activity?limit=5')

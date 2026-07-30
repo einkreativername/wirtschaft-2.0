@@ -1,4 +1,5 @@
 import { pgTable, bigserial, varchar, text, boolean, timestamp, bigint, index, uniqueIndex, integer, real, doublePrecision, jsonb, smallint } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 /**
  * WIRtschaft 2.0 — User-Schema (Welle 1)
@@ -31,11 +32,16 @@ export const users = pgTable('users', {
   referralCode: varchar('referral_code', { length: 16 }),
   referredBy: bigint('referred_by', { mode: 'number' }),
   inviteCreditsCents: integer('invite_credits_cents').notNull().default(0),
+  // Welle 10: Digital-Dorf-spezifische Felder
+  dorflifeEmployeeId: varchar('dorflife_employee_id', { length: 64 }),
+  dorflifeAuraEnabled: boolean('dorflife_aura_enabled').notNull().default(true),
+  dorflifeAuraVisibility: varchar('dorflife_aura_visibility', { length: 32 }).notNull().default('OPT_IN'),
 }, (t) => ({
   emailIdx: uniqueIndex('idx_users_email').on(t.email),
   referralCodeIdx: uniqueIndex('uq_users_referral_code').on(t.referralCode),
   roleIdx: index('idx_users_role').on(t.role),
   deletedAtIdx: index('idx_users_deleted_at').on(t.deletedAt),
+  dorflifeEmployeeIdx: index('idx_users_dorflife_employee').on(t.dorflifeEmployeeId).where(sql`${t.dorflifeEmployeeId} IS NOT NULL`),
 }));
 
 /**
@@ -148,6 +154,10 @@ export const municipalProfiles = pgTable('municipal_profiles', {
   monthlyOrders: integer('monthly_orders').notNull().default(0),
   co2SavedKg: real('co2_saved_kg').notNull().default(0),
   metadata: jsonb('metadata').notNull().default({}),
+  // Welle 10: Digital-Dorf-spezifisch
+  pilotRegionId: bigint('pilot_region_id', { mode: 'number' }).references(() => pilotRegions.id, { onDelete: 'set null' }),
+  department: varchar('department', { length: 128 }),
+  phoneOffice: varchar('phone_office', { length: 32 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -155,6 +165,7 @@ export const municipalProfiles = pgTable('municipal_profiles', {
   userIdIdx: uniqueIndex('idx_municipal_profiles_user_id').on(t.userId),
   municipalityIdx: index('idx_municipal_profiles_municipality').on(t.municipality),
   isVerifiedIdx: index('idx_municipal_profiles_is_verified').on(t.isVerified),
+  pilotIdx: index('idx_muni_profile_pilot').on(t.pilotRegionId).where(sql`${t.pilotRegionId} IS NOT NULL`),
 }));
 
 // Type-Exports
@@ -804,3 +815,132 @@ export const mediaAssets = pgTable('media_assets', {
 export type PlatformSetting = typeof platformSettings.$inferSelect;
 export type MediaAsset = typeof mediaAssets.$inferSelect;
 export type NewMediaAsset = typeof mediaAssets.$inferInsert;
+
+// ─── Digital Dorflife — User-Administration (Welle 10) ──────────
+
+/**
+ * Audit-Log: Append-only, immutable.
+ * Wer hat wann was geändert (Role, Status, Pilot, Edge-Node, etc.).
+ */
+export const auditLog = pgTable('audit_log', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  actorId: bigint('actor_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
+  actorEmail: varchar('actor_email', { length: 255 }),
+  action: varchar('action', { length: 64 }).notNull(),
+  targetType: varchar('target_type', { length: 64 }).notNull(),
+  targetId: varchar('target_id', { length: 64 }),
+  metadata: jsonb('metadata').notNull().default({}),
+  ipAddress: varchar('ip_address', { length: 64 }),
+  userAgent: text('user_agent'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  actorIdx: index('idx_audit_actor').on(t.actorId),
+  actionIdx: index('idx_audit_action').on(t.action),
+  targetIdx: index('idx_audit_target').on(t.targetType, t.targetId),
+  createdIdx: index('idx_audit_created_at').on(t.createdAt),
+}));
+
+export type AuditLogEntry = typeof auditLog.$inferSelect;
+export type NewAuditLogEntry = typeof auditLog.$inferInsert;
+
+/**
+ * Pilot-Region: Eine Kommune registriert sich als Pilot für Digital Dorflife.
+ * Status-Workflow: PENDING → APPROVED → ACTIVE → ARCHIVED.
+ */
+export const PILOT_STATUSES = ['PENDING', 'APPROVED', 'ACTIVE', 'ARCHIVED'] as const;
+export type PilotStatus = (typeof PILOT_STATUSES)[number];
+
+export const pilotRegions = pgTable('pilot_regions', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  municipalUserId: bigint('municipal_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 128 }).notNull(),
+  slug: varchar('slug', { length: 64 }).notNull().unique(),
+  state: varchar('state', { length: 8 }).notNull().default('BW'),
+  population: integer('population'),
+  areaKm2: real('area_km2'),
+  status: varchar('status', { length: 32 }).$type<PilotStatus>().notNull().default('PENDING'),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  approvedBy: bigint('approved_by', { mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
+  goLiveAt: timestamp('go_live_at', { withTimezone: true }),
+  notes: text('notes'),
+  dataResidency: boolean('data_residency').notNull().default(true),
+  offlineGuaranteeHours: integer('offline_guarantee_hours').notNull().default(48),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  muniActiveIdx: uniqueIndex('uq_pilot_muni_active').on(t.municipalUserId).where(sql`${t.deletedAt} IS NULL`),
+  statusIdx: index('idx_pilot_status').on(t.status).where(sql`${t.deletedAt} IS NULL`),
+  slugIdx: index('idx_pilot_slug').on(t.slug),
+}));
+
+export type PilotRegion = typeof pilotRegions.$inferSelect;
+export type NewPilotRegion = typeof pilotRegions.$inferInsert;
+
+/**
+ * Edge-Node: Edge-Cloud-Server im Dorf.
+ * 3 Typen: LEAF (Straßenlaterne), CLUSTER_HEAD (Hofladen), MUNICIPAL (Rathaus).
+ * Heartbeat-System für 48h-Offline-Garantie.
+ */
+export const EDGE_NODE_TYPES = ['LEAF', 'CLUSTER_HEAD', 'MUNICIPAL'] as const;
+export type EdgeNodeType = (typeof EDGE_NODE_TYPES)[number];
+export const EDGE_NODE_STATUSES = ['OK', 'DEGRADED', 'OFFLINE', 'UNKNOWN'] as const;
+export type EdgeNodeStatus = (typeof EDGE_NODE_STATUSES)[number];
+
+export const edgeNodes = pgTable('edge_nodes', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  pilotRegionId: bigint('pilot_region_id', { mode: 'number' }).notNull().references(() => pilotRegions.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 128 }).notNull(),
+  nodeType: varchar('node_type', { length: 32 }).$type<EdgeNodeType>().notNull(),
+  hardwareId: varchar('hardware_id', { length: 128 }),
+  ipAddress: varchar('ip_address', { length: 64 }),
+  macAddress: varchar('mac_address', { length: 32 }),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
+  address: text('address'),
+  lastHeartbeatAt: timestamp('last_heartbeat_at', { withTimezone: true }),
+  lastHeartbeatStatus: varchar('last_heartbeat_status', { length: 32 }).$type<EdgeNodeStatus>().default('UNKNOWN'),
+  firmwareVersion: varchar('firmware_version', { length: 32 }),
+  storageGb: integer('storage_gb'),
+  ramMb: integer('ram_mb'),
+  isActive: boolean('is_active').notNull().default(true),
+  commissionedAt: timestamp('commissioned_at', { withTimezone: true }),
+  decommissionedAt: timestamp('decommissioned_at', { withTimezone: true }),
+  notes: text('notes'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (t) => ({
+  pilotIdx: index('idx_edge_pilot').on(t.pilotRegionId).where(sql`${t.deletedAt} IS NULL`),
+  typeIdx: index('idx_edge_type').on(t.nodeType).where(sql`${t.deletedAt} IS NULL`),
+  heartbeatIdx: index('idx_edge_heartbeat').on(t.lastHeartbeatAt),
+  activeIdx: index('idx_edge_active').on(t.isActive).where(sql`${t.deletedAt} IS NULL`),
+}));
+
+export type EdgeNode = typeof edgeNodes.$inferSelect;
+export type NewEdgeNode = typeof edgeNodes.$inferInsert;
+
+/**
+ * User-Status-History: Append-only Status-Übergänge.
+ * Wird getriggert von user.status_change Aktionen.
+ */
+export const USER_STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED', 'ARCHIVED'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+export const userStatusHistory = pgTable('user_status_history', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  fromStatus: varchar('from_status', { length: 32 }),
+  toStatus: varchar('to_status', { length: 32 }).notNull(),
+  reason: text('reason'),
+  changedBy: bigint('changed_by', { mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  userIdx: index('idx_ush_user').on(t.userId, t.createdAt),
+  changedIdx: index('idx_ush_changed').on(t.changedBy),
+}));
+
+export type UserStatusHistoryEntry = typeof userStatusHistory.$inferSelect;
+export type NewUserStatusHistoryEntry = typeof userStatusHistory.$inferInsert;

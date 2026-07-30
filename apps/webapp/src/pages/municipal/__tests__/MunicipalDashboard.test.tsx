@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -39,9 +39,19 @@ vi.mock('../../../lib/municipal.js', () => ({
       ],
     },
   }),
+  useMyPilot: () => ({ data: undefined, isLoading: false }),
+  usePilotKpi: () => ({ data: undefined }),
+  useOfflineReport: () => ({ data: undefined }),
+  useTransitionPilot: () => ({ mutate: vi.fn(), isPending: false }),
+  useEdgeNodes: () => ({ data: { nodes: [] }, isLoading: false }),
+  useEdgeNodeHeartbeat: () => ({ mutate: vi.fn(), isPending: false }),
+  useDecommissionEdgeNode: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreatePilot: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useUpdatePilot: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useCreateEdgeNode: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useUpdateEdgeNode: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
 
-// Recharts needs a size in jsdom
 class RO {
   observe() {}
   unobserve() {}
@@ -49,8 +59,13 @@ class RO {
 }
 vi.stubGlobal('ResizeObserver', RO);
 
-describe('MunicipalDashboard', () => {
-  it('renders KPIs and heatmap', () => {
+beforeEach(() => {
+  // Default brand = forest (legacy mock dashboard)
+  document.documentElement.setAttribute('data-brand', 'forest');
+});
+
+describe('MunicipalDashboard (standard brand)', () => {
+  it('renders KPIs and charts', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -63,6 +78,27 @@ describe('MunicipalDashboard', () => {
     expect(screen.getByTestId('municipal-kpis')).toHaveTextContent('50');
     expect(screen.getByTestId('municipal-kpis')).toHaveTextContent('Erzeuger');
     expect(screen.getByText('Mock-Daten (Beta)')).toBeInTheDocument();
-    expect(screen.getByTestId('pickup-heatmap')).toBeInTheDocument();
+    expect(screen.getByText('Bestellungen pro Monat')).toBeInTheDocument();
+    expect(screen.getByText('Top-Erzeuger (30d)')).toBeInTheDocument();
+  });
+});
+
+describe('MunicipalDashboard (Dorflife brand)', () => {
+  beforeEach(() => {
+    document.documentElement.setAttribute('data-brand', 'dorflife');
+  });
+
+  it('renders Dorflife-View with Pilot-Onboarding when no pilot exists', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <MunicipalDashboard />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId('municipal-dorflife')).toBeInTheDocument();
+    expect(screen.getByTestId('pilot-onboarding')).toBeInTheDocument();
+    expect(screen.getByTestId('pilot-region-form')).toBeInTheDocument();
   });
 });

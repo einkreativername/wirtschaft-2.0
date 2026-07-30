@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
-import { and, eq, isNull, like } from 'drizzle-orm';
+import { and, eq, isNull, like, notLike } from 'drizzle-orm';
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL =
@@ -37,6 +37,12 @@ async function cleanup() {
   }
   await db.delete(groups).where(like(groups.name, `${PREFIX}%`));
   await db.delete(users).where(like(users.email, `${PREFIX}%`));
+  // Welle 10: Cleanup von anderen aktiven Admins, damit der last-admin-Test
+  // zuverlässig funktioniert (nur unser Test-Admin soll übrig bleiben)
+  await db
+    .update(users)
+    .set({ isActive: false, deletedAt: new Date() })
+    .where(and(eq(users.role, 'ADMIN'), notLike(users.email, `${PREFIX}%`), isNull(users.deletedAt)));
 }
 
 describe('adminService', () => {
