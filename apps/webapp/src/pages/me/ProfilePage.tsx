@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/auth-context.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.js';
+import { UserAuraForm } from '../../components/branding/UserAuraForm.js';
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5MB
 const MAX_BIO = 500;
@@ -174,6 +175,9 @@ export function ProfilePage() {
           <p>{user.role}</p>
         </CardContent>
       </Card>
+
+      {/* Welle 10: Digital-Dorf-Aura (Privacy-Settings) */}
+      <UserAuraForm />
 
       {/* Welle 8-03: Invite-Awards / Referral-Code */}
       {user.referralCode && (

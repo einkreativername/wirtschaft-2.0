@@ -11,6 +11,10 @@ export interface User {
   onboarded: boolean;
   referralCode?: string;
   inviteCreditsCents?: number;
+  // Welle 10: Digital-Dorf-Aura-Privacy-Settings
+  dorflifeAuraEnabled?: boolean;
+  dorflifeAuraVisibility?: 'OPT_IN' | 'PUBLIC' | 'PRIVATE';
+  dorflifeEmployeeId?: string | null;
 }
 
 export interface AuthContextValue {

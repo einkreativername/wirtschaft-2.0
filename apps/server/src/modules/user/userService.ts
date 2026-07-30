@@ -3,6 +3,7 @@ import { db } from '../../db/client.js';
 import { users, producerProfiles, consumerProfiles, municipalProfiles, type User, type ProducerProfile, type ConsumerProfile, type MunicipalProfile } from '../../db/schema.js';
 import { whereActive } from '../../db/softDelete.js';
 import { UserNotFoundError, ProfileNotFoundError } from './errors.js';
+import { logAudit } from '../admin/auditService.js';
 
 /**
  * userService — User-CRUD + Profile-Loading.
@@ -16,6 +17,10 @@ export interface UpdateUserInput {
   lastName?: string;
   image?: string;
   language?: string;
+  bio?: string;
+  dorflifeAuraEnabled?: boolean;
+  dorflifeAuraVisibility?: 'OPT_IN' | 'PUBLIC' | 'PRIVATE';
+  dorflifeEmployeeId?: string | null;
 }
 
 async function getUserOrThrow(userId: number): Promise<User> {
@@ -54,16 +59,34 @@ export const userService = {
     // Verify user exists + not deleted
     await getUserOrThrow(userId);
 
+    // Whitelist Dorflife-Aura-Felder, damit nicht beliebige TS-Felder reingeschrieben werden
+    const aura: Record<string, unknown> = {};
+    if (data.dorflifeAuraEnabled !== undefined) aura.dorflifeAuraEnabled = data.dorflifeAuraEnabled;
+    if (data.dorflifeAuraVisibility !== undefined) aura.dorflifeAuraVisibility = data.dorflifeAuraVisibility;
+    if (data.dorflifeEmployeeId !== undefined) aura.dorflifeEmployeeId = data.dorflifeEmployeeId;
+
     const [updated] = await db
       .update(users)
       .set({
-        ...data,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        image: data.image,
+        language: data.language,
+        bio: data.bio,
+        ...aura,
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId))
       .returning();
 
     if (!updated) throw new UserNotFoundError();
+    await logAudit({
+      actorId: requestingUserId,
+      action: 'user.self_update',
+      targetType: 'user',
+      targetId: userId,
+      metadata: { fields: Object.keys(data) },
+    });
     return updated;
   },
 

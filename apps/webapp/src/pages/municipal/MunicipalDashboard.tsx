@@ -20,6 +20,7 @@ import { DorflifeLogo } from '../../components/branding/DorflifeLogo.js';
 import { PilotRegionForm } from '../../components/municipal/PilotRegionForm.js';
 import { EdgeNodeForm } from '../../components/municipal/EdgeNodeForm.js';
 import { EdgeNodeList } from '../../components/municipal/EdgeNodeList.js';
+import { MunicipalProfileForm } from '../../components/municipal/MunicipalProfileForm.js';
 import { useMunicipalDashboard } from '../../lib/municipal.js';
 import {
   useMyPilot,
@@ -235,6 +236,7 @@ function DorflifeMunicipalView() {
 
       {pilot ? (
         <div className="space-y-6">
+          <MunicipalProfileForm />
           <PilotStatusCard
             pilot={pilot}
             onTransition={(to) => transition.mutate({ id: pilot.id, to })}

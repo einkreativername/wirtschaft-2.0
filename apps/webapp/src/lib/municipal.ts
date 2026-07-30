@@ -294,3 +294,67 @@ export function useOfflineReport(pilotRegionId: number | null, thresholdHours = 
     refetchInterval: 60_000,
   });
 }
+
+// ─── Municipal-Profile (eigene Daten) ─────────────────────────────
+
+export interface MunicipalProfile {
+  id: number;
+  userId: number;
+  municipality: string;
+  municipalityCode: string | null;
+  district: string | null;
+  state: string | null;
+  contactPerson: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  phoneOffice: string | null;
+  department: string | null;
+  isVerified: boolean;
+  serviceZipCodes: string[] | null;
+  serviceAreaGeo: Record<string, unknown> | null;
+  registeredProducers: number;
+  registeredConsumers: number;
+  monthlyOrders: number;
+  co2SavedKg: number;
+  pilotRegionId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function useMunicipalProfile() {
+  const { api, user } = useAuth();
+  return useQuery({
+    queryKey: ['municipal', 'profile', 'mine'],
+    queryFn: () => api.request<{ profile: MunicipalProfile }>('/municipal/profile'),
+    enabled: user?.role === 'MUNICIPAL' || user?.role === 'ADMIN',
+  });
+}
+
+export interface UpdateMunicipalProfileInput {
+  municipality?: string;
+  municipalityCode?: string | null;
+  district?: string | null;
+  state?: string | null;
+  contactPerson?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  phoneOffice?: string | null;
+  department?: string | null;
+  serviceZipCodes?: string[] | null;
+  serviceAreaGeo?: Record<string, unknown> | null;
+}
+
+export function useUpdateMunicipalProfile() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateMunicipalProfileInput) =>
+      api.request<{ profile: MunicipalProfile }>('/municipal/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['municipal', 'profile'] });
+    },
+  });
+}

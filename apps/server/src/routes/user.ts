@@ -13,6 +13,10 @@ const updateUserSchema = z.object({
   image: z.string().url().max(500).optional(),
   bio: z.string().max(500).optional(),
   language: z.enum(['de', 'en']).optional(),
+  // Welle 10: Dorflife-Aura-Privacy-Settings
+  dorflifeAuraEnabled: z.boolean().optional(),
+  dorflifeAuraVisibility: z.enum(['OPT_IN', 'PUBLIC', 'PRIVATE']).optional(),
+  dorflifeEmployeeId: z.string().max(64).nullable().optional(),
 });
 
 function userErrorToResponse(err: unknown, res: Response): boolean {

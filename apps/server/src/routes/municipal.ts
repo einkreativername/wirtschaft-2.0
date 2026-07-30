@@ -33,6 +33,14 @@ import {
   softDeletePilotRegion,
 } from '../modules/municipal/pilotService.js';
 import {
+  ensureMunicipalProfileForUser,
+  getMunicipalProfileForUser,
+  softDeleteMunicipalProfile,
+  updateMunicipalProfile,
+  validateZipCode,
+  type UpdateMunicipalProfileInput,
+} from '../modules/municipal/municipalProfileService.js';
+import {
   createEdgeNode,
   decommissionEdgeNode,
   getEdgeNode,
@@ -86,6 +94,78 @@ municipalRouter.get('/dashboard', async (req: Request, res: Response, next: Next
       sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());
       return;
     }
+    next(err);
+  }
+});
+
+// ─── Municipal-Profile (eigene Daten) ─────────────────────────────
+
+municipalRouter.get('/profile', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!currentUser(req)) throw new BadRequestError('No user');
+    const profile = await getMunicipalProfileForUser(currentUser(req).id);
+    if (!profile) {
+      // Auto-create an empty profile so the form has something to bind to
+      const created = await ensureMunicipalProfileForUser(currentUser(req).id);
+      res.json({ profile: created });
+      return;
+    }
+    res.json({ profile });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const municipalProfileSchema = z.object({
+  municipality: z.string().min(2).max(128).optional(),
+  municipalityCode: z.string().max(16).nullable().optional(),
+  district: z.string().max(128).nullable().optional(),
+  state: z.string().max(64).nullable().optional(),
+  contactPerson: z.string().max(128).nullable().optional(),
+  contactEmail: z.string().email().max(255).nullable().optional(),
+  contactPhone: z.string().max(32).nullable().optional(),
+  phoneOffice: z.string().max(32).nullable().optional(),
+  department: z.string().max(128).nullable().optional(),
+  serviceZipCodes: z.array(z.string()).nullable().optional(),
+  serviceAreaGeo: z.record(z.string(), z.unknown()).nullable().optional(),
+});
+
+municipalRouter.patch('/profile', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = currentUser(req);
+    if (!user) throw new BadRequestError('No user');
+    const body = municipalProfileSchema.parse(req.body) as UpdateMunicipalProfileInput;
+    if (body.serviceZipCodes) {
+      const invalid = body.serviceZipCodes.filter((z) => !validateZipCode(z));
+      if (invalid.length > 0) {
+        sendError(
+          res,
+          400,
+          `Invalid German ZIP code(s): ${invalid.join(', ')}`,
+          'VALIDATION',
+          { invalidZipCodes: invalid },
+        );
+        return;
+      }
+    }
+    const profile = await updateMunicipalProfile(user.id, body, user.id);
+    res.json({ profile });
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());
+      return;
+    }
+    next(err);
+  }
+});
+
+municipalRouter.delete('/profile', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = currentUser(req);
+    if (!user) throw new BadRequestError('No user');
+    await softDeleteMunicipalProfile(user.id, user.id);
+    res.status(204).end();
+  } catch (err) {
     next(err);
   }
 });
