@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../theme/ThemeToggle.js';
-import { BrandToggle } from '../theme/BrandToggle.js';
+import { BrandToggle, type Brand } from '../theme/BrandToggle.js';
 import { Button } from '../ui/button.js';
 import { SkipToContent } from '../SkipToContent.js';
+import { DorflifeLogo } from '../branding/DorflifeLogo.js';
 import { PushOptIn } from '../notifications/PushOptIn.js';
 import { NotificationBell } from '../notifications/NotificationBell.js';
 import { SiteFooter } from './SiteFooter.js';
@@ -17,11 +18,13 @@ interface AppShellProps {
 /**
  * AppShell — Sticky-Header (mit Blur-on-Scroll) + Container.
  * - SkipToContent-Link für Keyboard-User (A11y WCAG 2.4.1)
- * - Logo links, optional Nav, Theme/Brand-Toggles rechts
+ * - Brand-aware Logo: Dorflife-Logo für data-brand=dorflife,
+ *   Standard-WIRtschaft-Logo sonst.
  * - Header bekommt backdrop-blur + bottom-border beim Scrollen
  */
 export function AppShell({ children }: AppShellProps) {
   const [scrolled, setScrolled] = useState(false);
+  const [brand, setBrand] = useState<Brand>('forest');
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -33,10 +36,24 @@ export function AppShell({ children }: AppShellProps) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Beobachte data-brand Attribut, um Logo zu wechseln
+  useEffect(() => {
+    function readBrand() {
+      const attr = document.documentElement.getAttribute('data-brand') as Brand | null;
+      setBrand(attr && ['forest', 'emerald', 'dorflife'].includes(attr) ? attr : 'forest');
+    }
+    readBrand();
+    const obs = new MutationObserver(readBrand);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand'] });
+    return () => obs.disconnect();
+  }, []);
+
   async function handleLogout() {
     await logout();
     navigate('/');
   }
+
+  const isDorflife = brand === 'dorflife';
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -53,10 +70,17 @@ export function AppShell({ children }: AppShellProps) {
           <Link
             to="/"
             className="flex items-center gap-2 font-semibold tracking-tight"
-            aria-label="WIRtschaft - Startseite"
+            aria-label={isDorflife ? 'Digital Dorflife — Startseite' : 'WIRtschaft — Startseite'}
+            data-testid="app-logo"
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">eco</span>
-            <span>WIRtschaft</span>
+            {isDorflife ? (
+              <DorflifeLogo size={32} />
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-primary" aria-hidden="true">eco</span>
+                <span>WIRtschaft</span>
+              </>
+            )}
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm" aria-label="Hauptnavigation">

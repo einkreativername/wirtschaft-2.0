@@ -1,0 +1,139 @@
+/**
+ * Digital Dorflife Brand (Welle Branding) — Pixel-Art + Edge-Cloud + Mycelium
+ *
+ * Forest Green (Edge-Node-Server) + Coral Red (Mycelium/Netzwerk) + Cream Background.
+ *
+ * Aktivierung:
+ *   <html data-brand="dorflife">
+ *   <body>...</body>
+ *
+ * Brand-Assets:
+ * - Hero: 0 41% 30%  → #2D6A4F (Forest Green)
+ * - Accent: 12 73% 61% → #E76F51 (Coral Red)
+ * - Surface: 47 53% 91% → #F4F1DE (Cream)
+ * - Ink: 240 6% 11% → #1B1B1E (Deep Ink)
+ *
+ * Companion zu tokens.json / forest.css / emerald.css.
+ */
+
+:root[data-brand="dorflife"] {
+  /* Surfaces */
+  --background: 47 53% 91%;          /* #F4F1DE Cream */
+  --foreground: 240 6% 11%;          /* #1B1B1E Deep Ink */
+  --card: 0 0% 100%;
+  --card-foreground: 240 6% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 6% 11%;
+  --muted: 47 38% 84%;               /* #E9E5C9 Soft Beige */
+  --muted-foreground: 37 9% 39%;
+  --accent: 12 73% 61%;              /* #E76F51 Coral Red */
+  --accent-foreground: 0 0% 100%;
+
+  /* Secondary (Forest Green softer) */
+  --secondary: 152 30% 90%;
+  --secondary-foreground: 152 41% 25%;
+  --secondary-container: 152 30% 84%;
+  --on-secondary-container: 152 41% 20%;
+
+  /* State */
+  --destructive: 4 75% 50%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 152 41% 30%;            /* Forest Green = success */
+  --success-foreground: 0 0% 100%;
+  --warning: 32 90% 50%;
+  --warning-foreground: 0 0% 100%;
+
+  /* Border + Ring + Input */
+  --border: 47 30% 76%;
+  --input: 47 30% 76%;
+  --ring: 152 41% 30%;
+
+  /* Brand-Primary: Forest Green */
+  --primary: 152 41% 30%;            /* #2D6A4F */
+  --primary-foreground: 0 0% 100%;
+  --primary-container: 152 41% 86%;
+  --on-primary-container: 152 60% 12%;
+
+  /* Brand-spezifische Mycelium-Töne */
+  --mycelium-50: 12 73% 95%;
+  --mycelium-100: 12 73% 90%;
+  --mycelium-500: 12 73% 61%;
+  --mycelium-700: 12 73% 35%;
+
+  /* Forest-Töne (Edge-Node-Visualisierung) */
+  --forest-50: 152 41% 96%;
+  --forest-100: 152 41% 90%;
+  --forest-500: 152 41% 30%;
+  --forest-700: 152 50% 18%;
+
+  /* Pixel-Border-Offset für Pixel-Art-Look */
+  --pixel-edge: 2px;
+}
+
+:root[data-brand="dorflife"] .dark {
+  --background: 240 6% 8%;            /* #131316 Dark-Forest */
+  --foreground: 47 53% 91%;          /* Cream als Foreground */
+  --card: 240 6% 11%;
+  --card-foreground: 47 53% 91%;
+  --muted: 240 5% 16%;
+  --muted-foreground: 47 18% 70%;
+  --accent: 12 73% 61%;              /* Coral Red bleibt */
+  --border: 240 5% 20%;
+  --ring: 152 41% 50%;
+  --primary: 152 41% 45%;
+}
+
+/* Pixel-Art-Hilfsklassen */
+.pixel-border {
+  border: 2px solid hsl(var(--border));
+  box-shadow: 0 0 0 2px hsl(var(--background)), 4px 4px 0 0 hsl(var(--primary));
+  image-rendering: pixelated;
+}
+
+.pixel-shadow {
+  box-shadow:
+    2px 0 0 0 hsl(var(--border)),
+    4px 2px 0 0 hsl(var(--border)),
+    6px 4px 0 0 hsl(var(--border)),
+    8px 6px 0 0 hsl(var(--primary));
+}
+
+.pixel-grid {
+  background-image:
+    linear-gradient(to right, hsl(var(--border) / 0.15) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.15) 1px, transparent 1px);
+  background-size: 16px 16px;
+  image-rendering: pixelated;
+}
+
+.pixel-edges-corners {
+  position: relative;
+  border: 2px solid hsl(var(--primary));
+}
+.pixel-edges-corners::before,
+.pixel-edges-corners::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: hsl(var(--accent));
+}
+.pixel-edges-corners::before { top: -2px; left: -2px; }
+.pixel-edges-corners::after { bottom: -2px; right: -2px; }
+
+/* Brand-spezifische Animationen */
+@keyframes mycelium-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.02); }
+}
+.mycelium-pulse {
+  animation: mycelium-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes edge-server-glow {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4); }
+  50% { box-shadow: 0 0 12px 4px hsl(var(--primary) / 0.6); }
+}
+.edge-server-glow {
+  animation: edge-server-glow 3s ease-in-out infinite;
+}

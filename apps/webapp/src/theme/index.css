@@ -1,6 +1,7 @@
 @import './tokens.css';
 @import './forest.css';
 @import './emerald.css';
+@import './dorflife.css';
 @import './fonts.css';
 
 @tailwind base;

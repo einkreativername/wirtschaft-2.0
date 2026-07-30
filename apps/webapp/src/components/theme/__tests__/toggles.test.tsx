@@ -83,16 +83,33 @@ describe('BrandToggle', () => {
     expect(document.documentElement.getAttribute('data-brand')).toBe('forest');
   });
 
-  it('toggles to emerald on click', () => {
+  it('opens menu and lists 3 brands (forest, emerald, dorflife)', () => {
     render(<BrandToggle />);
     const btn = screen.getByTestId('brand-toggle');
 
-    fireEvent.click(btn);
-    expect(document.documentElement.getAttribute('data-brand')).toBe('emerald');
-    expect(btn.getAttribute('aria-label')).toMatch(/Emerald/);
+    // Initially closed
+    expect(screen.queryByTestId('brand-menu')).not.toBeInTheDocument();
 
+    // Open menu
     fireEvent.click(btn);
-    expect(document.documentElement.getAttribute('data-brand')).toBe('forest');
+    const menu = screen.getByTestId('brand-menu');
+    expect(menu).toBeInTheDocument();
+
+    // 3 brand options visible
+    expect(screen.getByTestId('brand-option-forest')).toBeInTheDocument();
+    expect(screen.getByTestId('brand-option-emerald')).toBeInTheDocument();
+    expect(screen.getByTestId('brand-option-dorflife')).toBeInTheDocument();
+  });
+
+  it('switches to dorflife when option is clicked', () => {
+    render(<BrandToggle />);
+    const btn = screen.getByTestId('brand-toggle');
+
+    fireEvent.click(btn); // open menu
+    fireEvent.click(screen.getByTestId('brand-option-dorflife'));
+
+    expect(document.documentElement.getAttribute('data-brand')).toBe('dorflife');
+    expect(btn.getAttribute('aria-label')).toMatch(/Digital Dorflife/);
   });
 
   it('persists choice in localStorage', () => {
@@ -100,6 +117,27 @@ describe('BrandToggle', () => {
     const btn = screen.getByTestId('brand-toggle');
 
     fireEvent.click(btn);
+    fireEvent.click(screen.getByTestId('brand-option-emerald'));
+
     expect(localStorage.getItem('wirtschaft-brand')).toBe('emerald');
+  });
+
+  it('closes menu on Escape key', () => {
+    render(<BrandToggle />);
+    const btn = screen.getByTestId('brand-toggle');
+
+    fireEvent.click(btn);
+    expect(screen.getByTestId('brand-menu')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByTestId('brand-menu')).not.toBeInTheDocument();
+  });
+
+  it('restores persisted brand on mount', () => {
+    localStorage.setItem('wirtschaft-brand', 'dorflife');
+    render(<BrandToggle />);
+    const btn = screen.getByTestId('brand-toggle');
+    expect(btn.getAttribute('aria-label')).toMatch(/Digital Dorflife/);
+    expect(document.documentElement.getAttribute('data-brand')).toBe('dorflife');
   });
 });
