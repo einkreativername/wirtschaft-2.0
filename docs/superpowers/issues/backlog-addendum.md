@@ -1,4 +1,4 @@
-# WIRtschaft 2.0 — Issue-Backlog Addendum (2026-07-24, Post-Plan-Refresh)
+# WIRtschaft 2.0 — Issue-Backlog Addendum (2026-07-30, Post-Welle-Branding)
 
 > **Plan-Refresh 2026-07-24:** Welle 4 + Welle 5 Pläne wurden auf Monorepo+Group-Architektur aktualisiert (Multi-Repo+Producer/Consumer-Profile war outdated). Pläne `welle-4/{01-05}*.md` und `welle-5/{01-06}*.md` jetzt aktuell, alte Versionen als `*.old.md` archiviert.
 >
@@ -82,11 +82,11 @@
 | #DM.3 | apps/webapp | Messages-Page + Thread-View (Polling-basiert) | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 | #DM.4 | apps/webapp | WebSocket-Integration (Socket.io) für Realtime-Messages | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 
-## Stats (post Welle-7/8/9 Planung, 2026-07-24)
+## Stats (post Welle-7/8/9 Planung, 2026-07-24, updated 2026-07-30)
 
-- **Total Issues**: 57 (42 old + 15 new)
-- **DONE**: 28 (Welle 5+6 komplett + Quick-Wins #P.6/#P.9 + vorherige Hardening/DM)
-- **TODO**: 28 (Welle 4 vite-imagetools, Welle 7, Welle 8, Welle 9, DevOps)
+- **Total Issues**: 70 (57 + 12 Welle-Branding + 1 additional)
+- **DONE**: 40 (Welle 5+6+7+8+9 komplett + Quick-Wins + Dorflife-Branding #B.1-#B.9 + DevOps #D.3)
+- **TODO**: 27 (Welle 4 vite-imagetools, Welle 7+8+9 Restarbeiten, DevOps #D.4/#D.5, Branding #B.10/#B.11/#B.12)
 - **BLOCKED**: 1 (#D.1 CI/CD wartet auf Sebi's PAT)
 
 ## Welle 7 (Commerce-Features missing from MVP)
@@ -134,6 +134,29 @@
 6. **Welle 8 Social** (#8.1 Messages → #8.2 Notifications → #8.3/8.4) — 2-3 Tage
 7. **DevOps parallel**: #D.1 (CI/CD) sobald PAT da
 8. **Welle 9 Scale**: #9.1 Caching → #9.3 WebSocket → #9.4 Lighthouse — 2-3 Tage
+
+## Welle Branding (V1 → V2 Pivot: Digital Dorflife)
+
+> **2026-07-30:** Brand-Identity aus 3 PDFs (`Digital_Dorflife_OS.pdf`,
+> `Digital_Dorflife_OS (3).pdf`, `Digital_Dorflife_Blueprint.pdf`)
+> abgeleitet. Komplette Brand-Suite: Logo, Wordmark, Hero-Layout,
+> Pixel-Art-Tokens, 6 neue Dorflife-Landing-Sections, Brand-Guidelines,
+> Social-Media-Visuals, Chatbot-Personality.
+
+| Issue | Repo | Title | Labels | Depends-On | Status |
+|---|---|---|---|---|---|
+| #B.1 | apps/webapp | ✅ DorflifeLogo-Component (Mark, Wordmark, Hero) | `welle-branding`, `priority:high` | — | **DONE** (Commit `db129a16`) |
+| #B.2 | apps/webapp | ✅ Dorflife-Pixel-Art-Favicon (auto-swap on brand) | `welle-branding`, `priority:high` | — | **DONE** (Commit `db129a16`) |
+| #B.3 | apps/webapp | ✅ BrandToggle-Dropdown (3 Brands) | `welle-branding`, `priority:high` | — | **DONE** (Commit `db129a16`) |
+| #B.4 | apps/webapp | ✅ AppShell brand-aware Logo (MutationObserver) | `welle-branding`, `priority:high` | #B.1 | **DONE** (Commit `db129a16`) |
+| #B.5 | apps/webapp | ✅ Dorflife-Landing-Page (6 Sections: Hero, Problem, Layers, Principles, Agents, Transition) | `welle-branding`, `priority:high` | #B.1 | **DONE** (Commit `db129a16`) |
+| #B.6 | apps/webapp | ✅ Dorflife-Content (DE/EN) — 4 Layers, 4 Principles, 7 Agents, Pivot-Story | `welle-branding`, `priority:high` | — | **DONE** (Commit `db129a16`) |
+| #B.7 | apps/webapp | ✅ Dorflife-Pixel-Art-Helper-CSS (.pixel-border, .pixel-grid, .mycelium-pulse, .edge-server-glow) | `welle-branding`, `priority:high` | — | **DONE** (Commit `db129a16`) |
+| #B.8 | docs/brand | ✅ Dorflife-Brand-Guidelines (Voice, Vocabulary, Color-WCAG, Chatbot-Persona) | `welle-branding`, `priority:medium` | — | **DONE** (Commit `db129a16`) |
+| #B.9 | apps/webapp | ✅ Social-Media-Visuals (OpenGraph, Logo-Square, Architecture) | `welle-branding`, `priority:low` | — | **DONE** (Commit `db129a16`) |
+| #B.10 | apps/webapp | OpenGraph-Meta-Tag-Update bei Brand-Wechsel (TODO — nur Initial-Load) | `welle-branding`, `priority:low` | #B.1 | TODO |
+| #B.11 | apps/webapp | Print-/Merch-Assets (Roll-up, Sticker, Tote-Bag) | `welle-branding`, `priority:low` | #B.1 | TODO |
+| #B.12 | apps/server | Dorflife-Municipal-Endpoints (Pilot-Regionen, 48h-Offline-Status) | `welle-branding`, `priority:medium` | — | TODO |
 
 ## Issue-File-Pattern
 
