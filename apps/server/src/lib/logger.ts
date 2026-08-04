@@ -66,8 +66,7 @@ export const logger = pino({
  */
 if (NODE_ENV === 'production' && process.env.LOG_MONTHLY_FILE && LOG_ROTATION) {
   // pino-roll unterstützt nur single-target. Für dual-target
-  // (daily + monthly) brauchen wir pino.multistream oder zwei
+  // (daily + monthly) bräuchten wir pino.multistream oder zwei
   // separate Logger-Instanzen. Für Welle #P.10 reicht daily-rotation
-  // aus, monthly-backup ist als TODO in der Backup-Strategy dokumentiert.
-  // Siehe docs/operations/backup-strategy.md
+  // aus, monthly-backup ist in `docs/operations/backup-strategy.md` dokumentiert.
 }
