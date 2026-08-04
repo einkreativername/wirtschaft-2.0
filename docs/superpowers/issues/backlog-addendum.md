@@ -85,8 +85,8 @@
 ## Stats (post Welle-7/8/9/10 Planung, 2026-08-04)
 
 - **Total Issues**: 72 (vorher 70, +Welle 10.1 + Welle 10.2)
-- **DONE**: 46 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 Reviews/Favorites/Profile/Timeline/Email-Init + Welle 8 Messages/Notifications/Invite-Awards/Social + Welle 9 Redis/WebSocket + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3)
-- **TODO**: 24 (Welle 7 Email-Templates, Welle 8 Polling-Replace, Welle 9 DB-Replicas + Lighthouse, DevOps #D.2/#D.4/#D.5, Branding #B.10/#B.11/#B.12)
+- **DONE**: 51 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett (#7.1-#7.5) + Welle 8 Messages/Notifications/Invite-Awards/Social + Welle 9 Redis/WebSocket + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3)
+- **TODO**: 19 (Welle 8 Polling-Replace, Welle 9 DB-Replicas + Lighthouse, DevOps #D.2/#D.4/#D.5, Branding #B.10/#B.11/#B.12)
 - **BLOCKED**: 2 (#D.1 CI/CD + #6.6 Plausible DSGVO)
 
 ## Welle 7 (Commerce-Features missing from MVP)
@@ -96,11 +96,11 @@
 
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
-| #7.1 | apps/server+webapp | User-Profile bearbeiten + Avatar-Upload | `welle-7`, `priority:medium` | — | TODO |
-| #7.2 | apps/server+webapp | Produkt-Bewertungen (Reviews + Rating-Aggregate) | `welle-7`, `priority:medium` | — | TODO |
-| #7.3 | apps/server+webapp | Favoriten / Wunschliste (Groups + Products) | `welle-7`, `priority:low` | — | TODO |
-| #7.4 | apps/server+webapp | Order-Status-History + Timeline-Verbesserung | `welle-7`, `priority:low` | — | TODO |
-| #7.5 | apps/server | Email-Benachrichtigungen (Resend + Templates) | `welle-7`, `priority:medium` | — | TODO |
+| #7.1 | apps/server+webapp | User-Profile bearbeiten + Avatar-Upload | `welle-7`, `priority:medium` | — | **DONE** (Commit `e6f5dab8`, Bio + Avatar via /users/me PATCH) |
+| #7.2 | apps/server+webapp | Produkt-Bewertungen (Reviews + Rating-Aggregate) | `welle-7`, `priority:medium` | — | **DONE** (Commit `e6f5dab8`, reviewService + ReviewsSection + product_ratings view) |
+| #7.3 | apps/server+webapp | Favoriten / Wunschliste (Groups + Products) | `welle-7`, `priority:low` | — | **DONE** (Commit `e6f5dab8`, favoriteService + FavoritesPage + FavoriteToggle) |
+| #7.4 | apps/server+webapp | Order-Status-History + Timeline-Verbesserung | `welle-7`, `priority:low` | — | **DONE** (Commit `e6f5dab8`, order_status_history-Tabelle + Timeline in OrderDetailPage) |
+| #7.5 | apps/server | Email-Benachrichtigungen (Resend + Templates) | `welle-7`, `priority:medium` | — | **DONE** (Commit `e6f5dab8`, emailService + Resend-Provider + 4 Order-Trigger; Producer-URL in Commit `ad8e9094` gefixt) |
 
 ## Welle 8 (Social + Messaging + Engagement)
 
