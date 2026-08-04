@@ -33,9 +33,9 @@ export function DorflifeAgents() {
         <div className="mt-12 max-w-3xl mx-auto">
           <div className="pixel-edges-corners p-6 bg-card text-center">
             <p className="text-sm text-muted-foreground italic">
-              "Bürokratie in Lichtgeschwindigkeit. Ein asynchrones, arbeitsteiliges
+              &ldquo;Bürokratie in Lichtgeschwindigkeit. Ein asynchrones, arbeitsteiliges
               System aus spezialisierten KI-Agenten, die über Telegram orchestriert
-              werden und die Verwaltung entlasten."
+              werden und die Verwaltung entlasten.&rdquo;
             </p>
           </div>
         </div>

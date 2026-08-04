@@ -6,7 +6,7 @@ import { UserAuraForm } from '../UserAuraForm.js';
 const mockRequest = vi.fn();
 const mockRefresh = vi.fn();
 
-const mockUser: any = {
+const mockUser = {
   id: 1,
   email: 'a@wirtschaft.local',
   firstName: 'A',

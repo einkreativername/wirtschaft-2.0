@@ -38,6 +38,11 @@ export interface OrderDetail extends OrderSummary {
   confirmedAt?: string;
   completedAt?: string;
   canceledAt?: string;
+  /**
+   * Welle 7 Plan 04: Status-Übergänge mit Zeitstempel.
+   * Falls leer/fehlend → Fallback auf createdAt/confirmedAt/completedAt/canceledAt.
+   */
+  statusHistory?: Array<{ status: string; event: string; createdAt: string }>;
   items: Array<{
     id: number;
     productId: number;

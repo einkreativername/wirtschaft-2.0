@@ -1,12 +1,11 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
-import { eq, sql, asc, and, ilike } from 'drizzle-orm';
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = 'postgres://wirtschaft:wirtschaft@192.168.1.154:5432/wirtschaft_dev?schema=wirtschaft2';
 }
 
 const { db } = await import('../../../db/client.js');
-const { users, groups, userGroups, products, carts, cartItems, orders, orderItems } = await import('../../../db/schema.js');
+const { users, groups, userGroups, products } = await import('../../../db/schema.js');
 const { search, getSuggestions, searchSchema } = await import('../searchService.js');
 import type { SearchOptions } from '../searchService.js';
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { addItemToCart, updateCartItem, removeCartItem, clearCart, listCartItems, CartNotFoundError, CartForbiddenError, CartBadRequestError } from '../modules/cart/cartService.js';
 import { sendError } from '../lib/error.js';
 
@@ -19,7 +19,7 @@ const updateItemBody = z.object({
 
 cartRouter.get('/cart', requireAuthMw, async (req, res) => {
   try {
-    const result = await listCartItems(Number((req as any).user.sub));
+    const result = await listCartItems(Number((req as AuthenticatedRequest).user.sub));
     res.json(result);
   } catch (err) {
     sendError(res, 500, 'Internal error', 'INTERNAL_ERROR');
@@ -29,7 +29,7 @@ cartRouter.get('/cart', requireAuthMw, async (req, res) => {
 cartRouter.post('/cart/items', requireAuthMw, async (req, res) => {
   try {
     const input = addItemBody.parse(req.body);
-    const item = await addItemToCart(Number((req as any).user.sub), input);
+    const item = await addItemToCart(Number((req as AuthenticatedRequest).user.sub), input);
     res.status(201).json(item);
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -48,7 +48,7 @@ cartRouter.patch('/cart/items/:itemId', requireAuthMw, async (req, res) => {
   try {
     const itemId = Number(req.params.itemId);
     const { quantity } = updateItemBody.parse(req.body);
-    const item = await updateCartItem(Number((req as any).user.sub), itemId, quantity);
+    const item = await updateCartItem(Number((req as AuthenticatedRequest).user.sub), itemId, quantity);
     res.json(item);
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -68,7 +68,7 @@ cartRouter.patch('/cart/items/:itemId', requireAuthMw, async (req, res) => {
 cartRouter.delete('/cart/items/:itemId', requireAuthMw, async (req, res) => {
   try {
     const itemId = Number(req.params.itemId);
-    await removeCartItem(Number((req as any).user.sub), itemId);
+    await removeCartItem(Number((req as AuthenticatedRequest).user.sub), itemId);
     res.status(204).end();
   } catch (err) {
     if (err instanceof CartNotFoundError) {
@@ -83,7 +83,7 @@ cartRouter.delete('/cart/items/:itemId', requireAuthMw, async (req, res) => {
 
 cartRouter.delete('/cart', requireAuthMw, async (req, res) => {
   try {
-    await clearCart(Number((req as any).user.sub));
+    await clearCart(Number((req as AuthenticatedRequest).user.sub));
     res.status(204).end();
   } catch (err) {
     sendError(res, 500, 'Internal error', 'INTERNAL_ERROR');

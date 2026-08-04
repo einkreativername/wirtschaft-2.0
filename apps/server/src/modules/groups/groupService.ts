@@ -45,6 +45,8 @@ export async function updateGroup(userId: number, groupId: number, input: Update
     Object.entries(input).filter(([_, v]) => v !== '' && v !== undefined && v !== null)
   );
   const [updated] = await db.update(groups)
+    // Drizzle-Partial-Update — Typ wird durch das Schema validiert
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle spread update
     .set({ ...cleaned, updatedAt: new Date() } as any)
     .where(eq(groups.id, groupId))
     .returning();

@@ -47,10 +47,11 @@ export function useProductReviews(productId: number, page = 1, limit = 10) {
   });
 }
 
-export function useProductRating(productId: number) {
+export function useProductRating(productId: number | null) {
   return useQuery({
     queryKey: ['product-rating', productId],
-    queryFn: () => publicFetch<{ rating: ProductRating }>(`/products/${productId}/rating`),
+    queryFn: () => publicFetch<{ rating: ProductRating }>(`/products/${productId as number}/rating`),
+    enabled: productId != null,
   });
 }
 
@@ -58,7 +59,7 @@ export function useMyReviews(page = 1) {
   const { api } = useAuth();
   return useQuery({
     queryKey: ['my-reviews', page],
-    queryFn: () => api.request<{ items: any[]; page: number; limit: number }>(`/users/me/reviews?page=${page}`),
+    queryFn: () => api.request<{ items: ReviewWithUser[]; page: number; limit: number }>(`/users/me/reviews?page=${page}`),
   });
 }
 

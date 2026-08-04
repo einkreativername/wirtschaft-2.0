@@ -12,6 +12,7 @@ import {
   useCreateReview,
   type ReviewWithUser,
 } from '@/lib/reviews';
+import { ApiError } from '@/lib/api';
 import { StarRating } from './StarRating';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -146,7 +147,6 @@ function ReviewCard({ review }: { review: ReviewWithUser }) {
 }
 
 function WriteReviewForm({ productId, onClose }: { productId: number; onClose: () => void }) {
-  const { api } = useAuth();
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -175,8 +175,8 @@ function WriteReviewForm({ productId, onClose }: { productId: number; onClose: (
         body: body || undefined,
       });
       onClose();
-    } catch (err: any) {
-      setError(err?.message ?? 'Fehler beim Speichern');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Fehler beim Speichern');
     }
   };
 

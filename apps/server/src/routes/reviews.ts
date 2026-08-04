@@ -7,9 +7,9 @@
  * - GET    /users/me/reviews        — Eigene Reviews (auth)
  * - DELETE /reviews/:id             — Eigenes Review löschen (auth)
  */
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { reviewService } from '../modules/reviews/reviewService.js';
 import { sendError, NotFoundError, ForbiddenError, BadRequestError, ConflictError } from '../lib/error.js';
 
@@ -25,7 +25,7 @@ const createBody = z.object({
 
 const requireAuthMw = requireAuth();
 
-function handleError(err: unknown, res: any) {
+function handleError(err: unknown, res: Response) {
   if (err instanceof z.ZodError) {
     return sendError(res, 400, 'Invalid input', 'VALIDATION', err.issues);
   }
@@ -44,7 +44,7 @@ reviewRouter.post('/products/:id/reviews', requireAuthMw, async (req, res) => {
       return sendError(res, 400, 'Invalid product id', 'BAD_REQUEST');
     }
     const body = createBody.parse({ ...req.body, productId });
-    const userId = Number((req as any).user.sub);
+    const userId = Number((req as AuthenticatedRequest).user.sub);
     const created = await reviewService.create(userId, body);
     res.status(201).json({ review: created });
   } catch (err) {
@@ -91,7 +91,7 @@ reviewRouter.get('/products/:id/rating', async (req, res) => {
 
 reviewRouter.get('/users/me/reviews', requireAuthMw, async (req, res) => {
   try {
-    const userId = Number((req as any).user.sub);
+    const userId = Number((req as AuthenticatedRequest).user.sub);
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(50, Math.max(1, Number(req.query.limit ?? 10)));
     const items = await reviewService.listForUser(userId, page, limit);
@@ -107,8 +107,8 @@ reviewRouter.delete('/reviews/:id', requireAuthMw, async (req, res) => {
     if (!Number.isFinite(reviewId) || reviewId <= 0) {
       return sendError(res, 400, 'Invalid review id', 'BAD_REQUEST');
     }
-    const userId = Number((req as any).user.sub);
-    const isAdmin = (req as any).user.role === 'ADMIN';
+    const userId = Number((req as AuthenticatedRequest).user.sub);
+    const isAdmin = (req as AuthenticatedRequest).user.role === 'ADMIN';
     await reviewService.delete(userId, reviewId, isAdmin);
     res.status(204).end();
   } catch (err) {

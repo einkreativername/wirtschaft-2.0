@@ -37,7 +37,7 @@ export function BetaSignupsPage() {
   });
   const update = useUpdateBetaSignup();
 
-  const signups = data?.signups ?? [];
+  const signups = useMemo(() => data?.signups ?? [], [data?.signups]);
 
   const csvHref = useMemo(() => {
     if (signups.length === 0) return null;

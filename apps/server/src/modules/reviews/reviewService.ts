@@ -9,7 +9,7 @@
  */
 import { db } from '../../db/client.js';
 import { reviews, orders, orderItems, products } from '../../db/schema.js';
-import { and, eq, isNull, sql, desc } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { BadRequestError, NotFoundError, ForbiddenError, ConflictError } from '../../lib/error.js';
 import { z } from 'zod';
 import { createCache } from '../../lib/cache.js';
@@ -128,6 +128,7 @@ export const reviewService = {
   async listForProduct(productId: number, page = 1, limit = 10): Promise<{ items: ReviewWithUser[]; total: number }> {
     const offset = (page - 1) * limit;
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
     const itemsResult: any = await db.execute(sql`
       SELECT
         r.id, r.product_id AS "productId", r.user_id AS "userId",
@@ -141,6 +142,7 @@ export const reviewService = {
     `);
     const items = Array.isArray(itemsResult) ? itemsResult : (itemsResult.rows ?? []);
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
     const totalResult: any = await db.execute(sql`
       SELECT COUNT(*)::INTEGER AS count
       FROM wirtschaft2.reviews
@@ -163,6 +165,7 @@ export const reviewService = {
     const cached = await cache.get();
     if (cached !== null) return cached;
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
     const result: any = await db.execute(sql`
       SELECT * FROM wirtschaft2.product_ratings WHERE product_id = ${productId}
     `);
@@ -192,6 +195,7 @@ export const reviewService = {
    */
   async listForUser(userId: number, page = 1, limit = 10) {
     const offset = (page - 1) * limit;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
     const result: any = await db.execute(sql`
       SELECT
         r.id, r.product_id AS "productId", r.rating, r.title, r.body,

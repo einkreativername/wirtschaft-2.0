@@ -10,15 +10,33 @@ import { useProductRating } from '../../lib/reviews.js';
 import { StarRating } from '../../components/reviews/StarRating.js';
 import { ShareButtons } from '../../components/ui/ShareButtons.js';
 
+type ProductData = {
+  product: {
+    id: number;
+    name: string;
+    description: string | null;
+    priceCents: number;
+    unit: string;
+    category: string;
+    isOrganic: boolean;
+    stockQuantity: number;
+  };
+};
+
 export function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const { api } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ['product', id],
-    queryFn: () =>
-      api.request<{ product: { id: number; name: string; description: string | null; priceCents: number; unit: string; category: string; isOrganic: boolean; stockQuantity: number } }>(`/products/${id}`),
+    queryFn: () => api.request<ProductData>(`/products/${id}`),
     enabled: !!id,
   });
+
+  // Hooks must be called unconditionally and before any early return (rules-of-hooks).
+  // useProductRating is keyed by id so it's safe to call even when the product query is loading.
+  const productId = data?.product.id;
+  const { data: ratingData } = useProductRating(productId ?? null);
+  const rating = ratingData?.rating;
 
   if (isLoading) {
     return (
@@ -41,8 +59,6 @@ export function ProductDetail() {
 
   const p = data.product;
   const euros = (p.priceCents / 100).toFixed(2);
-  const { data: ratingData } = useProductRating(p.id);
-  const rating = ratingData?.rating;
 
   return (
     <div className="container py-12 max-w-3xl">

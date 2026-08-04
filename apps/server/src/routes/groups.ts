@@ -1,6 +1,6 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { updateGroup, listMembers, inviteMemberByEmail, changeMemberRole, removeMember } from '../modules/groups/groupService.js'; // eslint-disable-line @typescript-eslint/no-unused-vars
 import { createPickupLocation, listPickupLocationsForGroup } from '../modules/pickup/pickupService.js';
 import { getGroupStats } from '../modules/groups/groupStatsService.js';
@@ -50,7 +50,7 @@ const pickupLocationBody = z.object({
 groupRouter.get('/:id/members', requireAuthMw, async (req, res) => {
   try {
     const groupId = Number(req.params.id);
-    const members = await listMembers(Number((req as any).user.sub), groupId);
+    const members = await listMembers(Number((req as AuthenticatedRequest).user.sub), groupId);
     res.json({ members });
   } catch (err) { sendError(res, 500, 'Internal error', 'INTERNAL_ERROR'); }
 });
@@ -59,7 +59,7 @@ groupRouter.patch('/:id', requireAuthMw, async (req, res) => {
   try {
     const groupId = Number(req.params.id);
     const input = updateGroupBody.parse(req.body);
-    const group = await updateGroup(Number((req as any).user.sub), groupId, input);
+    const group = await updateGroup(Number((req as AuthenticatedRequest).user.sub), groupId, input);
     res.json(group);
   } catch (err) {
     handleError(err, res);
@@ -70,7 +70,7 @@ groupRouter.post('/:id/invite', requireAuthMw, async (req, res) => {
   try {
     const groupId = req.params.id;
     const { email } = inviteBody.parse(req.body);
-    const member = await inviteMemberByEmail(Number((req as any).user.sub), groupId, email);
+    const member = await inviteMemberByEmail(Number((req as AuthenticatedRequest).user.sub), groupId, email);
     res.status(201).json(member);
   } catch (err) { handleError(err, res); }
 });
@@ -79,7 +79,7 @@ groupRouter.patch('/:id/members/role', requireAuthMw, async (req, res) => {
   try {
     const groupId = Number(req.params.id);
     const { userId, role } = changeRoleBody.parse(req.body);
-    const updated = await changeMemberRole(Number((req as any).user.sub), groupId, userId, role);
+    const updated = await changeMemberRole(Number((req as AuthenticatedRequest).user.sub), groupId, userId, role);
     res.json(updated);
   } catch (err) { handleError(err, res); }
 });
@@ -88,7 +88,7 @@ groupRouter.delete('/:id/members', requireAuthMw, async (req, res) => {
   try {
     const groupId = Number(req.params.id);
     const { userId } = removeMemberBody.parse(req.body);
-    await removeMember(Number((req as any).user.sub), groupId, userId);
+    await removeMember(Number((req as AuthenticatedRequest).user.sub), groupId, userId);
     res.status(204).end();
   } catch (err) { handleError(err, res); }
 });
@@ -96,7 +96,7 @@ groupRouter.delete('/:id/members', requireAuthMw, async (req, res) => {
 groupRouter.get('/:id/stats', requireAuthMw, async (req, res) => {
   try {
     const groupId = Number(req.params.id);
-    const stats = await getGroupStats(Number((req as any).user.sub), groupId);
+    const stats = await getGroupStats(Number((req as AuthenticatedRequest).user.sub), groupId);
     res.json(stats);
   } catch (err) { handleError(err, res); }
 });
@@ -126,12 +126,12 @@ groupRouter.post('/:id/pickup-locations', requireAuthMw, async (req, res) => {
   try {
     const groupId = Number(req.params.id);
     const input = pickupLocationBody.parse(req.body);
-    const loc = await createPickupLocation(Number((req as any).user.sub), groupId, input);
+    const loc = await createPickupLocation(Number((req as AuthenticatedRequest).user.sub), groupId, input);
     res.status(201).json(loc);
   } catch (err) { handleError(err, res); }
 });
 
-function handleError(err: unknown, res: any) {
+function handleError(err: unknown, res: Response) {
   if (err instanceof z.ZodError) {
     sendError(res, 400, 'Invalid input', 'VALIDATION', err.issues);
   } else if (err instanceof NotFoundError) {

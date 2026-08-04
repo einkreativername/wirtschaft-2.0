@@ -8,7 +8,7 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { favoriteService } from '../modules/favorites/favoriteService.js';
 import { sendError, BadRequestError } from '../lib/error.js';
 
@@ -22,7 +22,7 @@ const toggleBody = z.object({
 
 favoriteRouter.get('/favorites', requireAuthMw, async (req, res) => {
   try {
-    const userId = Number((req as any).user.sub);
+    const userId = Number((req as AuthenticatedRequest).user.sub);
     const targetType = req.query.type === 'group' || req.query.type === 'product' ? req.query.type : undefined;
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(50, Math.max(1, Number(req.query.limit ?? 20)));
@@ -35,12 +35,14 @@ favoriteRouter.get('/favorites', requireAuthMw, async (req, res) => {
 
 favoriteRouter.post('/favorites', requireAuthMw, async (req, res) => {
   try {
-    const userId = Number((req as any).user.sub);
+    const userId = Number((req as AuthenticatedRequest).user.sub);
     const body = toggleBody.parse(req.body);
     const result = await favoriteService.toggle(userId, body);
     res.json(result);
-  } catch (err: any) {
-    if (err?.issues) return sendError(res, 400, 'Invalid input', 'VALIDATION', err.issues);
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      return sendError(res, 400, 'Invalid input', 'VALIDATION', err.issues);
+    }
     if (err instanceof BadRequestError) return sendError(res, 400, err.message, 'BAD_REQUEST');
     sendError(res, 500, 'Internal error', 'INTERNAL_ERROR');
   }
@@ -48,7 +50,7 @@ favoriteRouter.post('/favorites', requireAuthMw, async (req, res) => {
 
 favoriteRouter.delete('/favorites/:type/:id', requireAuthMw, async (req, res) => {
   try {
-    const userId = Number((req as any).user.sub);
+    const userId = Number((req as AuthenticatedRequest).user.sub);
     const { type, id } = req.params;
     if (type !== 'group' && type !== 'product') return sendError(res, 400, 'Invalid type', 'BAD_REQUEST');
     const targetId = Number(id);
@@ -62,7 +64,7 @@ favoriteRouter.delete('/favorites/:type/:id', requireAuthMw, async (req, res) =>
 
 favoriteRouter.get('/favorites/status', requireAuthMw, async (req, res) => {
   try {
-    const userId = Number((req as any).user.sub);
+    const userId = Number((req as AuthenticatedRequest).user.sub);
     const type = req.query.type;
     const idsParam = req.query.ids;
     if (type !== 'group' && type !== 'product') return sendError(res, 400, 'Invalid type', 'BAD_REQUEST');

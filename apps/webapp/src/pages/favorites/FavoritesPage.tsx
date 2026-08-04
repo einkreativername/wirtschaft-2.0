@@ -25,7 +25,7 @@ export function FavoritesPage() {
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-6">Meine Favoriten</h1>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as 'all' | 'group' | 'product')}>
         <TabsList className="mb-6">
           <TabsTrigger value="all" onClick={() => setTab('all')}>
             Alle ({total})

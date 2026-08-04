@@ -25,7 +25,6 @@ export function ShareButtons({ url, title, text, className, size = 'md' }: Share
   const fullText = text ? `${text} — ${url}` : url;
   const encodedText = encodeURIComponent(fullText);
   const encodedTitle = encodeURIComponent(title);
-  const encodedUrl = encodeURIComponent(url);
 
   const whatsappUrl = `https://wa.me/?text=${encodedText}`;
   const emailUrl = `mailto:?subject=${encodedTitle}&body=${encodedText}`;
@@ -36,7 +35,7 @@ export function ShareButtons({ url, title, text, className, size = 'md' }: Share
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback: textarea
+      // Fallback: legacy execCommand path for non-secure contexts
       const ta = document.createElement('textarea');
       ta.value = url;
       document.body.appendChild(ta);

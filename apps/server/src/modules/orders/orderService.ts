@@ -167,6 +167,8 @@ export async function applyOrderEvent(userId: number, orderId: number, event: Or
   const newStatus = applyTransition(order.status as OrderStatus, event);
 
   // 5. Update order (with relevant timestamp)
+  // Partial-Update-Objekt für Drizzle — Typ wird vom Schema abgeleitet
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle-Partial-Update-Pattern
   const updateValues: any = { status: newStatus, updatedAt: new Date() };
   if (newStatus === 'CONFIRMED') updateValues.confirmedAt = new Date();
   if (newStatus === 'COMPLETED') updateValues.completedAt = new Date();
