@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { createOrder, applyOrderEvent, getOrderById, listOrdersForUser, listOrdersForGroup, getOrderStatusHistory, OrderNotFoundError, OrderForbiddenError, OrderBadRequestError } from '../modules/orders/orderService.js';
-import { ORDER_EVENTS, type OrderEvent } from '../modules/orders/orderStateMachine.js';
+import { ORDER_EVENTS, type OrderEvent, type OrderStatus } from '../modules/orders/orderStateMachine.js';
 import { sendError } from '../lib/error.js';
 
 import { Router as RouterType } from "express";
@@ -28,7 +28,7 @@ const updateStatusBody = z.object({
 orderRouter.post('/orders/checkout', requireAuthMw, async (req, res) => {
   try {
     const input = createOrderBody.parse(req.body);
-    const result = await createOrder(Number((req as any).user.sub), input);
+    const result = await createOrder(Number((req as AuthenticatedRequest).user.sub), input);
     res.status(201).json(result);
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -43,8 +43,8 @@ orderRouter.post('/orders/checkout', requireAuthMw, async (req, res) => {
 
 orderRouter.get('/orders', requireAuthMw, async (req, res) => {
   try {
-    const status = req.query.status as string | undefined;
-    const orders = await listOrdersForUser(Number((req as any).user.sub), status as any);
+    const status = req.query.status as OrderStatus | undefined;
+    const orders = await listOrdersForUser(Number((req as AuthenticatedRequest).user.sub), status);
     res.json({ orders });
   } catch (err) {
     sendError(res, 500, 'Internal error', 'INTERNAL_ERROR');
@@ -54,7 +54,7 @@ orderRouter.get('/orders', requireAuthMw, async (req, res) => {
 orderRouter.get('/orders/:id', requireAuthMw, async (req, res) => {
   try {
     const orderId = Number(req.params.id);
-    const order = await getOrderById(Number((req as any).user.sub), orderId);
+    const order = await getOrderById(Number((req as AuthenticatedRequest).user.sub), orderId);
     if (!order) {
       sendError(res, 404, 'Order not found', 'NOT_FOUND');
       return;
@@ -71,7 +71,7 @@ orderRouter.patch('/orders/:id/status', requireAuthMw, async (req, res) => {
   try {
     const orderId = Number(req.params.id);
     const { event } = updateStatusBody.parse(req.body);
-    const updated = await applyOrderEvent(Number((req as any).user.sub), orderId, event);
+    const updated = await applyOrderEvent(Number((req as AuthenticatedRequest).user.sub), orderId, event);
     res.json(updated);
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -89,8 +89,8 @@ orderRouter.patch('/orders/:id/status', requireAuthMw, async (req, res) => {
 orderRouter.get('/groups/:groupId/orders', requireAuthMw, async (req, res) => {
   try {
     const groupId = Number(req.params.groupId);
-    const status = req.query.status as string | undefined;
-    const orders = await listOrdersForGroup(Number((req as any).user.sub), groupId, status as any);
+    const status = req.query.status as OrderStatus | undefined;
+    const orders = await listOrdersForGroup(Number((req as AuthenticatedRequest).user.sub), groupId, status);
     res.json({ orders });
   } catch (err) {
     if (err instanceof OrderForbiddenError) {

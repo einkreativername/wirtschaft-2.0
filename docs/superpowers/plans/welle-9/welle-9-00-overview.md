@@ -1,7 +1,7 @@
 # Welle 9 Plan 00: Overview — Scale + Performance
 
 > **Erstellt:** 2026-07-24
-> **Status:** Future / Draft
+> **Status:** In Progress (2/5 DONE, 3 offen)
 > **Geschätzt:** 2-3 Tage
 
 ## Ziel
@@ -10,15 +10,20 @@ Performance-Optimierung und Scale-Vorbereitung für 100+ Groups, 1000+ Products,
 
 ## Sub-Plans
 
-| # | Plan | Inhalt | Schätzung |
-|---|------|--------|-----------|
-| 9-01 | Redis-Caching | Discover/Search-Results cached (TTL 60s), Cache invalidation | 0.5 Tage |
-| 9-02 | DB-Read-Replicas | Lese-Querys auf Replica, Schreiben auf Primary | 0.5 Tage |
-| 9-03 | API-Rate-Limit-Pro | Per-User-Rate-Limits (Redis, statt IP-basiert) | 0.5 Tage |
-| 9-04 | WebSocket-RealTime | Socket.io für Messages + Order-Polling ersetzen | 1 Tag |
-| 9-05 | Lighthouse-Audit | Performance ≥ 80, A11y ≥ 90, PWA-Score | 0.5 Tage |
+| # | Plan | Inhalt | Schätzung | Status |
+|---|------|--------|-----------|--------|
+| 9-01 | Redis-Caching | Discover/Search-Results cached (TTL 60s), Cache invalidation | 0.5 Tage | ✅ DONE (`0ac50592`) |
+| 9-02 | DB-Read-Replicas | Lese-Querys auf Replica, Schreiben auf Primary | 0.5 Tage | TODO |
+| 9-03 | WebSocket-RealTime | Socket.io für Messages + Order-Polling ersetzen | 1 Tag | ✅ DONE (`4a6e5181`) |
+| 9-04 | Per-User-Rate-Limit | Rate-Limit Pro Per-User (Redis), nicht IP-basiert | 0.5 Tage | TODO |
+| 9-05 | Lighthouse-Audit | Performance ≥ 80, A11y ≥ 90, PWA-Score | 0.5 Tage | TODO |
 
-## Caching-Strategie (9-01)
+> **Hinweis:** Die ursprüngliche Plan-Reihenfolge (9-01..9-05) hatte "9-04 WebSocket" und
+> "9-05 Lighthouse". Beim Commit wurde auf "9-03 WebSocket" umnummeriert (DB-Replicas
+> wurde auf 9-02, Lighthouse auf 9-05). Sub-Plan-Files für 9-04 und 9-05 wurden noch
+> nicht erstellt — TODO.
+
+## Caching-Strategie (9-01) ✅
 
 ```
 Redis Keys:
@@ -33,7 +38,7 @@ Invalidation:
   Produkt aktualisiert → invalidate search:* (flush pattern)
 ```
 
-## WebSocket (9-04)
+## WebSocket (9-03) ✅
 
 Socket.io ersetzt das 10s-Polling in:
 - `/messages/:threadId` — live Nachrichten
@@ -41,3 +46,6 @@ Socket.io ersetzt das 10s-Polling in:
 - `/notifications` — Notification-Center
 
 **Auth:** JWT im handshake auth.
+
+**Server:** `apps/server/src/lib/socketServer.ts` + Mount in `app.ts` (vor `express.json()`).
+**Client:** `apps/webapp/src/lib/useWebSocket.ts` (auto-reconnect, 4s backoff).

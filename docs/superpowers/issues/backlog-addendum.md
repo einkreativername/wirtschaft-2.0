@@ -10,8 +10,8 @@
 |---|---|---|---|---|---|
 | #4.1 | apps/webapp | ✅ CookieConsent (DSGVO) | `welle-4`, `priority:high` | — | **DONE** |
 | #4.2 | apps/webapp | ✅ BetaBanner (env-toggleable) | `welle-4`, `priority:high` | — | **DONE** |
-| #4.3 | apps/webapp | vite-imagetools (AVIF/WebP, responsive sizes) | `welle-4`, `priority:medium` | — | TODO |
-| #4.4 | apps/webapp | vite-imagetools config + sample image | `welle-4`, `priority:medium` | #4.3 | TODO |
+| #4.3 | apps/webapp | vite-imagetools (AVIF/WebP, responsive sizes) | `welle-4`, `priority:medium` | — | **DONE** (Commit `267d6895`) |
+| #4.4 | apps/webapp | vite-imagetools config + sample image | `welle-4`, `priority:medium` | #4.3 | **DONE** (Commit `267d6895`) |
 | #4.5 | apps/server | ✅ Push-Notification Subscription-Model (VAPID) | `welle-4`, `priority:low` | — | **DONE** |
 | #4.6 | apps/webapp | ✅ Web-Push-Handler + 5 Notification-Typen | `welle-4`, `priority:low` | #4.5 | **DONE** |
 | #4.7 | apps/webapp | ✅ pushsubscriptionchange-Handler + 410/404-Auto-Cleanup | `welle-4`, `priority:low` | #4.5 | **DONE** |
@@ -82,12 +82,12 @@
 | #DM.3 | apps/webapp | Messages-Page + Thread-View (Polling-basiert) | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 | #DM.4 | apps/webapp | WebSocket-Integration (Socket.io) für Realtime-Messages | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 
-## Stats (post Welle-7/8/9 Planung, 2026-07-24, updated 2026-07-30)
+## Stats (post Welle-7/8/9/10 Planung, 2026-08-04)
 
-- **Total Issues**: 70 (57 + 12 Welle-Branding + 1 additional)
-- **DONE**: 40 (Welle 5+6+7+8+9 komplett + Quick-Wins + Dorflife-Branding #B.1-#B.9 + DevOps #D.3)
-- **TODO**: 27 (Welle 4 vite-imagetools, Welle 7+8+9 Restarbeiten, DevOps #D.4/#D.5, Branding #B.10/#B.11/#B.12)
-- **BLOCKED**: 1 (#D.1 CI/CD wartet auf Sebi's PAT)
+- **Total Issues**: 72 (vorher 70, +Welle 10.1 + Welle 10.2)
+- **DONE**: 51 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett (#7.1-#7.5) + Welle 8 Messages/Notifications/Invite-Awards/Social + Welle 9 Redis/WebSocket + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3)
+- **TODO**: 19 (Welle 8 Polling-Replace, Welle 9 DB-Replicas + Lighthouse, DevOps #D.2/#D.4/#D.5, Branding #B.10/#B.11/#B.12)
+- **BLOCKED**: 2 (#D.1 CI/CD + #6.6 Plausible DSGVO)
 
 ## Welle 7 (Commerce-Features missing from MVP)
 
@@ -96,11 +96,11 @@
 
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
-| #7.1 | apps/server+webapp | User-Profile bearbeiten + Avatar-Upload | `welle-7`, `priority:medium` | — | TODO |
-| #7.2 | apps/server+webapp | Produkt-Bewertungen (Reviews + Rating-Aggregate) | `welle-7`, `priority:medium` | — | TODO |
-| #7.3 | apps/server+webapp | Favoriten / Wunschliste (Groups + Products) | `welle-7`, `priority:low` | — | TODO |
-| #7.4 | apps/server+webapp | Order-Status-History + Timeline-Verbesserung | `welle-7`, `priority:low` | — | TODO |
-| #7.5 | apps/server | Email-Benachrichtigungen (Resend + Templates) | `welle-7`, `priority:medium` | — | TODO |
+| #7.1 | apps/server+webapp | User-Profile bearbeiten + Avatar-Upload | `welle-7`, `priority:medium` | — | **DONE** (Commit `e6f5dab8`, Bio + Avatar via /users/me PATCH) |
+| #7.2 | apps/server+webapp | Produkt-Bewertungen (Reviews + Rating-Aggregate) | `welle-7`, `priority:medium` | — | **DONE** (Commit `e6f5dab8`, reviewService + ReviewsSection + product_ratings view) |
+| #7.3 | apps/server+webapp | Favoriten / Wunschliste (Groups + Products) | `welle-7`, `priority:low` | — | **DONE** (Commit `e6f5dab8`, favoriteService + FavoritesPage + FavoriteToggle) |
+| #7.4 | apps/server+webapp | Order-Status-History + Timeline-Verbesserung | `welle-7`, `priority:low` | — | **DONE** (Commit `e6f5dab8`, order_status_history-Tabelle + Timeline in OrderDetailPage) |
+| #7.5 | apps/server | Email-Benachrichtigungen (Resend + Templates) | `welle-7`, `priority:medium` | — | **DONE** (Commit `e6f5dab8`, emailService + Resend-Provider + 4 Order-Trigger; Producer-URL in Commit `ad8e9094` gefixt) |
 
 ## Welle 8 (Social + Messaging + Engagement)
 
@@ -115,13 +115,13 @@
 
 ## Welle 9 (Scale + Performance)
 
-> Neue Pläne: `welle-9-01..05.md`
+> Pläne: `welle-9-00-overview.md` (Sub-Plan-Files 9-04 + 9-05 fehlen noch — TODO)
 
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
-| #9.1 | apps/server | Redis-Caching (Discover, Search, Stats) | `welle-9`, `priority:medium` | — | TODO |
+| #9.1 | apps/server | Redis-Caching (Discover, Search, Stats) | `welle-9`, `priority:medium` | — | **DONE** (Commit `0ac50592`) |
 | #9.2 | apps/server | DB-Read-Replicas (Scaling) | `welle-9`, `priority:low` | — | TODO |
-| #9.3 | apps/server | WebSocket-RealTime (Socket.io) | `welle-9`, `priority:medium` | — | TODO |
+| #9.3 | apps/server | WebSocket-RealTime (Socket.io) | `welle-9`, `priority:medium` | — | **DONE** (Commit `4a6e5181`) |
 | #9.4 | apps/webapp | Lighthouse-Audit + PWA-Optimierung | `welle-9`, `priority:medium` | — | TODO |
 
 ## Reihenfolge-Empfehlung (post Welle-6-DONE, 2026-07-24)

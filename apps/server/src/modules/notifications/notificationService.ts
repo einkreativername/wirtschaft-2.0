@@ -78,6 +78,7 @@ export const notificationService = {
   },
 
   async unreadCount(userId: number): Promise<number> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
     const result: any = await db.execute(sql`
       SELECT COUNT(*)::INTEGER AS count
       FROM wirtschaft2.notifications

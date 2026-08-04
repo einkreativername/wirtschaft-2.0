@@ -7,7 +7,7 @@
  * IDOR-Sicherheit:
  * - Consumer: kann nur eigene Orders sehen/cancel
  * - Group-Staff (OWNER/STAFF): kann Orders der Group sehen + status ändern
- * - Admin: full access (TODO Welle 6)
+ * - Admin: full access (umgesetzt in Welle 10 via adminService)
  */
 import { db } from '../../db/client.js';
 import { orders, orderItems, carts, cartItems, products, userGroups, orderStatusHistory } from '../../db/schema.js';
@@ -138,7 +138,8 @@ export async function createOrder(userId: number, input: CreateOrderInput) {
  * Authorization:
  * - CANCEL durch Consumer (eigene Order) ODER Group-Staff
  * - CONFIRM/START_PREPARING/MARK_READY/COMPLETE nur durch Group-Staff
- * - REFUND nur durch Admin (TODO Welle 6)
+ * - REFUND nur durch Admin (umgesetzt in Welle 10 via Stripe Webhook charge.refunded
+ *   + adminService.setOrderStatus)
  */
 export async function applyOrderEvent(userId: number, orderId: number, event: OrderEvent) {
   // 1. Load order
@@ -167,6 +168,8 @@ export async function applyOrderEvent(userId: number, orderId: number, event: Or
   const newStatus = applyTransition(order.status as OrderStatus, event);
 
   // 5. Update order (with relevant timestamp)
+  // Partial-Update-Objekt für Drizzle — Typ wird vom Schema abgeleitet
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle-Partial-Update-Pattern
   const updateValues: any = { status: newStatus, updatedAt: new Date() };
   if (newStatus === 'CONFIRMED') updateValues.confirmedAt = new Date();
   if (newStatus === 'COMPLETED') updateValues.completedAt = new Date();

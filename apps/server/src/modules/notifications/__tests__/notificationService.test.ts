@@ -6,7 +6,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 const { db } = await import('../../../db/client.js');
-const { users, notifications } = await import('../../../db/schema.js');
+const { users } = await import('../../../db/schema.js');
 const { notificationService } = await import('../notificationService.js');
 
 async function cleanup() {

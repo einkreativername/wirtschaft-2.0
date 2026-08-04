@@ -2,14 +2,14 @@
  * reviewService Tests (Welle 7 Plan 02)
  */
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = 'postgres://wirtschaft:wirtschaft@localhost:5432/wirtschaft_dev?schema=wirtschaft2';
 }
 
 const { db } = await import('../../../db/client.js');
-const { users, groups, userGroups, products, orders, orderItems, reviews } = await import('../../../db/schema.js');
+const { users, groups, products, orders, orderItems } = await import('../../../db/schema.js');
 const { reviewService } = await import('../reviewService.js');
 
 async function cleanup() {

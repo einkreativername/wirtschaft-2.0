@@ -11,7 +11,7 @@
 import { db } from '../src/db/client.js';
 import { users, groups, userGroups, products } from '../src/db/schema.js';
 import { hash } from 'bcryptjs';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
 // Realistische Konstanz-Adressen + Koordinaten
 const KONSTANZ_LOCATIONS = [
@@ -231,6 +231,7 @@ async function main() {
       isPublic: true,
       isVerified: g.isVerified,
       createdBy: owner.id,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle insert spread
     } as any).returning();
 
     // Membership: owner
@@ -277,6 +278,7 @@ async function main() {
         isActive: true,
         description: p.description,
         createdBy: group.createdBy,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle insert spread
       } as any);
       process.stdout.write(`  + ${p.name} (${p.priceCents / 100}€)\n`);
     }

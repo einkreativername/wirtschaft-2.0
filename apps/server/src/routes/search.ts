@@ -9,6 +9,7 @@
  * kein Account-Zwang. (Welle 6: erweiterte Suche mit personalisierten Filtern)
  */
 import { Router } from 'express';
+import { z } from 'zod';
 import { search, getSuggestions, searchSchema } from '../modules/search/searchService.js';
 import { sendError } from '../lib/error.js';
 
@@ -40,8 +41,8 @@ searchRouter.get('/search', async (req, res) => {
     const opts = parseSearchQuery(req.query);
     const result = await search(opts);
     res.json(result);
-  } catch (err: any) {
-    if (err?.issues) {
+  } catch (err) {
+    if (err instanceof z.ZodError) {
       return sendError(res, 400, 'Invalid query', 'VALIDATION', err.issues);
     }
     sendError(res, 500, 'Internal error', 'INTERNAL_ERROR');

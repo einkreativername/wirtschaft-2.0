@@ -8,7 +8,7 @@
  * - Sort: relevance (default) | distance | name | newest
  */
 import { db } from '../../db/client.js';
-import { groups, products, userGroups } from '../../db/schema.js';
+import { groups, products } from '../../db/schema.js';
 import { and, eq, sql, or, ilike, desc, asc } from 'drizzle-orm';
 import { z } from 'zod';
 import { geoService } from '../geo/geoService.js';
@@ -58,6 +58,7 @@ export interface SearchResult {
   query: string | null;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle sql generic column
 function similarityExpr(col: any, q: string) {
   // pg_trgm similarity (0-1). Requires pg_trgm extension.
   return sql<number>`similarity(${col}, ${q})`.as('rank');
@@ -104,8 +105,12 @@ export async function searchGroups(opts: SearchOptions): Promise<{ items: Search
   const q = opts.q;
   const limit = opts.limit ?? 20;
   const offset = opts.offset ?? 0;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle condition union type
   const conditions: any[] = [sql`${groups.deletedAt} IS NULL`];
-  if (opts.subcategory) conditions.push(eq(groups.subcategory, opts.subcategory as any));
+  if (opts.subcategory) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle subcategory enum cast
+    conditions.push(eq(groups.subcategory, opts.subcategory as any));
+  }
   if (opts.verified) conditions.push(eq(groups.isVerified, true));
   if (q) {
     const likeQ = `%${escapeLikePattern(q)}%`;
@@ -165,6 +170,7 @@ export async function searchGroups(opts: SearchOptions): Promise<{ items: Search
 
 export async function searchProducts(opts: SearchOptions): Promise<{ items: SearchResult['products']; total: number }> {
   const q = opts.q;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle condition union type
   const conditions: any[] = [sql`${products.deletedAt} IS NULL`, eq(products.isActive, true)];
   if (q) {
     const likeQ = `%${escapeLikePattern(q)}%`;

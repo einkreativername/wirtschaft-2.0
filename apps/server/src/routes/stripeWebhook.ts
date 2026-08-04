@@ -27,9 +27,11 @@ stripeWebhookRouter.post('/webhooks/stripe', raw({ type: 'application/json' }), 
   let event;
   try {
     event = verifyWebhook(req.body.toString(), sig as string);
-  } catch (err: any) {
-    logger.warn({ err: err.message }, 'Stripe webhook signature invalid');
-    sendError(res, 400, `Webhook Error: ${err.message}`, 'BAD_REQUEST');
+  } catch (err) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- external Stripe SDK error
+    const message = err instanceof Error ? err.message : String(err);
+    logger.warn({ err: message }, 'Stripe webhook signature invalid');
+    sendError(res, 400, `Webhook Error: ${message}`, 'BAD_REQUEST');
     return;
   }
 
@@ -48,6 +50,7 @@ stripeWebhookRouter.post('/webhooks/stripe', raw({ type: 'application/json' }), 
   await db.insert(stripeWebhookEvents).values({
     eventId: event.id,
     eventType: event.type,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Stripe event stored as JSON
     payload: event as any,
   });
 
@@ -55,6 +58,7 @@ stripeWebhookRouter.post('/webhooks/stripe', raw({ type: 'application/json' }), 
   try {
     switch (event.type) {
       case 'payment_intent.succeeded': {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Stripe SDK type is generic
         const pi = event.data.object as any;
         const [order] = await db.select().from(orders).where(eq(orders.stripePaymentIntentId, pi.id)).limit(1);
         if (!order) {
@@ -77,6 +81,7 @@ stripeWebhookRouter.post('/webhooks/stripe', raw({ type: 'application/json' }), 
       }
 
       case 'payment_intent.payment_failed': {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Stripe SDK type is generic
         const pi = event.data.object as any;
         const [order] = await db.select().from(orders).where(eq(orders.stripePaymentIntentId, pi.id)).limit(1);
         if (order) {
@@ -95,6 +100,7 @@ stripeWebhookRouter.post('/webhooks/stripe', raw({ type: 'application/json' }), 
       }
 
       case 'charge.refunded': {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Stripe SDK type is generic
         const charge = event.data.object as any;
         const piId = charge.payment_intent;
         if (!piId) break;
@@ -121,8 +127,10 @@ stripeWebhookRouter.post('/webhooks/stripe', raw({ type: 'application/json' }), 
     }
 
     res.json({ received: true });
-  } catch (err: any) {
-    logger.error({ err: err.message, eventId: event.id, type: event.type }, 'Stripe webhook processing failed');
+  } catch (err) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pino logger accepts any
+    const message = err instanceof Error ? err.message : String(err);
+    logger.error({ err: message, eventId: event.id, type: event.type }, 'Stripe webhook processing failed');
     sendError(res, 500, 'Webhook processing failed', 'INTERNAL_ERROR');
   }
 });

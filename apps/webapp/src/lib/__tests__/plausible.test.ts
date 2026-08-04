@@ -9,6 +9,7 @@ describe('plausible', () => {
   describe('trackEvent', () => {
     it('does nothing when plausible not initialized', () => {
       const plausibleSpy = vi.fn();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- plausible is a runtime-injected global
       (window as any).plausible = plausibleSpy;
       trackEvent('test_event');
       expect(plausibleSpy).not.toHaveBeenCalled();
@@ -17,9 +18,11 @@ describe('plausible', () => {
     it('calls window.plausible with name + props when initialized', async () => {
       // Manually set initialized via test hook
       const plausibleSpy = vi.fn();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- plausible is a runtime-injected global
       (window as any).plausible = plausibleSpy;
       // Hack: trigger initialization by directly calling trackEvent after a stub
       // Since initPlausible checks ENV + DOMAIN, we simulate by mocking
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-only escape hatch
       (globalThis as any).__test_initPlausible = true;
       _resetPlausibleForTests();
       // Force initialized state by re-importing

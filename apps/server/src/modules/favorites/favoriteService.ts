@@ -5,9 +5,10 @@
  * - Toggle: wenn vorhanden → entfernen, sonst hinzufügen
  * - Liste paginiert, gefiltert nach targetType
  */
+/* eslint-disable @typescript-eslint/no-explicit-any -- raw SQL results (db.execute(sql)) return untyped rows from Drizzle; the shape is documented per-query above */
 import { db } from '../../db/client.js';
 import { favorites, groups, products } from '../../db/schema.js';
-import { and, eq, sql, desc } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { BadRequestError } from '../../lib/error.js';
 

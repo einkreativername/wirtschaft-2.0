@@ -28,7 +28,6 @@ export function UserDetailDrawer({
 }: UserDetailDrawerProps) {
   const [editing, setEditing] = useState(false);
   const [roleDraft, setRoleDraft] = useState<string>('');
-  const [statusDraft, setStatusDraft] = useState<UserStatus>('ACTIVE');
   const [statusReason, setStatusReason] = useState('');
 
   const updateUser = useUpdateAdminUser();
@@ -43,7 +42,6 @@ export function UserDetailDrawer({
 
   function startEdit() {
     setRoleDraft(user?.role ?? 'CONSUMER');
-    setStatusDraft('ACTIVE');
     setStatusReason('');
     setEditing(true);
   }
@@ -217,7 +215,6 @@ export function UserDetailDrawer({
                       variant="outline"
                       disabled={setStatus.isPending}
                       onClick={() => {
-                        setStatusDraft(s);
                         void applyStatus(s);
                       }}
                       data-testid={`drawer-status-${s}`}

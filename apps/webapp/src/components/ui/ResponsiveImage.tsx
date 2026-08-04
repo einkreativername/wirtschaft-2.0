@@ -11,14 +11,7 @@
  * - Lazy loading
  * - srcset für responsive sizes
  */
-import { useMemo } from 'react';
 import { cn } from '@/lib/cn';
-
-interface ImageSource {
-  src: string;
-  w?: number;
-  h?: number;
-}
 
 interface ResponsivePicture {
   sources: Array<{

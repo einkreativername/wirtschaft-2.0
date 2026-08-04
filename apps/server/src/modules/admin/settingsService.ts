@@ -2,7 +2,6 @@
  * Platform settings (Welle 6 Plan 03)
  * Key-value JSON store with typed getters/setters.
  */
-import { eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { platformSettings } from '../../db/schema.js';
 import { BadRequestError } from '../../lib/error.js';

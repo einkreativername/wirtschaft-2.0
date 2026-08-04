@@ -35,7 +35,6 @@ const updateMutate = vi.fn();
 const deleteMutate = vi.fn();
 const bulkMutate = vi.fn();
 const statusMutate = vi.fn();
-const auditMutate = vi.fn();
 
 vi.mock('../../../lib/admin.js', () => ({
   useAdminUsers: () => ({

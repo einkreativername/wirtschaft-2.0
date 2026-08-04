@@ -17,7 +17,6 @@ import {
   useMarkThreadRead,
   type MessageThread,
 } from '@/lib/messages';
-import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -37,13 +36,15 @@ export function MessagesPage() {
   const threads = threadsData?.threads ?? [];
   const activeThread = threads.find((t) => t.id === activeThreadId) ?? null;
   const messages = messagesData?.messages ?? [];
+  // Primitive snapshot of unreadCount so the effect doesn't re-fire on every object-identity change
+  const activeUnreadCount = activeThread?.unreadCount ?? 0;
 
   // Mark thread as read when opened
   useEffect(() => {
-    if (activeThreadId && activeThread && activeThread.unreadCount > 0) {
+    if (activeThreadId && activeUnreadCount > 0) {
       markRead.mutate(activeThreadId);
     }
-  }, [activeThreadId, activeThread?.unreadCount, markRead]);
+  }, [activeThreadId, activeUnreadCount, markRead]);
 
   function setThread(id: number | null) {
     const next = new URLSearchParams(params);

@@ -6,7 +6,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 const { db } = await import('../../../db/client.js');
-const { users, groups, products, favorites } = await import('../../../db/schema.js');
+const { users, groups, products } = await import('../../../db/schema.js');
 const { favoriteService } = await import('../favoriteService.js');
 
 async function cleanup() {

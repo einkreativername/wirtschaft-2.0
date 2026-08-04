@@ -12,6 +12,7 @@ import { logger } from '../../lib/logger.js';
 
 export interface OrderEmailContext {
   orderId: number;
+  groupId: number;
   status: string;
   consumerName: string;
   consumerEmail: string;
@@ -39,6 +40,7 @@ async function loadOrderContext(orderId: number): Promise<OrderEmailContext | nu
   }
   return {
     orderId,
+    groupId: order.groupId,
     status: order.status,
     consumerName: [consumer.firstName, consumer.lastName].filter(Boolean).join(' ') || 'Kunde',
     consumerEmail: consumer.email,
@@ -153,7 +155,7 @@ export const emailService = {
   async onNewOrder(orderId: number) {
     const ctx = await loadOrderContext(orderId);
     if (!ctx) return;
-    const url = `${getBaseUrl()}/groups/${0}/orders`; // TODO: echter Producer-URL
+    const url = `${getBaseUrl()}/groups/${ctx.groupId}/orders`;
     await buildEmail({
       to: ctx.producerEmail,
       subject: `Neue Bestellung #${orderId} eingegangen! 🚀`,

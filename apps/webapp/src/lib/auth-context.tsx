@@ -11,6 +11,8 @@ export interface User {
   onboarded: boolean;
   referralCode?: string;
   inviteCreditsCents?: number;
+  // Avatar-URL aus /users/me (nullable, kann fehlen wenn nie hochgeladen)
+  image?: string | null;
   // Welle 10: Digital-Dorf-Aura-Privacy-Settings
   dorflifeAuraEnabled?: boolean;
   dorflifeAuraVisibility?: 'OPT_IN' | 'PUBLIC' | 'PRIVATE';

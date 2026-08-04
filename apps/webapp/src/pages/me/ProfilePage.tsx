@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.js';
 import { UserAuraForm } from '../../components/branding/UserAuraForm.js';
+import { ApiError } from '../../lib/api.js';
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5MB
 const MAX_BIO = 500;
@@ -32,7 +33,8 @@ export function ProfilePage() {
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     },
-    onError: (err: any) => setError(err?.message ?? 'Speichern fehlgeschlagen'),
+    onError: (err: unknown) =>
+      setError(err instanceof ApiError ? err.message : 'Speichern fehlgeschlagen'),
   });
 
   function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -58,7 +60,11 @@ export function ProfilePage() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const data: any = { firstName, lastName, bio };
+    const data: { firstName: string; lastName: string; bio: string; image?: string } = {
+      firstName,
+      lastName,
+      bio,
+    };
     if (avatarData) data.image = avatarData;
     updateProfile.mutate(data);
   }
@@ -70,7 +76,7 @@ export function ProfilePage() {
 
   if (!user) return null;
 
-  const currentAvatar = avatarPreview ?? (user as any).image ?? null;
+  const currentAvatar = avatarPreview ?? user.image ?? null;
 
   return (
     <div className="container py-12 max-w-2xl space-y-6">

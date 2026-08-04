@@ -27,7 +27,7 @@ export function OrderDetailPage() {
 
   const canCancel = ['PENDING', 'CONFIRMED'].includes(order.status);
   // Status-History (Welle 7 Plan 04): prefer statusHistory from API, fallback to legacy fields
-  const statusHistory = (order as any).statusHistory as Array<{ status: string; event: string; createdAt: string }> | undefined;
+  const statusHistory = order.statusHistory;
   const timeline = statusHistory && statusHistory.length > 0
     ? statusHistory.map((h) => ({ status: h.status, at: h.createdAt }))
     : [

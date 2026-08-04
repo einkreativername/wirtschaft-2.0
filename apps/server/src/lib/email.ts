@@ -21,6 +21,9 @@ const FROM_DEFAULT = process.env.EMAIL_FROM ?? 'noreply@wirtschaft.local';
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:5173';
 const NODE_ENV = process.env.NODE_ENV ?? 'development';
 
+// resend ist ein optionaler Dependency (nur in Production installiert) —
+// `any` ist hier akzeptabel, weil der Typ aus dem dynamischen Import kommt.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let resendClient: any | null = null;
 
 async function getResendClient() {
@@ -33,9 +36,8 @@ async function getResendClient() {
   }
   try {
     // Dynamic import to avoid loading resend in test mode + handle missing dep gracefully
-    // @ts-ignore — resend is optional, only installed in production environments
+    // @ts-expect-error -- resend is optional, only installed in production environments
     const { Resend } = await import('resend');
-    // @ts-ignore
     resendClient = new Resend(apiKey);
     return resendClient;
   } catch (err) {
