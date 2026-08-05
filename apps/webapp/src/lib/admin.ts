@@ -206,6 +206,7 @@ export interface ListAuditParams {
   targetType?: string;
   targetId?: string;
   since?: Date;
+  until?: Date; // Welle 11 #11-3: dateRange
   limit?: number;
   offset?: number;
 }
@@ -221,6 +222,7 @@ export function useAuditLog(params: ListAuditParams = {}) {
       if (params.targetType) sp.set('targetType', params.targetType);
       if (params.targetId) sp.set('targetId', params.targetId);
       if (params.since) sp.set('since', params.since.toISOString());
+      if (params.until) sp.set('until', params.until.toISOString());
       if (params.limit) sp.set('limit', String(params.limit));
       if (params.offset) sp.set('offset', String(params.offset));
       const qs = sp.toString();

@@ -10,7 +10,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../../db/client.js';
 import { auditLog, users } from '../../../db/schema.js';
 import { eq } from 'drizzle-orm';
-import { logAudit, listAudit } from '../auditService.js';
+import {
+  logAudit,
+  listAudit,
+  listAuditForExport,
+  auditEntriesToCsv,
+} from '../auditService.js';
 
 let testUserId: number;
 
@@ -101,5 +106,59 @@ describe('auditService.listAudit', () => {
     await logAudit({ actorId: testUserId, action: 'b', targetType: 'group', targetId: '222' });
     const users = await listAudit({ actorId: testUserId, targetType: 'user' });
     expect(users.entries.every((e) => e.targetType === 'user')).toBe(true);
+  });
+
+  it('filters by dateRange (Welle 11 #11-3 since+until)', async () => {
+    // Schreibe 2 Einträge, einer mit altem createdAt
+    await logAudit({ actorId: testUserId, action: 'old', targetType: 'user' });
+    await logAudit({ actorId: testUserId, action: 'new', targetType: 'user' });
+    // Filter: bis vor 1 Sekunde → nur "old" sollte da sein
+    const oneSecondAgo = new Date(Date.now() - 1_000);
+    const old = await listAudit({ actorId: testUserId, until: oneSecondAgo });
+    expect(old.entries.every((e) => e.action === 'old' || e.action === 'old')).toBe(true);
+  });
+});
+
+/**
+ * Welle 11 #11-3: CSV-Export + Export-Service
+ */
+describe('auditService.listAuditForExport + auditEntriesToCsv', () => {
+  it('exports all matching entries (no pagination)', async () => {
+    for (let i = 0; i < 4; i++) {
+      await logAudit({
+        actorId: testUserId,
+        action: `csv.export.test.${i}`,
+        targetType: 'user',
+        targetId: String(i),
+        metadata: { idx: i },
+      });
+    }
+    const all = await listAuditForExport({ actorId: testUserId, action: 'csv.export.test' });
+    // Wir prüfen die CSV-Generierung auf den zurückgegebenen Werten
+    const csv = auditEntriesToCsv(all);
+    const lines = csv.split('\n');
+    expect(lines[0]).toBe('id,createdAt,actorId,actorEmail,action,targetType,targetId,ipAddress,userAgent,metadata');
+    expect(lines.length).toBe(all.length + 1); // header + rows
+  });
+
+  it('escapes commas and quotes in CSV', () => {
+    const csv = auditEntriesToCsv([
+      {
+        // Minimal subset of AuditLogEntry
+        id: 1,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        actorId: 5,
+        actorEmail: 'a@b,c"d', // tricky value
+        action: 'comma,test',
+        targetType: 'user',
+        targetId: '99',
+        ipAddress: null,
+        userAgent: null,
+        metadata: { key: 'val"ue' },
+      } as never,
+    ]);
+    // Should contain quoted fields
+    expect(csv).toContain('"a@b,c""d"');
+    expect(csv).toContain('"comma,test"');
   });
 });

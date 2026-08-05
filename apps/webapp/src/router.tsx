@@ -26,6 +26,7 @@ import { MessagesPage } from './pages/messages/MessagesPage.js';
 import { AdminDashboard } from './pages/admin/AdminDashboard.js';
 import { UserManagement } from './pages/admin/UserManagement.js';
 import { EdgeNodesPage } from './pages/admin/EdgeNodes.js';
+import { AuditLogPage } from './pages/admin/AuditLog.js';
 import { ProducerVerification } from './pages/admin/ProducerVerification.js';
 import { ProductModeration } from './pages/admin/ProductModeration.js';
 import { PickupLocationModeration } from './pages/admin/PickupLocationModeration.js';
@@ -231,6 +232,14 @@ function AnimatedRoutes() {
             element={
               <AdminGuard>
                 <EdgeNodesPage />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/audit-log"
+            element={
+              <AdminGuard>
+                <AuditLogPage />
               </AdminGuard>
             }
           />
