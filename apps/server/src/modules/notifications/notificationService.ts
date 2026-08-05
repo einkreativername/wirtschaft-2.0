@@ -19,6 +19,7 @@ export type NotificationType =
   | 'payment_failed'
   | 'new_message'
   | 'new_order'
+  | 'favorite_group_new_product'
   | 'system';
 
 export interface CreateNotificationInput {
@@ -112,6 +113,69 @@ export const notificationService = {
       .returning({ id: notifications.id });
     return result.length;
   },
+
+  /**
+   * Hat userId in den letzten `windowHours` Stunden bereits eine Notification
+   * vom Typ `type` mit dem gleichen `linkKey` (z.B. groupId encoded in URL) bekommen?
+   * Wird für Rate-Limiting genutzt (Welle 11 #11-7).
+   *
+   * @param linkKey - Optional, in URL encoded key (z.B. groupId); wenn gesetzt,
+   *                  wird die link-Spalte mit LIKE '%/key%' gematcht.
+   *                  Vereinfachung: nutzt exakte link-Gleichheit wenn linkKey numerisch.
+   */
+  async hasRecentNotification(
+    userId: number,
+    type: NotificationType,
+    linkKey?: string,
+    windowHours = 24,
+  ): Promise<boolean> {
+    const since = new Date(Date.now() - windowHours * 60 * 60 * 1000);
+    const conditions = [
+      eq(notifications.userId, userId),
+      eq(notifications.type, type),
+      // created_at >= since
+      sql`${notifications.createdAt} >= ${since}`,
+    ];
+    if (linkKey !== undefined) {
+      conditions.push(sql`${notifications.link} LIKE ${`%${linkKey}%`}`);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
+    const result: any = await db.execute(sql`
+      SELECT 1 FROM wirtschaft2.notifications
+      WHERE user_id = ${userId}
+        AND type = ${type}
+        AND created_at >= ${since}
+        ${linkKey !== undefined ? sql`AND link LIKE ${'%' + linkKey + '%'}` : sql``}
+      LIMIT 1
+    `);
+    const arr = Array.isArray(result) ? result : (result.rows ?? []);
+    return arr.length > 0;
+  },
+
+  /**
+   * Kombi: In-App-Notification + Web-Push (wenn Subscriptions existieren).
+   * Non-blocking: Web-Push-Fehler werden geloggt, blockieren den Service nicht.
+   */
+  async createAndPush(userId: number, input: CreateNotificationInput) {
+    const n = await this.create(input);
+    // Fire-and-forget Web-Push (verhindert, dass Push-Latenz den Caller blockiert)
+    void (async () => {
+      try {
+        const { sendPushToUser } = await import('./pushService.js');
+        const url = input.link ?? '/';
+        await sendPushToUser(userId, {
+          title: input.title,
+          body: input.body ?? '',
+          tag: `${input.type}-${n.id}`,
+          data: { type: input.type, url, notificationId: n.id },
+        });
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.warn(`notificationService.createAndPush push failed for user ${userId}:`, err);
+      }
+    })();
+    return n;
+  },
 };
 
 function defaultIcon(type: NotificationType): string {
@@ -123,6 +187,7 @@ function defaultIcon(type: NotificationType): string {
     case 'payment_failed': return 'error';
     case 'new_message': return 'chat';
     case 'new_order': return 'shopping_bag';
+    case 'favorite_group_new_product': return 'favorite';
     case 'system': return 'info';
   }
 }

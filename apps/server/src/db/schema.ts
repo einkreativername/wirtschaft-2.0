@@ -36,6 +36,10 @@ export const users = pgTable('users', {
   dorflifeEmployeeId: varchar('dorflife_employee_id', { length: 64 }),
   dorflifeAuraEnabled: boolean('dorflife_aura_enabled').notNull().default(true),
   dorflifeAuraVisibility: varchar('dorflife_aura_visibility', { length: 32 }).notNull().default('OPT_IN'),
+  // Welle 11 #11-7: Favorites-Notifications User-Setting
+  notifyOnFavoriteGroupNewProduct: boolean('notify_on_favorite_group_new_product')
+    .notNull()
+    .default(true),
 }, (t) => ({
   emailIdx: uniqueIndex('idx_users_email').on(t.email),
   referralCodeIdx: uniqueIndex('uq_users_referral_code').on(t.referralCode),
