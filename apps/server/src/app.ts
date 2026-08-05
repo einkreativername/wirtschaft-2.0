@@ -22,6 +22,7 @@ import { favoriteRouter } from './routes/favorites.js';
 import { notificationRouter } from './routes/notifications.js';
 import { pushRouter } from './routes/push.js';
 import { adminRouter } from './routes/admin.js';
+import { edgeNodesAdminRouter, edgeNodesMunicipalRouter } from './routes/edgeNodes.js';
 import { publicRouter } from './routes/public.js';
 import { municipalRouter } from './routes/municipal.js';
 import { logger } from './lib/logger.js';
@@ -161,6 +162,10 @@ export function createApp(): Express {
   // Admin-Routes (ADMIN-only, Welle 6 Plan 01) — mount at /admin so auth middleware
   // does not intercept unrelated paths (would turn 404s into 401s).
   app.use('/admin', adminRouter);
+
+  // Edge-Node-Health (Welle 11 #11-1) — full paths in router, mount at root
+  app.use('/', edgeNodesAdminRouter);
+  app.use('/', edgeNodesMunicipalRouter);
 
   // Public routes (no auth) — beta signup, public status
   app.use('/', publicRouter);
