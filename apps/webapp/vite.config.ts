@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { imagetools } from 'vite-imagetools';
+import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
 
 export default defineConfig({
@@ -17,6 +18,73 @@ export default defineConfig({
           });
         }
         return new URLSearchParams();
+      },
+    }),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: [
+        'favicon-dorflife.svg',
+        'favicon-wirtschaft.svg',
+        'robots.txt',
+      ],
+      manifest: {
+        name: 'WIRtschaft — Digital Dorflife',
+        short_name: 'WIRtschaft',
+        description: 'Regionale Produkte. Direkt vom Erzeuger. Das Betriebssystem für krisenfeste Regionen.',
+        theme_color: '#347356',
+        background_color: '#fafaf7',
+        display: 'standalone',
+        orientation: 'portrait',
+        scope: '/',
+        start_url: '/',
+        lang: 'de',
+        icons: [
+          {
+            src: 'icons/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        // Cache Google Fonts CSS + Material Symbols for fast repeat visits
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,avif}'],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-css',
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-files',
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+      devOptions: {
+        enabled: false, // Service-Worker nur in Production
       },
     }),
   ],
@@ -47,16 +115,28 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: false,
     cssCodeSplit: true,
+    chunkSizeWarningLimit: 600, // maplibre-gl is large by nature
     rollupOptions: {
       output: {
-        manualChunks: {
-          // Vendor chunks (split for better caching)
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-tanstack': ['@tanstack/react-query'],
-          'vendor-motion': ['motion'],
-          'vendor-shadcn': ['@radix-ui/react-slot', 'class-variance-authority', 'clsx', 'tailwind-merge', 'sonner', 'next-themes'],
-          // i18n
-          'vendor-i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+        manualChunks: (id) => {
+          if (id.includes('node_modules')) {
+            if (id.includes('maplibre-gl')) return 'vendor-maplibre';
+            if (id.includes('recharts')) return 'vendor-recharts';
+            if (id.includes('@sentry')) return 'vendor-sentry';
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+              return 'vendor-react';
+            }
+            if (id.includes('@tanstack')) return 'vendor-tanstack';
+            if (id.includes('motion')) return 'vendor-motion';
+            if (id.includes('@radix-ui') || id.includes('sonner') || id.includes('next-themes') || id.includes('clsx') || id.includes('tailwind-merge') || id.includes('class-variance')) {
+              return 'vendor-shadcn';
+            }
+            if (id.includes('i18next') || id.includes('react-i18next')) {
+              return 'vendor-i18n';
+            }
+            return 'vendor-misc';
+          }
+          return undefined;
         },
       },
     },

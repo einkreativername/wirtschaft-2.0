@@ -9,11 +9,11 @@ export function ImpactStats() {
           {landingDe.impact.map((s) => (
             <div key={s.label} className="text-center">
               <p className="text-3xl md:text-4xl font-bold">{s.value}</p>
-              <p className="text-sm opacity-90 mt-2">{s.label}</p>
+              <p className="text-sm mt-2">{s.label}</p>
             </div>
           ))}
         </div>
-        <p className="text-center text-xs opacity-70 mt-8">{landingDe.impactNote}</p>
+        <p className="text-center text-xs mt-8">{landingDe.impactNote}</p>
       </div>
     </section>
   );

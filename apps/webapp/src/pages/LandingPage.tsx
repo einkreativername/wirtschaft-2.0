@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MetaTags } from '../components/seo/MetaTags.js';
 import { HeroTrust } from '../components/marketing/landing/HeroTrust.js';
 import { ValuePropositionGrid } from '../components/marketing/landing/ValuePropositionGrid.js';
 import { TargetGroupsSplit } from '../components/marketing/landing/TargetGroupsSplit.js';
@@ -40,6 +41,10 @@ export function LandingPage() {
   if (isDorflife) {
     return (
       <div data-testid="marketing-landing" data-brand-mode="dorflife">
+        <MetaTags
+          title="Digital Dorflife — Das Betriebssystem für krisenfeste Regionen"
+          description="Edge-Cloud, Mycelium-Orchestrierung und Bürger-Erstarkung. Eine offene Plattform für resiliente Kommunen und regionale Wertschöpfung."
+        />
         <DorflifeHero />
         <DorflifeProblem />
         <DorflifeLayers />
@@ -52,6 +57,7 @@ export function LandingPage() {
 
   return (
     <div data-testid="marketing-landing" data-brand-mode="standard">
+      <MetaTags />
       <HeroTrust />
       <ValuePropositionGrid />
       <TargetGroupsSplit />
