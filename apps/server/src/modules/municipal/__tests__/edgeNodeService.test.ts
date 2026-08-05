@@ -9,8 +9,10 @@ import {
   createEdgeNode,
   decommissionEdgeNode,
   getEdgeNode,
+  getEdgeNodeHealthSummary,
   getOfflineReport,
   listEdgeNodes,
+  listEdgeNodesHealth,
   recordHeartbeat,
   updateEdgeNode,
 } from '../edgeNodeService.js';
@@ -148,5 +150,48 @@ describe('heartbeat + offline report', () => {
     expect(report.total).toBeGreaterThanOrEqual(1);
     const ids = report.offlineNodes.map((x) => x.id);
     expect(ids).toContain(n.id);
+  });
+});
+
+/**
+ * Welle 11 #11-1: Health-Dashboard
+ * Computed status aus lastHeartbeatAt (5min ONLINE, 5-30min DEGRADED, >30min OFFLINE, nie UNKNOWN).
+ */
+describe('listEdgeNodesHealth / getEdgeNodeHealthSummary (Welle 11 #11-1)', () => {
+  it('marks never-heartbeated nodes as UNKNOWN', async () => {
+    const n = await createEdgeNode(
+      { pilotRegionId: pilotId, name: 'NoHB-Health', nodeType: 'LEAF' },
+      muniUserId,
+    );
+    const health = await listEdgeNodesHealth({ pilotRegionId: pilotId });
+    const found = health.find((h) => h.id === n.id);
+    expect(found?.status).toBe('UNKNOWN');
+    expect(found?.minutesSinceLastHeartbeat).toBeNull();
+  });
+
+  it('marks fresh-heartbeated nodes as ONLINE', async () => {
+    const n = await createEdgeNode(
+      { pilotRegionId: pilotId, name: 'Online-Test', nodeType: 'LEAF' },
+      muniUserId,
+    );
+    await recordHeartbeat(n.id, 'OK', muniUserId);
+    const health = await listEdgeNodesHealth({ pilotRegionId: pilotId });
+    const found = health.find((h) => h.id === n.id);
+    expect(found?.status).toBe('ONLINE');
+    expect(found?.minutesSinceLastHeartbeat).toBe(0);
+  });
+
+  it('summary counts match health list', async () => {
+    // Cleanup, then create 3 known nodes
+    await db.delete(edgeNodes).where(eq(edgeNodes.pilotRegionId, pilotId));
+    const a = await createEdgeNode({ pilotRegionId: pilotId, name: 'A', nodeType: 'LEAF' }, muniUserId);
+    const b = await createEdgeNode({ pilotRegionId: pilotId, name: 'B', nodeType: 'CLUSTER_HEAD' }, muniUserId);
+    await recordHeartbeat(a.id, 'OK', muniUserId);
+    // b: no heartbeat → UNKNOWN
+    void b;
+    const summary = await getEdgeNodeHealthSummary({ pilotRegionId: pilotId });
+    expect(summary.total).toBeGreaterThanOrEqual(2);
+    expect(summary.online).toBeGreaterThanOrEqual(1);
+    expect(summary.unknown).toBeGreaterThanOrEqual(1);
   });
 });

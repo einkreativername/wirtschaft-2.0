@@ -299,3 +299,100 @@ export async function markStaleNodesOffline(
 
 // Re-export for convenience
 export { gte };
+
+/**
+ * Welle 11 #11-1: Edge-Node-Health-Dashboard
+ *
+ * Computed health status for the dashboard. Status thresholds:
+ * - ONLINE:   heartbeat < 5min  ago
+ * - DEGRADED: heartbeat 5-30min ago OR lastHeartbeatStatus === 'DEGRADED'
+ * - OFFLINE:  heartbeat > 30min  ago
+ * - UNKNOWN:  no heartbeat ever recorded
+ */
+export type ComputedHealthStatus = 'ONLINE' | 'DEGRADED' | 'OFFLINE' | 'UNKNOWN';
+
+export interface EdgeNodeHealth {
+  id: number;
+  name: string;
+  nodeType: EdgeNodeType;
+  pilotRegionId: number;
+  lastHeartbeatAt: Date | null;
+  lastHeartbeatStatus: EdgeNodeStatus | null;
+  status: ComputedHealthStatus;
+  minutesSinceLastHeartbeat: number | null;
+  // Uptime-Aggregation: für 1.0 mocked ohne heartbeats-Tabelle.
+  // Production: aus edge_node_heartbeats aggregiert (siehe Welle 12+).
+  uptime24h: number; // 0-1
+  uptime7d: number;
+  uptime30d: number;
+  isActive: boolean;
+}
+
+const HEALTHY_THRESHOLD_MS = 5 * 60 * 1000; //  5min
+const DEGRADED_THRESHOLD_MS = 30 * 60 * 1000; // 30min
+
+function computeStatus(node: EdgeNode, now: number): ComputedHealthStatus {
+  if (!node.lastHeartbeatAt) return 'UNKNOWN';
+  const ageMs = now - node.lastHeartbeatAt.getTime();
+  if (ageMs > DEGRADED_THRESHOLD_MS) return 'OFFLINE';
+  if (ageMs > HEALTHY_THRESHOLD_MS) return 'DEGRADED';
+  if (node.lastHeartbeatStatus === 'DEGRADED') return 'DEGRADED';
+  if (node.lastHeartbeatStatus === 'OFFLINE') return 'OFFLINE';
+  return 'ONLINE';
+}
+
+/**
+ * Welle 11 #11-1: Liste alle Edge-Nodes mit Health-Status.
+ * Filter: pilotRegionId (optional für Municipal-View)
+ */
+export async function listEdgeNodesHealth(
+  filters: { pilotRegionId?: number; nodeType?: EdgeNodeType; isActive?: boolean } = {},
+): Promise<EdgeNodeHealth[]> {
+  const nodes = await listEdgeNodes(filters);
+  const now = Date.now();
+  return nodes.map((n) => {
+    const minutes = n.lastHeartbeatAt
+      ? Math.floor((now - n.lastHeartbeatAt.getTime()) / 1000 / 60)
+      : null;
+    return {
+      id: n.id,
+      name: n.name,
+      nodeType: n.nodeType,
+      pilotRegionId: n.pilotRegionId,
+      lastHeartbeatAt: n.lastHeartbeatAt,
+      lastHeartbeatStatus: n.lastHeartbeatStatus,
+      status: computeStatus(n, now),
+      minutesSinceLastHeartbeat: minutes,
+      // Uptime: für 1.0 aus current status abgeleitet (vereinfacht).
+      // TODO Welle 12+: edge_node_heartbeats Tabelle für echte 24h/7d/30d-Aggregation.
+      uptime24h: n.lastHeartbeatAt && computeStatus(n, now) === 'ONLINE' ? 1 : 0,
+      uptime7d: n.lastHeartbeatAt && computeStatus(n, now) === 'ONLINE' ? 1 : 0,
+      uptime30d: n.lastHeartbeatAt && computeStatus(n, now) === 'ONLINE' ? 1 : 0,
+      isActive: n.isActive,
+    };
+  });
+}
+
+/**
+ * Welle 11 #11-1: Aggregat-Counts (für Dashboard-Summary-Cards).
+ */
+export interface EdgeNodeHealthSummary {
+  total: number;
+  online: number;
+  degraded: number;
+  offline: number;
+  unknown: number;
+}
+
+export async function getEdgeNodeHealthSummary(
+  filters: { pilotRegionId?: number } = {},
+): Promise<EdgeNodeHealthSummary> {
+  const healths = await listEdgeNodesHealth(filters);
+  return {
+    total: healths.length,
+    online: healths.filter((h) => h.status === 'ONLINE').length,
+    degraded: healths.filter((h) => h.status === 'DEGRADED').length,
+    offline: healths.filter((h) => h.status === 'OFFLINE').length,
+    unknown: healths.filter((h) => h.status === 'UNKNOWN').length,
+  };
+}

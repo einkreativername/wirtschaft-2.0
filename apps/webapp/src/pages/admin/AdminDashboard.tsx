@@ -27,6 +27,12 @@ export function AdminDashboard() {
               Users
             </Link>
           </Button>
+          <Button asChild variant="outline" data-testid="nav-edge-nodes">
+            <Link to="/admin/edge-nodes">
+              <span className="material-symbols-outlined text-base mr-1">sensors</span>
+              Edge-Nodes
+            </Link>
+          </Button>
           <Button asChild variant="outline" data-testid="nav-verifications">
             <Link to="/admin/verifications">
               <span className="material-symbols-outlined text-base mr-1">verified_user</span>

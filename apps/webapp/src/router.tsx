@@ -25,6 +25,7 @@ import { FavoritesPage } from './pages/favorites/FavoritesPage.js';
 import { MessagesPage } from './pages/messages/MessagesPage.js';
 import { AdminDashboard } from './pages/admin/AdminDashboard.js';
 import { UserManagement } from './pages/admin/UserManagement.js';
+import { EdgeNodesPage } from './pages/admin/EdgeNodes.js';
 import { ProducerVerification } from './pages/admin/ProducerVerification.js';
 import { ProductModeration } from './pages/admin/ProductModeration.js';
 import { PickupLocationModeration } from './pages/admin/PickupLocationModeration.js';
@@ -222,6 +223,14 @@ function AnimatedRoutes() {
             element={
               <AdminGuard>
                 <UserManagement />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/edge-nodes"
+            element={
+              <AdminGuard>
+                <EdgeNodesPage />
               </AdminGuard>
             }
           />
