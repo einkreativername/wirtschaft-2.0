@@ -1,0 +1,40 @@
+<mjml>
+  <mj-head>
+    <mj-title>Bestellung bestätigt</mj-title>
+    <mj-attributes>
+      <mj-all font-family="Inter, system-ui, sans-serif" />
+      <mj-text font-size="15px" line-height="1.6" color="#1f2937" />
+      <mj-button background-color="#347356" color="white" font-weight="bold" border-radius="6px" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f9fafb" width="600px">
+    <mj-section background-color="#347356" padding="24px">
+      <mj-column>
+        <mj-text color="white" font-size="22px" font-weight="bold" align="center">
+          WIRtschaft
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="white" padding="32px 24px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="bold">Hallo {{ consumerName }},</mj-text>
+        <mj-text>
+          deine Bestellung <strong>#{{ orderId }}</strong> bei <strong>{{ groupName }}</strong> wurde bestätigt.
+        </mj-text>
+        <mj-text font-size="14px" color="#6b7280">
+          Gesamtbetrag: <strong>{{ totalCents }} €</strong>
+        </mj-text>
+        <mj-button href="{{ orderUrl }}" padding-top="16px">
+          Bestellung ansehen
+        </mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="16px 24px">
+      <mj-column>
+        <mj-text font-size="12px" color="#9ca3af" align="center">
+          WIRtschaft — Regional. Direkt. Fair. · support@wirtschaft.knaux.eu
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>
