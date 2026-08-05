@@ -4,6 +4,7 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { updateGroup, listMembers, inviteMemberByEmail, changeMemberRole, removeMember } from '../modules/groups/groupService.js'; // eslint-disable-line @typescript-eslint/no-unused-vars
 import { createPickupLocation, listPickupLocationsForGroup } from '../modules/pickup/pickupService.js';
 import { getGroupStats } from '../modules/groups/groupStatsService.js';
+import { activityService } from '../modules/activity/activityService.js';
 import { db } from '../db/client.js';
 import { products } from '../db/schema.js';
 import { eq, and, isNull } from 'drizzle-orm';
@@ -128,6 +129,26 @@ groupRouter.post('/:id/pickup-locations', requireAuthMw, async (req, res) => {
     const input = pickupLocationBody.parse(req.body);
     const loc = await createPickupLocation(Number((req as AuthenticatedRequest).user.sub), groupId, input);
     res.status(201).json(loc);
+  } catch (err) { handleError(err, res); }
+});
+
+// Welle 11 #11-9: Activity-Feed einer Group
+groupRouter.get('/:id/activity', async (req, res) => {
+  try {
+    const groupId = Number(req.params.id);
+    if (!Number.isInteger(groupId) || groupId <= 0) {
+      return sendError(res, 400, 'Invalid group id', 'BAD_REQUEST');
+    }
+    const query = z
+      .object({
+        limit: z.coerce.number().int().min(1).max(50).optional(),
+        beforeId: z.coerce.number().int().positive().optional(),
+        type: z.enum(['product_created', 'product_updated', 'review_received', 'order_received', 'milestone_orders_100', 'milestone_reviews_50']).optional(),
+        since: z.coerce.date().optional(),
+      })
+      .parse(req.query);
+    const items = await activityService.listForGroup(groupId, query);
+    res.json({ items, nextBeforeId: items.length > 0 ? items[items.length - 1]!.id : null });
   } catch (err) { handleError(err, res); }
 });
 

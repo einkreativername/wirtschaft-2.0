@@ -120,6 +120,20 @@ export const productService = {
       .returning();
     if (!product) throw new ProductNotFoundError('Failed to create product', 500 as never);
 
+    // Welle 11 #11-9: Activity-Event recorden (idempotent über productId als dedupeKey)
+    try {
+      const { activityService } = await import('../activity/activityService.js');
+      await activityService.record({
+        groupId: input.groupId,
+        type: 'product_created',
+        payload: { productId: product.id, name: input.name, slug },
+        dedupeKey: `product-${product.id}`,
+      });
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('productService.createProduct: activity.record failed:', err);
+    }
+
     // Welle 11 #11-7: Notify alle User, die die Group favorisiert haben
     // Fire-and-forget: blockiert den Caller nicht bei Push-Latenz
     try {

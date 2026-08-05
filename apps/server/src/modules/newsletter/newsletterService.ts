@@ -10,7 +10,8 @@
  * "already_subscribed" zurück, ohne neuen Token / Email zu generieren.
  */
 import { randomBytes } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and as _and, eq, sql } from 'drizzle-orm';
+void _and; // kept for future filter use (e.g. multi-tenant scoping)
 import { z } from 'zod';
 import { db } from '../../db/client.js';
 import { newsletterSubscribers, type NewsletterStatus } from '../../db/schema.js';
