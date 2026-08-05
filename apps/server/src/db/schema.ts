@@ -426,6 +426,20 @@ export const reviews = pgTable('reviews', {
 export type Review = typeof reviews.$inferSelect;
 export type NewReview = typeof reviews.$inferInsert;
 
+// ─── Review-Helpful-Votes (Welle 11 #11-8) ──────────────
+export const reviewHelpfulVotes = pgTable('review_helpful_votes', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  reviewId: bigint('review_id', { mode: 'number' }).notNull().references(() => reviews.id, { onDelete: 'cascade' }),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  reviewIdx: index('idx_review_helpful_review').on(t.reviewId),
+  userIdx: index('idx_review_helpful_user').on(t.userId),
+  unique: uniqueIndex('uq_review_helpful_review_user').on(t.reviewId, t.userId),
+}));
+
+export type ReviewHelpfulVote = typeof reviewHelpfulVotes.$inferSelect;
+
 // ─── Favorites (Welle 7 Plan 03) ────────────────────────
 
 /**

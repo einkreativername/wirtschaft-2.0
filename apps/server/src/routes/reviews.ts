@@ -2,15 +2,17 @@
  * Review-Routes (Welle 7 Plan 02)
  *
  * - POST   /products/:id/reviews    — Neues Review (auth)
- * - GET    /products/:id/reviews    — Liste paginiert (public)
+ * - GET    /products/:id/reviews    — Liste paginiert + sort (public)
  * - GET    /products/:id/rating     — Aggregate (public)
  * - GET    /users/me/reviews        — Eigene Reviews (auth)
  * - DELETE /reviews/:id             — Eigenes Review löschen (auth)
+ * - POST   /reviews/:id/helpful     — Helpful-Toggle (auth) — Welle 11 #11-8
  */
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { reviewService } from '../modules/reviews/reviewService.js';
+import { toggleHelpful } from '../modules/reviews/reviewHelpfulService.js';
 import { sendError, NotFoundError, ForbiddenError, BadRequestError, ConflictError } from '../lib/error.js';
 
 export const reviewRouter: Router = Router();
@@ -60,8 +62,10 @@ reviewRouter.get('/products/:id/reviews', async (req, res) => {
     }
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(50, Math.max(1, Number(req.query.limit ?? 10)));
-    const result = await reviewService.listForProduct(productId, page, limit);
-    res.json({ ...result, page, limit });
+    // Welle 11 #11-8: sort=newest (default) | helpful
+    const sort = req.query.sort === 'helpful' ? 'helpful' : 'newest';
+    const result = await reviewService.listForProduct(productId, page, limit, sort);
+    res.json({ ...result, page, limit, sort });
   } catch (err) {
     handleError(err, res);
   }
@@ -111,6 +115,21 @@ reviewRouter.delete('/reviews/:id', requireAuthMw, async (req, res) => {
     const isAdmin = (req as AuthenticatedRequest).user.role === 'ADMIN';
     await reviewService.delete(userId, reviewId, isAdmin);
     res.status(204).end();
+  } catch (err) {
+    handleError(err, res);
+  }
+});
+
+// Welle 11 #11-8: Helpful-Toggle
+reviewRouter.post('/reviews/:id/helpful', requireAuthMw, async (req, res) => {
+  try {
+    const reviewId = Number(req.params.id);
+    if (!Number.isFinite(reviewId) || reviewId <= 0) {
+      return sendError(res, 400, 'Invalid review id', 'BAD_REQUEST');
+    }
+    const userId = Number((req as AuthenticatedRequest).user.sub);
+    const result = await toggleHelpful(reviewId, userId);
+    res.json({ helpful: result.helpful, count: result.count });
   } catch (err) {
     handleError(err, res);
   }
