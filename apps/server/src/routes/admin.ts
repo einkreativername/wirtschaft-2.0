@@ -216,6 +216,27 @@ adminRouter.get('/audit-log', async (req: Request, res: Response, next: NextFunc
   }
 });
 
+// Welle 11 #11-6 — Plausible Analytics Proxy
+adminRouter.get('/analytics/plausible', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        period: z.enum(['7d', '30d', 'day', 'month']).default('7d'),
+        event: z.string().max(64).optional(),
+      })
+      .parse(req.query);
+    const { getTopEvents } = await import('../modules/analytics/plausibleService.js');
+    const result = await getTopEvents(query.period, query.event);
+    res.json(result);
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());
+      return;
+    }
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
 adminRouter.get('/groups', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const query = z

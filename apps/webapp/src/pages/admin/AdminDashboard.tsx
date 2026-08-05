@@ -33,6 +33,12 @@ export function AdminDashboard() {
               Edge-Nodes
             </Link>
           </Button>
+          <Button asChild variant="outline" data-testid="nav-analytics">
+            <Link to="/admin/analytics">
+              <span className="material-symbols-outlined text-base mr-1">monitoring</span>
+              Analytics
+            </Link>
+          </Button>
           <Button asChild variant="outline" data-testid="nav-verifications">
             <Link to="/admin/verifications">
               <span className="material-symbols-outlined text-base mr-1">verified_user</span>
