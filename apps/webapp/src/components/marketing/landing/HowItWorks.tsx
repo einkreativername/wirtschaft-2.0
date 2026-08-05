@@ -10,7 +10,7 @@ export function HowItWorks() {
             <div className="mx-auto h-14 w-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
               <span className="material-symbols-outlined text-3xl">{s.icon}</span>
             </div>
-            <p className="text-xs font-semibold text-primary uppercase tracking-wide">
+            <p className="text-xs font-semibold text-primary-foreground uppercase tracking-wide bg-primary px-3 py-1 rounded-full inline-block">
               Schritt {s.step}
             </p>
             <h3 className="text-xl font-semibold">{s.title}</h3>
