@@ -3,6 +3,8 @@
  *
  * Verwendung in ProductDetail:
  *   <ReviewsSection productId={product.id} />
+ *
+ * Welle 11 #11-8: Helpful-Votes (Toggle-Button + Sort-Option `helpful`).
  */
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
@@ -10,6 +12,7 @@ import {
   useProductReviews,
   useProductRating,
   useCreateReview,
+  useToggleHelpful,
   type ReviewWithUser,
 } from '@/lib/reviews';
 import { ApiError } from '@/lib/api';
@@ -25,10 +28,12 @@ interface ReviewsSectionProps {
 }
 
 export function ReviewsSection({ productId }: ReviewsSectionProps) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { data: ratingData } = useProductRating(productId);
-  const { data: reviewsData, isLoading } = useProductReviews(productId, 1, 10);
+  const [sort, setSort] = useState<'newest' | 'helpful'>('newest');
+  const { data: reviewsData, isLoading } = useProductReviews(productId, 1, 10, sort);
   const [writeOpen, setWriteOpen] = useState(false);
+  const toggleHelpful = useToggleHelpful();
 
   const rating = ratingData?.rating;
   const reviews = reviewsData?.items ?? [];
@@ -107,11 +112,51 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
           </CardContent>
         </Card>
       ) : (
-        <ul className="space-y-3" data-testid="reviews-list">
-          {reviews.map((r) => (
-            <ReviewCard key={r.id} review={r} />
-          ))}
-        </ul>
+        <>
+          {/* Welle 11 #11-8: Sort-Option (Newest / Hilfreich) */}
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-sm text-muted-foreground">
+              {total} {total === 1 ? 'Bewertung' : 'Bewertungen'}
+            </p>
+            <div
+              className="flex items-center gap-2"
+              role="group"
+              aria-label="Sortierung"
+            >
+              <span className="text-xs text-muted-foreground">Sortieren nach:</span>
+              <Button
+                variant={sort === 'newest' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setSort('newest')}
+                aria-pressed={sort === 'newest'}
+                data-testid="reviews-sort-newest"
+              >
+                Neueste
+              </Button>
+              <Button
+                variant={sort === 'helpful' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setSort('helpful')}
+                aria-pressed={sort === 'helpful'}
+                data-testid="reviews-sort-helpful"
+              >
+                Hilfreichste
+              </Button>
+            </div>
+          </div>
+          <ul className="space-y-3" data-testid="reviews-list">
+            {reviews.map((r) => (
+              <ReviewCard
+                key={r.id}
+                review={r}
+                isOwnReview={user?.id === r.userId}
+                isAuthenticated={isAuthenticated}
+                onToggleHelpful={() => toggleHelpful.mutate(r.id)}
+                isPending={toggleHelpful.isPending}
+              />
+            ))}
+          </ul>
+        </>
       )}
 
       {total > 10 && (
@@ -123,8 +168,21 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
   );
 }
 
-function ReviewCard({ review }: { review: ReviewWithUser }) {
+function ReviewCard({
+  review,
+  isOwnReview,
+  isAuthenticated,
+  onToggleHelpful,
+  isPending,
+}: {
+  review: ReviewWithUser;
+  isOwnReview: boolean;
+  isAuthenticated: boolean;
+  onToggleHelpful: () => void;
+  isPending: boolean;
+}) {
   const name = [review.userFirstName, review.userLastName].filter(Boolean).join(' ') || 'Anonym';
+  const count = review.helpfulCount ?? 0;
   return (
     <li data-testid={`review-${review.id}`}>
       <Card>
@@ -140,6 +198,36 @@ function ReviewCard({ review }: { review: ReviewWithUser }) {
           </div>
           {review.body && <p className="text-sm text-muted-foreground mt-2">{review.body}</p>}
           <p className="text-xs text-muted-foreground mt-2">— {name}</p>
+          {/* Welle 11 #11-8: Helpful-Toggle */}
+          <div className="flex items-center gap-2 mt-3 pt-3 border-t">
+            <Button
+              variant={review.votedHelpful ? 'default' : 'outline'}
+              size="sm"
+              onClick={onToggleHelpful}
+              disabled={!isAuthenticated || isOwnReview || isPending}
+              data-testid={`review-helpful-${review.id}`}
+              aria-label={review.votedHelpful ? 'Hilfreich-Markierung entfernen' : 'Als hilfreich markieren'}
+              aria-pressed={review.votedHelpful ?? false}
+            >
+              <span className="material-symbols-outlined text-base mr-1" aria-hidden="true">
+                {review.votedHelpful ? 'thumb_up' : 'thumb_up_off'}
+              </span>
+              Hilfreich
+            </Button>
+            <span
+              className="text-sm text-muted-foreground"
+              data-testid={`review-helpful-count-${review.id}`}
+            >
+              {count === 0
+                ? 'Noch niemand fand das hilfreich'
+                : `${count} fanden das hilfreich`}
+            </span>
+            {isOwnReview && (
+              <span className="text-xs text-muted-foreground italic ml-auto">
+                Eigene Review
+              </span>
+            )}
+          </div>
         </CardContent>
       </Card>
     </li>

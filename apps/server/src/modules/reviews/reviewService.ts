@@ -34,6 +34,8 @@ export interface ReviewWithUser {
   createdAt: Date;
   userFirstName: string | null;
   userLastName: string | null;
+  // Welle 11 #11-8: helpful-count (aus LEFT JOIN mit Aggregate)
+  helpfulCount?: number;
 }
 
 export interface ProductRating {
@@ -47,6 +49,16 @@ export interface ProductRating {
   count3: number;
   count2: number;
   count1: number;
+}
+
+export async function getReviewById(id: number) {
+  const [row] = await db
+    .select()
+    .from(reviews)
+    .where(and(eq(reviews.id, id), isNull(reviews.deletedAt)))
+    .limit(1);
+  if (!row) throw new NotFoundError(`Review ${id} not found`);
+  return row;
 }
 
 export const reviewService = {
@@ -125,19 +137,34 @@ export const reviewService = {
   /**
    * Listet alle Reviews für ein Produkt (paginiert).
    */
-  async listForProduct(productId: number, page = 1, limit = 10): Promise<{ items: ReviewWithUser[]; total: number }> {
+  async listForProduct(
+    productId: number,
+    page = 1,
+    limit = 10,
+    sort: 'newest' | 'helpful' = 'newest',
+  ): Promise<{ items: ReviewWithUser[]; total: number }> {
     const offset = (page - 1) * limit;
+    const orderByClause =
+      sort === 'helpful'
+        ? sql`ORDER BY helpful_count DESC NULLS LAST, r.created_at DESC`
+        : sql`ORDER BY r.created_at DESC`;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
     const itemsResult: any = await db.execute(sql`
       SELECT
         r.id, r.product_id AS "productId", r.user_id AS "userId",
         r.rating, r.title, r.body, r.created_at AS "createdAt",
-        u.first_name AS "userFirstName", u.last_name AS "userLastName"
+        u.first_name AS "userFirstName", u.last_name AS "userLastName",
+        COALESCE(hv.cnt, 0)::INTEGER AS "helpfulCount"
       FROM wirtschaft2.reviews r
       JOIN wirtschaft2.users u ON u.id = r.user_id
+      LEFT JOIN (
+        SELECT review_id, COUNT(*) AS cnt
+        FROM wirtschaft2.review_helpful_votes
+        GROUP BY review_id
+      ) hv ON hv.review_id = r.id
       WHERE r.product_id = ${productId} AND r.deleted_at IS NULL
-      ORDER BY r.created_at DESC
+      ${orderByClause}
       LIMIT ${limit} OFFSET ${offset}
     `);
     const items = Array.isArray(itemsResult) ? itemsResult : (itemsResult.rows ?? []);

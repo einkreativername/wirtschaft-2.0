@@ -17,6 +17,10 @@ export interface ReviewWithUser {
   createdAt: string;
   userFirstName: string | null;
   userLastName: string | null;
+  // Welle 11 #11-8: helpful-count (vom Backend aus LEFT-JOIN mit Aggregate)
+  helpfulCount?: number;
+  // Welle 11 #11-8: hat der aktuelle User hilfreich markiert?
+  votedHelpful?: boolean;
 }
 
 export interface ProductRating {
@@ -38,11 +42,16 @@ async function publicFetch<T>(path: string): Promise<T> {
   return res.json();
 }
 
-export function useProductReviews(productId: number, page = 1, limit = 10) {
+export function useProductReviews(
+  productId: number,
+  page = 1,
+  limit = 10,
+  sort: 'newest' | 'helpful' = 'newest',
+) {
   return useQuery({
-    queryKey: ['reviews', productId, page, limit],
-    queryFn: () => publicFetch<{ items: ReviewWithUser[]; total: number; page: number; limit: number }>(
-      `/products/${productId}/reviews?page=${page}&limit=${limit}`
+    queryKey: ['reviews', productId, page, limit, sort],
+    queryFn: () => publicFetch<{ items: ReviewWithUser[]; total: number; page: number; limit: number; sort: string }>(
+      `/products/${productId}/reviews?page=${page}&limit=${limit}&sort=${sort}`
     ),
   });
 }
@@ -90,6 +99,21 @@ export function useDeleteReview() {
       qc.invalidateQueries({ queryKey: ['reviews'] });
       qc.invalidateQueries({ queryKey: ['product-rating'] });
       qc.invalidateQueries({ queryKey: ['my-reviews'] });
+    },
+  });
+}
+
+// Welle 11 #11-8: Helpful-Toggle
+export function useToggleHelpful() {
+  const { api } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (reviewId: number) =>
+      api.request<{ helpful: boolean; count: number }>(`/reviews/${reviewId}/helpful`, {
+        method: 'POST',
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['reviews'] });
     },
   });
 }
