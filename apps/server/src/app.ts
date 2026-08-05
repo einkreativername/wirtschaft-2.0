@@ -25,6 +25,7 @@ import { adminRouter } from './routes/admin.js';
 import { edgeNodesAdminRouter, edgeNodesMunicipalRouter } from './routes/edgeNodes.js';
 import { publicRouter } from './routes/public.js';
 import { municipalRouter } from './routes/municipal.js';
+import { newsletterRouter, adminNewsletterRouter } from './routes/newsletter.js';
 import { logger } from './lib/logger.js';
 import { getLiveness, getReadiness } from './lib/health.js';
 
@@ -169,6 +170,10 @@ export function createApp(): Express {
 
   // Public routes (no auth) — beta signup, public status
   app.use('/', publicRouter);
+  // Newsletter (Welle 11 #11-5) — public subscribe/verify/unsubscribe
+  app.use('/', newsletterRouter);
+  // Admin newsletter stats
+  app.use('/', adminNewsletterRouter);
 
   // Municipal dashboard (MUNICIPAL | ADMIN)
   app.use('/municipal', municipalRouter);

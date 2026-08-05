@@ -2,31 +2,44 @@ import { useState } from 'react';
 import { Button } from '../../ui/button.js';
 import { Input } from '../../ui/input.js';
 import { landingDe } from '../../../content/landing/content.js';
+import { PlausibleEvent } from '../../../lib/plausible.js';
 
 const API_BASE = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? 'http://localhost:3001';
 const t = landingDe.newsletter;
 
-/** Newsletter reuses beta-signup endpoint with CONSUMER interest */
+/** Newsletter mit Double-Opt-In (Welle 11 #11-5).
+ *  Endpoint: POST /api/newsletter/subscribe — schickt Verification-Email.
+ *  Verify-Page: GET /api/newsletter/verify?token=... (vom Email-Link).
+ */
 export function NewsletterCTA() {
   const [email, setEmail] = useState('');
   const [ok, setOk] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    setError(null);
     try {
-      await fetch(`${API_BASE}/public/beta-signup`, {
+      const res = await fetch(`${API_BASE}/api/newsletter/subscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email,
-          roleInterest: 'CONSUMER',
-          message: 'newsletter',
+          locale: 'de',
+          source: 'landing',
         }),
       });
+      if (!res.ok) {
+        setError('Anmeldung fehlgeschlagen. Bitte versuche es erneut.');
+        return;
+      }
       setOk(true);
       setEmail('');
+      PlausibleEvent.newsletterSubscribed();
+    } catch {
+      setError('Netzwerkfehler. Bitte versuche es erneut.');
     } finally {
       setLoading(false);
     }
@@ -38,8 +51,8 @@ export function NewsletterCTA() {
         <h2 className="text-3xl font-bold">{t.title}</h2>
         <p className="text-muted-foreground">{t.subtitle}</p>
         {ok ? (
-          <p className="text-primary font-medium" role="status">
-            Danke — du bist auf der Liste.
+          <p className="text-primary font-medium" role="status" data-testid="newsletter-success">
+            Danke! Bitte bestätige deine Email — wir haben dir einen Link geschickt.
           </p>
         ) : (
           <form
@@ -61,6 +74,11 @@ export function NewsletterCTA() {
             </Button>
           </form>
         )}
+        {error ? (
+          <p className="text-sm text-destructive" role="alert" data-testid="newsletter-error">
+            {error}
+          </p>
+        ) : null}
         <p className="text-xs text-muted-foreground">{t.privacy}</p>
       </div>
     </section>
