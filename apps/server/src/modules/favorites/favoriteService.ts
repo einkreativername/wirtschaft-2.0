@@ -182,4 +182,77 @@ export const favoriteService = {
         ),
       );
   },
+
+  /**
+   * Welle 11 #11-7: Notify alle User, die diese Group favorisiert haben,
+   * dass ein neues Produkt gepostet wurde.
+   *
+   * - Rate-Limit: max 1 pro Group pro User pro 24h
+   * - User-Setting `notify_on_favorite_group_new_product = false` → skip
+   * - Fire-and-forget: Errors werden geloggt, blockieren den Aufrufer nicht
+   */
+  async notifyProductCreated(args: {
+    productId: number;
+    productName: string;
+    groupId: number;
+    groupName: string;
+  }): Promise<{ notified: number; skipped: number }> {
+    const { productId, productName, groupId, groupName } = args;
+    let notified = 0;
+    let skipped = 0;
+
+    // Fans (User mit favorite für diese Group)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
+    const fansResult: any = await db.execute(sql`
+      SELECT f.user_id, u.notify_on_favorite_group_new_product
+      FROM wirtschaft2.favorites f
+      JOIN wirtschaft2.users u ON u.id = f.user_id
+      WHERE f.target_type = 'group' AND f.target_id = ${groupId}
+        AND u.is_active = true
+        AND u.deleted_at IS NULL
+    `);
+    const fans = Array.isArray(fansResult) ? fansResult : (fansResult.rows ?? []);
+
+    if (fans.length === 0) return { notified, skipped };
+
+    const { notificationService } = await import('../notifications/notificationService.js');
+    const linkKey = String(groupId);
+
+    for (const fan of fans) {
+      const userId = Number(fan.user_id);
+      const wantsNotif = fan.notify_on_favorite_group_new_product !== false;
+      if (!wantsNotif) {
+        skipped += 1;
+        continue;
+      }
+
+      // Rate-Limit: bereits in den letzten 24h benachrichtigt?
+      const already = await notificationService.hasRecentNotification(
+        userId,
+        'favorite_group_new_product',
+        linkKey,
+        24,
+      );
+      if (already) {
+        skipped += 1;
+        continue;
+      }
+
+      try {
+        await notificationService.createAndPush(userId, {
+          userId,
+          type: 'favorite_group_new_product',
+          title: `Neues Produkt: ${productName}`,
+          body: `${groupName} hat ein neues Produkt veröffentlicht`,
+          link: `/products/${productId}`,
+        });
+        notified += 1;
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.warn(`favoriteService.notifyProductCreated failed for user ${userId}:`, err);
+        skipped += 1;
+      }
+    }
+    return { notified, skipped };
+  },
 };

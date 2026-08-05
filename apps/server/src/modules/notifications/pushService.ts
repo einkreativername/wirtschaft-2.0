@@ -41,6 +41,8 @@ export interface PushPayload {
     url?: string;
     orderId?: string | number;
     messageId?: string | number;
+    productId?: string | number;
+    notificationId?: string | number;
     type?: string;
   };
   actions?: Array<{ action: string; title: string; icon?: string }>;
@@ -243,5 +245,11 @@ export const PushTypes = {
     body: 'Die Beta ist live — entdecke regionale Produkte in deiner Nähe.',
     tag: 'beta-launch',
     data: { type: 'beta_launch', url: '/discover' },
+  }),
+  favoriteGroupNewProduct: (productName: string, groupName: string, productId: number): PushPayload => ({
+    title: `Neues Produkt: ${productName}`,
+    body: `${groupName} hat ein neues Produkt veröffentlicht`,
+    tag: `favorite-group-new-product-${productId}`,
+    data: { type: 'favorite_group_new_product', productId, url: `/products/${productId}` },
   }),
 } as const;
