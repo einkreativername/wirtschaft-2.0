@@ -29,8 +29,13 @@ Welle 10 hat die User-Administration für "Digital Dorflife" komplettiert. Welle
 | # | Plan | Block | Schätzung | Status |
 |---|------|-------|-----------|--------|
 | 11-1 | Edge-Node-Health-Dashboard | A | 1 Tag | ✅ DONE (PR #4) |
-| 11-2 | Pilot-Region-Notifications | A | 0.5 Tage | TODO |
+<<<<<<< HEAD
+| 11-2 | Pilot-Region-Notifications | A | 0.5 Tage | ✅ DONE (PR folgt) |
 | 11-3 | Audit-Log-Search-UI | A | 0.5 Tage | TODO |
+=======
+| 11-2 | Pilot-Region-Notifications | A | 0.5 Tage | ✅ DONE (PR folgt) |
+| 11-3 | Audit-Log-Search-UI | A | 0.5 Tage | ✅ DONE (PR folgt) |
+>>>>>>> 7d553252 (feat(welle-11-02): Pilot-Region-Notifications (Email bei ACTIVE/ARCHIVED))
 | 11-4 | Email-Templates (MJML) | B | 1.5 Tage | TODO |
 | 11-5 | Newsletter-Subscribe-UI | B | 0.5 Tage | TODO |
 | 11-6 | Plausible Custom Events UI | B | 0.5 Tage | TODO |

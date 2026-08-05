@@ -289,9 +289,10 @@ municipalRouter.post(
       const body = z
         .object({
           to: z.enum(['PENDING', 'APPROVED', 'ACTIVE', 'ARCHIVED']),
+          reason: z.string().max(500).optional(), // Welle 11 #11-2: optional reason
         })
         .parse(req.body);
-      const pilot = await transitionPilotStatus(id, body.to, currentUser(req).id);
+      const pilot = await transitionPilotStatus(id, body.to, currentUser(req).id, body.reason ?? null);
       res.json({ pilot });
     } catch (err) {
       if (err instanceof z.ZodError) {

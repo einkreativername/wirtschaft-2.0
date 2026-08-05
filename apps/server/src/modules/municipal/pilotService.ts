@@ -175,6 +175,7 @@ export async function transitionPilotStatus(
   id: number,
   to: PilotStatus,
   actorId: number,
+  reason: string | null = null, // Welle 11 #11-2: optional reason (für ARCHIVED-Email)
 ): Promise<PilotRegion> {
   const current = await getPilotRegion(id);
   if (!TRANSITIONS[current.status].includes(to)) {
@@ -203,9 +204,23 @@ export async function transitionPilotStatus(
     action: 'pilot.status_change',
     targetType: 'pilot_region',
     targetId: id,
-    metadata: { from: current.status, to },
+    metadata: { from: current.status, to, reason: reason ?? null },
   });
-  logger.info({ actorId, pilotId: id, from: current.status, to }, 'pilot status changed');
+  logger.info({ actorId, pilotId: id, from: current.status, to, reason }, 'pilot status changed');
+
+  // Welle 11 #11-2: Email-Trigger für ACTIVE + ARCHIVED (non-blocking)
+  if (to === 'ACTIVE' || to === 'ARCHIVED') {
+    try {
+      const { emailService } = await import('../notifications/emailService.js');
+      // Locale aus MunicipalProfile (TODO Welle 12+: User-Profile-Locale)
+      // Default: 'de' für deutsche Pilot-Regionen
+      await emailService.sendPilotStatusEmail(id, to, reason, 'de');
+    } catch (err) {
+      // Bereits im emailService geloggt; hier nur zusätzlich
+      logger.error({ err, pilotId: id, to }, 'pilot status email trigger failed (non-blocking)');
+    }
+  }
+
   return row;
 }
 
