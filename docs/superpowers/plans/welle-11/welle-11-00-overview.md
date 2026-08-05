@@ -41,7 +41,7 @@ Welle 10 hat die User-Administration für "Digital Dorflife" komplettiert. Welle
 | 11-6 | Plausible Custom Events UI | B | 0.5 Tage | TODO |
 | 11-7 | Favorites-Notifications | C | 0.5 Tage | TODO |
 | 11-8 | Review-Helpful-Votes | C | 0.5 Tage | ✅ DONE (PR folgt) |
-| 11-9 | Producer-Group-Activity-Feed | C | 1 Tag | TODO |
+| 11-9 | Producer-Group-Activity-Feed | C | 1 Tag | ✅ DONE (PR #11) |
 
 ## Tech-Stack
 
