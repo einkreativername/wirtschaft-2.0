@@ -41,6 +41,10 @@ export const env = {
   SMTP_USER: process.env.SMTP_USER ?? '',
   SMTP_PASSWORD: process.env.SMTP_PASSWORD ?? '',
   SMTP_FROM: process.env.SMTP_FROM ?? 'noreply@wirtschaft.local',
+
+  // Plausible Analytics (Welle 11 #11-6)
+  PLAUSIBLE_API_KEY: process.env.PLAUSIBLE_API_KEY ?? '',
+  PLAUSIBLE_SITE_ID: process.env.PLAUSIBLE_SITE_ID ?? '',
 };
 
 // Production-Warnings (silent in test/dev)
