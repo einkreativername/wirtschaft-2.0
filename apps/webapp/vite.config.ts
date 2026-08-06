@@ -2,7 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { imagetools } from 'vite-imagetools';
 import { VitePWA } from 'vite-plugin-pwa';
+import { visualizer } from 'rollup-plugin-visualizer';
 import path from 'node:path';
+
+// Welle 11 #11-D.4: Bundle-Visualizer nur in Production-Builds (oder wenn ANALYZE=true)
+// erzeugt dist/stats.html als interaktive Treemap mit gzip + brotli Spalten.
+const shouldVisualize =
+  process.env.NODE_ENV === 'production' || process.env.ANALYZE === 'true';
 
 export default defineConfig({
   plugins: [
@@ -87,6 +93,18 @@ export default defineConfig({
         enabled: false, // Service-Worker nur in Production
       },
     }),
+    // Welle 11 #11-D.4: Bundle-Visualizer (Treemap mit gzip + brotli Spalten)
+    // Aktiv in Production-Builds oder wenn ANALYZE=true gesetzt ist.
+    ...(shouldVisualize
+      ? [
+          visualizer({
+            filename: 'dist/stats.html',
+            gzipSize: true,
+            brotliSize: true,
+            template: 'treemap',
+          }),
+        ]
+      : []),
   ],
   resolve: {
     alias: {
