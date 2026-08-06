@@ -1,19 +1,35 @@
 /**
- * Public (unauthenticated) routes — Welle 6
+ * Public (unauthenticated) routes — Welle 6 + Welle Branding #B.12
  * POST /public/beta-signup
- * GET  /public/status  (aggregates health for Status page)
+ * GET  /public/status         (aggregates health for Status page)
+ * GET  /public/settings       (public-readable settings)
+ * GET  /public/regions        (Welle Branding #B.12: list ACTIVE pilot regions with 48h-offline status)
+ * GET  /public/regions/:slug  (Welle Branding #B.12: detail incl. edge-node health)
  */
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
-import { sendError, DomainError } from '../lib/error.js';
+import { sendError, DomainError, NotFoundError } from '../lib/error.js';
 import { createBetaSignup } from '../modules/beta/betaSignupService.js';
 import { getReadiness, getLiveness } from '../lib/health.js';
+import {
+  getPublicRegionBySlug,
+  listPublicRegions,
+} from '../modules/municipal/publicRegionService.js';
+import { createRateLimiter } from '../middleware/rate-limit.js';
 
 export const publicRouter: Router = Router();
 
 const SERVICE = 'wirtschaft-server';
 const VERSION = '0.1.0';
 const startTime = Date.now();
+
+// Welle Branding #B.12: 60 req/min/IP für die öffentliche Regions-Liste.
+// Marketing-Page, frische Daten nicht kritisch — drosselt Scraping.
+const publicRegionsRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  max: 60,
+  redisPrefix: 'rl:public-regions:',
+});
 
 publicRouter.post('/public/beta-signup', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -72,3 +88,42 @@ publicRouter.get('/public/settings', async (_req: Request, res: Response, next: 
     next(err);
   }
 });
+
+// Welle Branding #B.12: Public Pilot-Region-Liste mit 48h-Offline-Status
+publicRouter.get(
+  '/public/regions',
+  publicRegionsRateLimit,
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const regions = await listPublicRegions();
+      res.json({ regions });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// Welle Branding #B.12: Public Pilot-Region-Detail
+publicRouter.get(
+  '/public/regions/:slug',
+  publicRegionsRateLimit,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const slug = req.params['slug'];
+      if (typeof slug !== 'string' || !/^[a-z0-9-]{2,64}$/.test(slug)) {
+        return sendError(res, 400, 'Invalid slug', 'VALIDATION');
+      }
+      try {
+        const region = await getPublicRegionBySlug(slug);
+        res.json({ region });
+      } catch (err) {
+        if (err instanceof NotFoundError) {
+          return sendError(res, 404, err.message, 'NOT_FOUND');
+        }
+        throw err;
+      }
+    } catch (err) {
+      next(err);
+    }
+  },
+);

@@ -44,6 +44,7 @@ import { PlatformSettingsPage } from './pages/admin/PlatformSettings.js';
 import { MediaLibraryPage } from './pages/admin/MediaLibrary.js';
 import { AnalyticsPage } from './pages/admin/Analytics.js';
 import { MunicipalDashboard } from './pages/municipal/MunicipalDashboard.js';
+import { PublicRegionsPage } from './pages/dorflife/PublicRegionsPage.js';
 import { RoleGuard } from './lib/RoleGuard.js';
 
 function BlogPostRoute() {
@@ -318,6 +319,7 @@ function AnimatedRoutes() {
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="/help/offline" element={<HelpOfflinePage />} />
+          <Route path="/dorflife/regions" element={<PublicRegionsPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogPostRoute />} />
           <Route path="*" element={<Navigate to="/" replace />} />

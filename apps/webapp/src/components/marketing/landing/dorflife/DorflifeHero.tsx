@@ -1,6 +1,7 @@
 import { Button } from '../../../ui/button.js';
 import { DorflifeLogo } from '../../../branding/DorflifeLogo.js';
 import { dorflifeContent } from '../../../../content/landing/dorflife-content.js';
+import { Link } from 'react-router-dom';
 
 const c = dorflifeContent.de;
 
@@ -63,6 +64,9 @@ export function DorflifeHero() {
             </Button>
             <Button size="lg" variant="outline" asChild>
               <a href="#dorflife-layers">{c.layers.title}</a>
+            </Button>
+            <Button size="lg" variant="ghost" asChild data-testid="dorflife-live-status-cta">
+              <Link to="/dorflife/regions">Live-Status ansehen →</Link>
             </Button>
           </div>
 
