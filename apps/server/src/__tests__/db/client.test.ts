@@ -7,7 +7,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 // Dynamic import NACH env-Setup
-const { db, pool } = await import('../../db/client.js');
+const { db, writePool, dbRead, hasReadReplica } = await import('../../db/client.js');
 
 describe('Drizzle client', () => {
   // HINWEIS: pool.end() wird NICHT hier aufgerufen — andere Test-Files
@@ -17,18 +17,26 @@ describe('Drizzle client', () => {
     expect(db).toBeDefined();
   });
 
-  it('exports pool instance', () => {
-    expect(pool).toBeDefined();
-    expect(pool.totalCount).toBeGreaterThanOrEqual(0);
+  it('exports writePool instance', () => {
+    expect(writePool).toBeDefined();
+    expect(writePool.totalCount).toBeGreaterThanOrEqual(0);
   });
 
-  it('can execute raw SQL via pool (live db connection)', async () => {
-    const result = await pool.query<{ connected: number }>('SELECT 1 as connected');
+  it('exports dbRead instance (Welle 9 #9.2)', () => {
+    expect(dbRead).toBeDefined();
+  });
+
+  it('hasReadReplica is false when DATABASE_READ_URL unset (default in tests)', () => {
+    expect(hasReadReplica).toBe(false);
+  });
+
+  it('can execute raw SQL via writePool (live db connection)', async () => {
+    const result = await writePool.query<{ connected: number }>('SELECT 1 as connected');
     expect(result.rows[0].connected).toBe(1);
   });
 
   it('connects to wirtschaft2 schema', async () => {
-    const result = await pool.query<{ schema: string }>('SELECT current_schema() as schema');
+    const result = await writePool.query<{ schema: string }>('SELECT current_schema() as schema');
     // search_path ist auf wirtschaft2 gesetzt (siehe init-db.sql)
     expect(['wirtschaft2', 'public']).toContain(result.rows[0].schema);
   });

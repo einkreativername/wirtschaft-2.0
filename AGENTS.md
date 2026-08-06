@@ -36,6 +36,7 @@ Single-Test: `cd apps/server && pnpm vitest run src/modules/orders/__tests__/ord
 - **Kein `any`** ohne expliziten Kommentar, der den Use-Case rechtfertigt. **Kein `console.log`** in Production-Code — Server: pino-Logger aus `apps/server/src/lib/logger.ts`; Webapp: vorhandene Logger-Konventionen.
 - Server-Middleware-Reihenfolge in `app.ts` ist relevant: helmet → CORS → **Stripe-Webhook (raw body, VOR `express.json()`)** → `express.json()` → cookie-parser → request-id → health → rate-limited `/auth` → domain routers → 404 → central error handler.
 - Errors: typisierte Klassen pro Domain (`modules/<domain>/errors.ts`) mit `code`-Discriminant (`'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION' | …`), keine geworfenen Strings.
+- **DB Read/Write-Split (Welle 9 #9.2):** `db` (write) und `dbRead` (read) aus `apps/server/src/db/client.js`. SELECT-Queries in Read-Heavy-Services (catalog, reviews, search, …) nutzen `dbRead`; INSERT/UPDATE/DELETE bleiben auf `db`. Dev/Test ohne `DATABASE_READ_URL` fällt transparent auf Primary zurück — `hasReadReplica` ist `false`. Production-Deploy mit Replica setzt `DATABASE_READ_URL`. Health-Endpoint `/health/ready` zeigt `replica: active|fallback|down`.
 
 ## Testing instructions
 

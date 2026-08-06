@@ -1,5 +1,5 @@
 import { eq, and, desc, asc } from 'drizzle-orm';
-import { db } from '../../db/client.js';
+import { db, dbRead } from '../../db/client.js';
 import {
   products,
   groups,
@@ -169,7 +169,8 @@ export const productService = {
    * Holt ein Product by ID (public, wenn group.isPublic).
    */
   async getProductById(productId: number): Promise<Product> {
-    const [product] = await db
+    // Welle 9 #9.2: Read-only Query — Replica-Pfad
+    const [product] = await dbRead
       .select()
       .from(products)
       .where(and(whereActive(products.deletedAt), eq(products.id, productId)))
@@ -190,7 +191,7 @@ export const productService = {
     if (filter.category) conditions.push(eq(products.category, filter.category));
     if (filter.groupId) conditions.push(eq(products.groupId, filter.groupId));
 
-    return db
+    return dbRead
       .select()
       .from(products)
       .innerJoin(groups, eq(products.groupId, groups.id))
@@ -209,7 +210,7 @@ export const productService = {
     const conditions = [whereActive(products.deletedAt), eq(products.groupId, groupId)];
     if (!includeInactive) conditions.push(eq(products.isActive, true));
 
-    return db
+    return dbRead
       .select()
       .from(products)
       .where(and(...conditions))

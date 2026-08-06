@@ -7,7 +7,7 @@
  * - Filter: subcategory, verified, geo-distance
  * - Sort: relevance (default) | distance | name | newest
  */
-import { db } from '../../db/client.js';
+import { dbRead } from '../../db/client.js';
 import { groups, products } from '../../db/schema.js';
 import { and, eq, sql, or, ilike, desc, asc } from 'drizzle-orm';
 import { z } from 'zod';
@@ -121,7 +121,7 @@ export async function searchGroups(opts: SearchOptions): Promise<{ items: Search
   }
   const where = and(...conditions);
 
-  const rows = await db.select({
+  const rows = await dbRead.select({
     id: groups.id,
     name: groups.name,
     type: groups.type,
@@ -183,7 +183,7 @@ export async function searchProducts(opts: SearchOptions): Promise<{ items: Sear
   const limit = opts.limit ?? 20;
   const offset = opts.offset ?? 0;
 
-  const rows = await db.select({
+  const rows = await dbRead.select({
     id: products.id,
     name: products.name,
     description: products.description,
@@ -246,12 +246,12 @@ export async function getSuggestions(query: string, limit = 10): Promise<string[
   if (q.length < 2) return [];
   const likeQ = `%${escapeLikePattern(q)}%`;
 
-  const groupSuggestions = await db.select({ name: groups.name })
+  const groupSuggestions = await dbRead.select({ name: groups.name })
     .from(groups)
     .where(and(sql`${groups.deletedAt} IS NULL`, ilike(groups.name, likeQ)))
     .limit(limit);
 
-  const productSuggestions = await db.select({ name: products.name })
+  const productSuggestions = await dbRead.select({ name: products.name })
     .from(products)
     .where(and(sql`${products.deletedAt} IS NULL`, ilike(products.name, likeQ)))
     .limit(limit);
