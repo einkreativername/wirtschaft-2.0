@@ -42,6 +42,7 @@ import { BlogPage, BlogPostPage } from './pages/public/Blog.js';
 import { BetaSignupsPage } from './pages/admin/BetaSignups.js';
 import { PlatformSettingsPage } from './pages/admin/PlatformSettings.js';
 import { MediaLibraryPage } from './pages/admin/MediaLibrary.js';
+import { AnalyticsPage } from './pages/admin/Analytics.js';
 import { MunicipalDashboard } from './pages/municipal/MunicipalDashboard.js';
 import { RoleGuard } from './lib/RoleGuard.js';
 
@@ -240,6 +241,14 @@ function AnimatedRoutes() {
             element={
               <AdminGuard>
                 <AuditLogPage />
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/analytics"
+            element={
+              <AdminGuard>
+                <AnalyticsPage />
               </AdminGuard>
             }
           />

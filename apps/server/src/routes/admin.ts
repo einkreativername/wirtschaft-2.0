@@ -11,6 +11,8 @@
  * DELETE /admin/users/:id
  * POST   /admin/users/bulk-active
  * GET    /admin/audit-log                 (Welle 10 — Audit-Log)
+ * GET    /admin/audit-log/export.csv      (Welle 11 #11-3 — DSGVO Art. 15)
+ * GET    /admin/analytics/plausible       (Welle 11 #11-6 — Plausible Proxy)
  * GET    /admin/groups
  * PATCH  /admin/groups/:id/verify
  */
@@ -237,6 +239,27 @@ adminRouter.get('/audit-log/export.csv', async (req: Request, res: Response, nex
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(csv);
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());
+      return;
+    }
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+// Welle 11 #11-6 — Plausible Analytics Proxy
+adminRouter.get('/analytics/plausible', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        period: z.enum(['7d', '30d', 'day', 'month']).default('7d'),
+        event: z.string().max(64).optional(),
+      })
+      .parse(req.query);
+    const { getTopEvents } = await import('../modules/analytics/plausibleService.js');
+    const result = await getTopEvents(query.period, query.event);
+    res.json(result);
   } catch (err) {
     if (err instanceof z.ZodError) {
       sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());

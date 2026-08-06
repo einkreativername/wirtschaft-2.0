@@ -72,8 +72,13 @@ export function trackEvent(
 
 /** Predefined Events (typsicher Zugriff) */
 export const PlausibleEvent = {
-  signup: () => trackEvent('signup'),
+  // Auth (Welle 11 #11-6)
+  signup: (role?: string) =>
+    role ? trackEvent('signup', { props: { role } }) : trackEvent('signup'),
   login: () => trackEvent('login'),
+  logout: () => trackEvent('logout'),
+
+  // Commerce
   search: (q: string) => trackEvent('search', { props: { query: q } }),
   addToCart: (productId: number, priceCents: number) =>
     trackEvent('add_to_cart', { props: { productId: String(productId), priceCents: String(priceCents) } }),
@@ -83,11 +88,35 @@ export const PlausibleEvent = {
     trackEvent('checkout_started', { props: { orderId: String(orderId) } }),
   orderCompleted: (orderId: number, totalCents: number) =>
     trackEvent('order_completed', { props: { orderId: String(orderId), totalCents: String(totalCents) } }),
+  firstOrder: (totalCents: number) =>
+    trackEvent('first_order', { props: { totalCents: String(totalCents) } }),
+
+  // Engagement
   favoriteAdded: (targetType: 'group' | 'product', targetId: number) =>
     trackEvent('favorite_added', { props: { targetType, targetId: String(targetId) } }),
+  productFavorited: (productId: number) =>
+    trackEvent('product_favorited', { props: { productId: String(productId) } }),
+  groupFavorited: (groupId: number) =>
+    trackEvent('group_favorited', { props: { groupId: String(groupId) } }),
   reviewCreated: (productId: number, rating: number) =>
     trackEvent('review_created', { props: { productId: String(productId), rating: String(rating) } }),
+  reviewHelpful: (reviewId: number) =>
+    trackEvent('review_helpful', { props: { reviewId: String(reviewId) } }),
   messageSent: () => trackEvent('message_sent'),
+
+  // Marketing (Welle 11 #11-6)
+  newsletterSubscribed: () => trackEvent('newsletter_subscribed'),
+  betaSignup: () => trackEvent('beta_signup'),
+  pilotRegionRegistered: (name: string) =>
+    trackEvent('pilot_region_registered', { props: { name } }),
+
+  // Admin (Welle 11 #11-6)
+  adminAction: (action: string, targetType?: string, targetId?: string | number) => {
+    const props: Record<string, string> = { action };
+    if (targetType) props['targetType'] = targetType;
+    if (targetId !== undefined) props['targetId'] = String(targetId);
+    trackEvent('admin_action', { props });
+  },
 } as const;
 
 /** Für Tests: ob Plausible initialisiert wurde (reset in beforeEach) */

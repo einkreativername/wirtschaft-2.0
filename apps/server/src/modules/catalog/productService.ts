@@ -120,6 +120,34 @@ export const productService = {
       .returning();
     if (!product) throw new ProductNotFoundError('Failed to create product', 500 as never);
 
+    // Welle 11 #11-7: Notify alle User, die die Group favorisiert haben
+    // Fire-and-forget: blockiert den Caller nicht bei Push-Latenz
+    try {
+      const [{ name: groupName }] = await db
+        .select({ name: groups.name })
+        .from(groups)
+        .where(eq(groups.id, input.groupId))
+        .limit(1);
+      if (groupName) {
+        void (async () => {
+          try {
+            const { favoriteService } = await import('../favorites/favoriteService.js');
+            await favoriteService.notifyProductCreated({
+              productId: product.id,
+              productName: input.name,
+              groupId: input.groupId,
+              groupName,
+            });
+          } catch (err) {
+            // eslint-disable-next-line no-console
+            console.warn('productService.createProduct: notifyProductCreated failed:', err);
+          }
+        })();
+      }
+    } catch {
+      // groupName-Lookup schlug fehl — Notification wird übersprungen
+    }
+
     return product;
   },
 
