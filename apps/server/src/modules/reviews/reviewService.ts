@@ -7,7 +7,7 @@
  * - Nur 1 Review pro (product, user, order) Kombination
  * - IDOR-safe: User kann nur eigene Bestellungen reviewen
  */
-import { db } from '../../db/client.js';
+import { db, dbRead } from '../../db/client.js';
 import { reviews, orders, orderItems, products } from '../../db/schema.js';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { BadRequestError, NotFoundError, ForbiddenError, ConflictError } from '../../lib/error.js';
@@ -150,7 +150,7 @@ export const reviewService = {
         : sql`ORDER BY r.created_at DESC`;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
-    const itemsResult: any = await db.execute(sql`
+    const itemsResult: any = await dbRead.execute(sql`
       SELECT
         r.id, r.product_id AS "productId", r.user_id AS "userId",
         r.rating, r.title, r.body, r.created_at AS "createdAt",
@@ -170,7 +170,7 @@ export const reviewService = {
     const items = Array.isArray(itemsResult) ? itemsResult : (itemsResult.rows ?? []);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
-    const totalResult: any = await db.execute(sql`
+    const totalResult: any = await dbRead.execute(sql`
       SELECT COUNT(*)::INTEGER AS count
       FROM wirtschaft2.reviews
       WHERE product_id = ${productId} AND deleted_at IS NULL
@@ -193,7 +193,7 @@ export const reviewService = {
     if (cached !== null) return cached;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
-    const result: any = await db.execute(sql`
+    const result: any = await dbRead.execute(sql`
       SELECT * FROM wirtschaft2.product_ratings WHERE product_id = ${productId}
     `);
     const row = Array.isArray(result) ? result[0] : result.rows?.[0];
@@ -223,7 +223,7 @@ export const reviewService = {
   async listForUser(userId: number, page = 1, limit = 10) {
     const offset = (page - 1) * limit;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
-    const result: any = await db.execute(sql`
+    const result: any = await dbRead.execute(sql`
       SELECT
         r.id, r.product_id AS "productId", r.rating, r.title, r.body,
         r.created_at AS "createdAt", p.name AS "productName",
@@ -242,7 +242,7 @@ export const reviewService = {
    * Löscht ein Review (nur Owner oder Admin).
    */
   async delete(userId: number, reviewId: number, isAdmin = false) {
-    const [review] = await db.select().from(reviews).where(eq(reviews.id, reviewId));
+    const [review] = await dbRead.select().from(reviews).where(eq(reviews.id, reviewId));
     if (!review) throw new NotFoundError('Review not found');
     if (review.userId !== userId && !isAdmin) throw new ForbiddenError('Not your review');
     if (review.deletedAt) throw new BadRequestError('Review already deleted');

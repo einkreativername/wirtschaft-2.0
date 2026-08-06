@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getLiveness, getReadiness, checkPostgres, checkRedis } from '../../lib/health.js';
 import * as redisLib from '../../lib/redis.js';
-import { pool } from '../../db/client.js';
+import { writePool } from '../../db/client.js';
 
 describe('getLiveness', () => {
   it('returns ok + service name without dependency checks', () => {
@@ -18,8 +18,8 @@ describe('checkPostgres', () => {
     expect(ok).toBe(true);
   });
 
-  it('returns false when pool.query throws', async () => {
-    const spy = vi.spyOn(pool, 'query').mockRejectedValueOnce(new Error('db down'));
+  it('returns false when writePool.query throws', async () => {
+    const spy = vi.spyOn(writePool, 'query').mockRejectedValueOnce(new Error('db down'));
     const ok = await checkPostgres();
     expect(ok).toBe(false);
     spy.mockRestore();
@@ -74,7 +74,7 @@ describe('getReadiness', () => {
   });
 
   it('returns not_ready when postgres is down', async () => {
-    vi.spyOn(pool, 'query').mockRejectedValue(new Error('connection refused'));
+    vi.spyOn(writePool, 'query').mockRejectedValue(new Error('connection refused'));
 
     const body = await getReadiness({
       service: 'wirtschaft-server',
@@ -84,5 +84,14 @@ describe('getReadiness', () => {
 
     expect(body.status).toBe('not_ready');
     expect(body.checks.postgres).toBe('down');
+  });
+
+  it('reports replica: fallback when DATABASE_READ_URL unset', async () => {
+    const body = await getReadiness({
+      service: 'wirtschaft-server',
+      version: '0.1.0',
+      startTime: Date.now(),
+    });
+    expect(body.replica).toBe('fallback');
   });
 });
