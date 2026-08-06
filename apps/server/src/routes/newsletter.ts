@@ -90,12 +90,12 @@ newsletterRouter.get('/api/newsletter/unsubscribe', async (req: Request, res: Re
   }
 });
 
-/** Admin GET: stats */
+/** Admin GET: stats — Router wird unter /admin/newsletter gemounted (siehe app.ts). */
 const adminNewsletterRouter: Router = Router();
 adminNewsletterRouter.use(requireAuth(), requireRole('ADMIN'));
 
 adminNewsletterRouter.get(
-  '/admin/newsletter/stats',
+  '/stats',
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const stats = await newsletterService.getStats();

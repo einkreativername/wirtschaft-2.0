@@ -172,8 +172,9 @@ export function createApp(): Express {
   app.use('/', publicRouter);
   // Newsletter (Welle 11 #11-5) — public subscribe/verify/unsubscribe
   app.use('/', newsletterRouter);
-  // Admin newsletter stats
-  app.use('/', adminNewsletterRouter);
+  // Admin newsletter stats (mount at /admin/newsletter so the requireRole('ADMIN')
+  // middleware chain doesn't intercept unrelated requests like /municipal/*)
+  app.use('/admin/newsletter', adminNewsletterRouter);
 
   // Municipal dashboard (MUNICIPAL | ADMIN)
   app.use('/municipal', municipalRouter);

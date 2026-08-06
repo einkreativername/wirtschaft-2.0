@@ -218,7 +218,8 @@ describe('Edge Node endpoints', () => {
       .get(`/municipal/edge-nodes?pilotRegionId=${pilotIdLocal}`)
       .set('Authorization', `Bearer ${muniToken}`);
     expect(res.status).toBe(200);
-    expect(res.body.nodes.length).toBeGreaterThanOrEqual(1);
+    // Route is matched by edgeNodesMunicipalRouter (Welle 11 #11-1) — returns {items, summary}
+    expect(res.body.items?.length).toBeGreaterThanOrEqual(1);
   });
 
   it('POST /municipal/edge-nodes/:id/heartbeat sets status OK', async () => {
