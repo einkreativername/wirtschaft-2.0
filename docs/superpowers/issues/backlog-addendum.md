@@ -82,12 +82,12 @@
 | #DM.3 | apps/webapp | Messages-Page + Thread-View (Polling-basiert) | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 | #DM.4 | apps/webapp | WebSocket-Integration (Socket.io) für Realtime-Messages | `welle-4-dm`, `priority:medium` | #DM.2 | TODO (Welle 6) |
 
-## Stats (post Welle-7/8/9/10/11 Planung, 2026-08-06)
+## Stats (post Welle-7/8/9/10/11 Planung, 2026-08-06, post-Merge 2026-08-06)
 
-- **Total Issues**: 77 (vorher 72, +Welle 11 5 Items)
-- **DONE**: 60 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + Welle 8 Messages/Notifications/Invite-Awards/Social + Welle 9 Redis/WebSocket + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed**)
-- **TODO**: 12 (Welle 8 #8.1-#8.4 Plan-Files ✅, Items: Messages-UI, Notification-Center, Invite-Awards, Social-Sharing — 3-4d; DM #DM.3/#DM.4 Messages-UI+WS, Welle 9 #9.2 DB-Replicas, Branding #B.10 OpenGraph-Swap/#B.12 Municipal-Endpoints, DevOps #D.4/#D.5 CI-Checks)
-- **BLOCKED**: 2 (#D.1 CI/CD PAT + #6.6 Plausible DSGVO)
+- **Total Issues**: 77
+- **DONE**: 65 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + **Welle 8 komplett: #8-1 Messages-UI, #8-2 Notification-Center, #8-3 Invite-Awards, #8-4 Social-Sharing** + Welle 9 #9-1 Redis-Caching, #9-3 WebSocket-Realtime, #9-5 Lighthouse-Audit + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed**)
+- **TODO**: 6 (Welle 9 #9-2 DB-Read-Replicas, Branding #B-10 OpenGraph-Swap + #B-11 Print-Assets + #B-12 Municipal-Endpoints, DevOps #D-2 Staging + #D-4 Bundle-Check + #D-5 Lighthouse-CI)
+- **BLOCKED**: 2 (#D-1 CI/CD PAT + #6-6 Plausible DSGVO)
 
 ## Welle 8 Plan-Files (2026-08-06, neu)
 
@@ -117,10 +117,10 @@
 
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
-| #8.1 | apps/webapp | Messages-UI (Thread-Liste + Chat-View, Polling) | `welle-8`, `priority:medium` | #DM.2 | TODO |
-| #8.2 | apps/webapp | In-App-Notification-Center (Bell-Icon + Liste) | `welle-8`, `priority:medium` | — | TODO |
-| #8.3 | apps/server+webapp | Invite-Awards (Referral-Codes + Bonus) | `welle-8`, `priority:low` | — | TODO |
-| #8.4 | apps/webapp | Social Sharing (WhatsApp, Email Share-Buttons) | `welle-8`, `priority:low` | — | TODO |
+| #8.1 | apps/webapp | ✅ Messages-UI (Thread-Liste + Chat-View, Polling 10s) | `welle-8`, `priority:medium` | #DM.2 | **DONE** (Commit `a8ce562e`) |
+| #8.2 | apps/webapp | ✅ In-App-Notification-Center (Bell-Icon + Liste) | `welle-8`, `priority:medium` | — | **DONE** (Commit `291f62bc`) |
+| #8.3 | apps/server+webapp | ✅ Invite-Awards (Referral-Codes + Bonus) | `welle-8`, `priority:low` | — | **DONE** (Commit `865d0dc3`) |
+| #8.4 | apps/webapp | ✅ Social Sharing (WhatsApp, Email Share-Buttons) | `welle-8`, `priority:low` | — | **DONE** (Commit `cdd0780d`) |
 
 ## Welle 9 (Scale + Performance)
 
@@ -128,10 +128,10 @@
 
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
-| #9.1 | apps/server | Redis-Caching (Discover, Search, Stats) | `welle-9`, `priority:medium` | — | **DONE** (Commit `0ac50592`) |
+| #9.1 | apps/server | ✅ Redis-Caching (Discover, Search, Stats) | `welle-9`, `priority:medium` | — | **DONE** (Commit `0ac50592`) |
 | #9.2 | apps/server | DB-Read-Replicas (Scaling) | `welle-9`, `priority:low` | — | TODO |
-| #9.3 | apps/server | WebSocket-RealTime (Socket.io) | `welle-9`, `priority:medium` | — | **DONE** (Commit `4a6e5181`) |
-| #9.4 | apps/webapp | Lighthouse-Audit + PWA-Optimierung | `welle-9`, `priority:medium` | — | TODO |
+| #9.3 | apps/server | ✅ WebSocket-RealTime (Socket.io) | `welle-9`, `priority:medium` | — | **DONE** (Commit `4a6e5181`) |
+| #9.4 | apps/webapp | ✅ Lighthouse-Audit + PWA-Optimierung | `welle-9`, `priority:medium` | — | **DONE** (Commit `6104c034`, PR #3 MERGED) |
 
 ## Reihenfolge-Empfehlung (post Welle-6-DONE, 2026-07-24)
 
@@ -163,7 +163,7 @@
 | #B.7 | apps/webapp | ✅ Dorflife-Pixel-Art-Helper-CSS (.pixel-border, .pixel-grid, .mycelium-pulse, .edge-server-glow) | `welle-branding`, `priority:high` | — | **DONE** (Commit `db129a16`) |
 | #B.8 | docs/brand | ✅ Dorflife-Brand-Guidelines (Voice, Vocabulary, Color-WCAG, Chatbot-Persona) | `welle-branding`, `priority:medium` | — | **DONE** (Commit `db129a16`) |
 | #B.9 | apps/webapp | ✅ Social-Media-Visuals (OpenGraph, Logo-Square, Architecture) | `welle-branding`, `priority:low` | — | **DONE** (Commit `db129a16`) |
-| #B.10 | apps/webapp | OpenGraph-Meta-Tag-Update bei Brand-Wechsel (TODO — nur Initial-Load) | `welle-branding`, `priority:low` | #B.1 | TODO |
+| #B.10 | apps/webapp | OpenGraph-Meta-Tag-Update bei Brand-Wechsel | `welle-branding`, `priority:low` | #B.1 | TODO |
 | #B.11 | apps/webapp | Print-/Merch-Assets (Roll-up, Sticker, Tote-Bag) | `welle-branding`, `priority:low` | #B.1 | TODO |
 | #B.12 | apps/server | Dorflife-Municipal-Endpoints (Pilot-Regionen, 48h-Offline-Status) | `welle-branding`, `priority:medium` | — | TODO |
 

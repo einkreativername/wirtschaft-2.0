@@ -8,6 +8,7 @@ vi.mock('@/lib/reviews', () => ({
   useProductRating: vi.fn(),
   useCreateReview: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useDeleteReview: vi.fn(() => ({ mutate: vi.fn() })),
+  useToggleHelpful: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 }));
 
 const { useProductReviews, useProductRating } = await import('@/lib/reviews');
