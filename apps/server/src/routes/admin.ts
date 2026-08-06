@@ -11,6 +11,8 @@
  * DELETE /admin/users/:id
  * POST   /admin/users/bulk-active
  * GET    /admin/audit-log                 (Welle 10 — Audit-Log)
+ * GET    /admin/audit-log/export.csv      (Welle 11 #11-3 — DSGVO Art. 15)
+ * GET    /admin/analytics/plausible       (Welle 11 #11-6 — Plausible Proxy)
  * GET    /admin/groups
  * PATCH  /admin/groups/:id/verify
  */
@@ -200,6 +202,7 @@ adminRouter.get('/audit-log', async (req: Request, res: Response, next: NextFunc
         targetType: z.string().max(64).optional(),
         targetId: z.string().max(64).optional(),
         since: z.coerce.date().optional(),
+        until: z.coerce.date().optional(), // Welle 11 #11-3: dateRange
         limit: z.coerce.number().int().min(1).max(200).optional(),
         offset: z.coerce.number().int().min(0).optional(),
       })
@@ -207,6 +210,35 @@ adminRouter.get('/audit-log', async (req: Request, res: Response, next: NextFunc
     const { listAudit } = await import('../modules/admin/auditService.js');
     const result = await listAudit(query);
     res.json(result);
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());
+      return;
+    }
+    if (!handleDomainError(err, res)) next(err);
+  }
+});
+
+// Welle 11 #11-3: Audit-Log CSV-Export (DSGVO Art. 15)
+adminRouter.get('/audit-log/export.csv', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = z
+      .object({
+        actorId: z.coerce.number().int().positive().optional(),
+        action: z.string().max(64).optional(),
+        targetType: z.string().max(64).optional(),
+        targetId: z.string().max(64).optional(),
+        since: z.coerce.date().optional(),
+        until: z.coerce.date().optional(),
+      })
+      .parse(req.query);
+    const { listAuditForExport, auditEntriesToCsv } = await import('../modules/admin/auditService.js');
+    const entries = await listAuditForExport(query);
+    const csv = auditEntriesToCsv(entries);
+    const filename = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(csv);
   } catch (err) {
     if (err instanceof z.ZodError) {
       sendError(res, 400, 'Validation failed', 'VALIDATION', err.flatten());

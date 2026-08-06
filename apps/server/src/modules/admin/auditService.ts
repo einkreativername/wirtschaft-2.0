@@ -4,7 +4,7 @@
  * Append-only Audit-Log für Admin-Aktionen. Immutable: kein Update/Delete.
  * Jede Aktion schreibt einen Eintrag mit Actor, Target, Metadata, IP, UA.
  */
-import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { auditLog, type AuditLogEntry, users } from '../../db/schema.js';
 import { logger } from '../../lib/logger.js';
@@ -68,6 +68,7 @@ export interface ListAuditOptions {
   targetType?: string;
   targetId?: string;
   since?: Date;
+  until?: Date; // Welle 11 #11-3: dateRange
   limit?: number;
   offset?: number;
 }
@@ -89,6 +90,7 @@ export async function listAudit(opts: ListAuditOptions = {}): Promise<ListAuditR
   if (opts.targetType) conditions.push(eq(auditLog.targetType, opts.targetType));
   if (opts.targetId) conditions.push(eq(auditLog.targetId, opts.targetId));
   if (opts.since) conditions.push(gte(auditLog.createdAt, opts.since));
+  if (opts.until) conditions.push(lte(auditLog.createdAt, opts.until));
 
   const where = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -110,4 +112,60 @@ export async function listAudit(opts: ListAuditOptions = {}): Promise<ListAuditR
     entries: rows.map((r) => ({ ...r, actorEmailSnapshot: r.actorEmail })),
     total: Number(count),
   };
+}
+
+/**
+ * Welle 11 #11-3: CSV-Export (DSGVO Art. 15 — Auskunftsrecht).
+ * Streamt alle gefilterten Einträge (max 10k) als CSV.
+ * Kein Limit/Pagination (max 10k Hard-Cap als DoS-Schutz).
+ */
+export async function listAuditForExport(opts: Omit<ListAuditOptions, 'limit' | 'offset'>): Promise<AuditLogEntry[]> {
+  const conditions: SQL[] = [];
+  if (opts.actorId) conditions.push(eq(auditLog.actorId, opts.actorId));
+  if (opts.action) conditions.push(eq(auditLog.action, opts.action));
+  if (opts.targetType) conditions.push(eq(auditLog.targetType, opts.targetType));
+  if (opts.targetId) conditions.push(eq(auditLog.targetId, opts.targetId));
+  if (opts.since) conditions.push(gte(auditLog.createdAt, opts.since));
+  if (opts.until) conditions.push(lte(auditLog.createdAt, opts.until));
+
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+  const rows = await db
+    .select()
+    .from(auditLog)
+    .where(where)
+    .orderBy(desc(auditLog.createdAt))
+    .limit(10_000);
+  return rows;
+}
+
+/**
+ * Welle 11 #11-3: CSV-String aus Audit-Einträgen erzeugen.
+ * Standard-CSV: Header-Zeile + Komma-separiert + Quotes für JSON-Felder.
+ */
+export function auditEntriesToCsv(entries: AuditLogEntry[]): string {
+  const header = 'id,createdAt,actorId,actorEmail,action,targetType,targetId,ipAddress,userAgent,metadata';
+  const escape = (val: string | null | undefined): string => {
+    if (val == null) return '';
+    if (val.includes(',') || val.includes('"') || val.includes('\n')) {
+      return '"' + val.replace(/"/g, '""') + '"';
+    }
+    return val;
+  };
+  const rows = entries.map((e) =>
+    [
+      e.id,
+      e.createdAt instanceof Date ? e.createdAt.toISOString() : e.createdAt,
+      e.actorId ?? '',
+      e.actorEmail ?? '',
+      e.action,
+      e.targetType,
+      e.targetId ?? '',
+      e.ipAddress ?? '',
+      e.userAgent ?? '',
+      JSON.stringify(e.metadata ?? {}),
+    ]
+      .map((v) => escape(String(v)))
+      .join(','),
+  );
+  return [header, ...rows].join('\n');
 }
