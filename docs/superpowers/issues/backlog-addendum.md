@@ -69,7 +69,7 @@
 |---|---|---|---|---|---|
 | #D.1 | . | CI/CD mit GitHub Actions (wartet auf Sebi's PAT mit workflow-Scope) | `devops`, `priority:high` | — | BLOCKED |
 | #D.2 | . | Staging-Environment auf Railway | `devops`, `priority:high` | #D.1 | TODO |
-| #D.3 | apps/server | DB-Backup-Strategy (tägliche Snapshots) | `devops`, `priority:high` | #P.5 | TODO |
+| #D.3 | apps/server | DB-Backup-Strategy (tägliche Snapshots) | `devops`, `priority:high` | #P.5 | **DONE** (Script scripts/db-backup.sh, 111 Zeilen) |
 | #D.4 | apps/webapp | Bundle-Size-Check in CI (rollup-plugin-visualizer) | `devops`, `priority:medium` | #D.1 | TODO |
 | #D.5 | apps/webapp | Lighthouse-CI in Pipeline | `devops`, `priority:medium` | #D.1 | TODO |
 
