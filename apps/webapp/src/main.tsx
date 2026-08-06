@@ -4,11 +4,13 @@ import { App } from './App';
 import { initPlausible } from './lib/plausible.js';
 import { registerPushServiceWorker } from './lib/push.js';
 import { initBrandFavicon } from './lib/brand-favicon.js';
+import { initBrandMeta } from './lib/brand-meta.js';
 import './theme/index.css';
 
 // Init before render
 initPlausible();
 initBrandFavicon();
+initBrandMeta();
 
 // Sentry is heavy (~90KB gzipped) and only needed for error capture —
 // lazy-load asynchronously so it doesn't block the initial render.
