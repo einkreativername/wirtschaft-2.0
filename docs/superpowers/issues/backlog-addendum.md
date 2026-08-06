@@ -85,8 +85,8 @@
 ## Stats (post Welle-7/8/9/10/11 Planung, 2026-08-06, post-Merge 2026-08-06)
 
 - **Total Issues**: 77
-- **DONE**: 67 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + **Welle 8 komplett: #8-1 Messages-UI, #8-2 Notification-Center, #8-3 Invite-Awards, #8-4 Social-Sharing** + Welle 9 #9-1 Redis-Caching, #9-3 WebSocket-Realtime, #9-5 Lighthouse-Audit + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed** + **DevOps #D-4 Bundle-Check (rollup-plugin-visualizer + size-limit, 11 Budgets alle grün)** + **Branding #B-12 Public-Municipal-48h-Status (Server endpoint /public/regions + Webapp /dorflife/regions Trust-Page)**)
-- **TODO**: 4 (Welle 9 #9-2 DB-Read-Replicas, Branding #B-11 Print-Assets, DevOps #D-2 Staging + #D-5 Lighthouse-CI)
+- **DONE**: 68 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + **Welle 8 komplett: #8-1 Messages-UI, #8-2 Notification-Center, #8-3 Invite-Awards, #8-4 Social-Sharing** + Welle 9 #9-1 Redis-Caching, **#9-2 DB-Read-Replicas (db/dbRead + hasReadReplica)**, #9-3 WebSocket-Realtime, #9-5 Lighthouse-Audit + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed** + **DevOps #D-4 Bundle-Check (rollup-plugin-visualizer + size-limit, 11 Budgets alle grün)** + **Branding #B-12 Public-Municipal-48h-Status (Server endpoint /public/regions + Webapp /dorflife/regions Trust-Page)**)
+- **TODO**: 3 (Branding #B-11 Print-Assets, DevOps #D-2 Staging + #D-5 Lighthouse-CI)
 - **BLOCKED**: 2 (#D-1 CI/CD PAT + #6-6 Plausible DSGVO)
 
 ## Welle 8 Plan-Files (2026-08-06, neu)
@@ -129,7 +129,7 @@
 | Issue | Repo | Title | Labels | Depends-On | Status |
 |---|---|---|---|---|---|
 | #9.1 | apps/server | ✅ Redis-Caching (Discover, Search, Stats) | `welle-9`, `priority:medium` | — | **DONE** (Commit `0ac50592`) |
-| #9.2 | apps/server | DB-Read-Replicas (Scaling) | `welle-9`, `priority:low` | — | TODO |
+| #9.2 | apps/server | ✅ DB-Read-Replicas (db/dbRead + hasReadReplica, 3 Read-Heavy-Services migriert) | `welle-9`, `priority:low` | — | **DONE** (2026-08-06, PR #16) |
 | #9.3 | apps/server | ✅ WebSocket-RealTime (Socket.io) | `welle-9`, `priority:medium` | — | **DONE** (Commit `4a6e5181`) |
 | #9.4 | apps/webapp | ✅ Lighthouse-Audit + PWA-Optimierung | `welle-9`, `priority:medium` | — | **DONE** (Commit `6104c034`, PR #3 MERGED) |
 
