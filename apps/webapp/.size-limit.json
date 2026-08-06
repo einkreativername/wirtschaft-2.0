@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Main (index) — gzip",
+    "path": "dist/assets/index-*.js",
+    "gzip": true,
+    "limit": "90 KB"
+  },
+  {
+    "name": "Vendor: React — gzip",
+    "path": "dist/assets/vendor-react-*.js",
+    "gzip": true,
+    "limit": "150 KB"
+  },
+  {
+    "name": "Vendor: Maplibre — gzip",
+    "path": "dist/assets/vendor-maplibre-*.js",
+    "gzip": true,
+    "limit": "300 KB"
+  },
+  {
+    "name": "Vendor: Recharts — gzip",
+    "path": "dist/assets/vendor-recharts-*.js",
+    "gzip": true,
+    "limit": "70 KB"
+  },
+  {
+    "name": "Vendor: Sentry — gzip",
+    "path": "dist/assets/vendor-sentry-*.js",
+    "gzip": true,
+    "limit": "110 KB"
+  },
+  {
+    "name": "Vendor: TanStack — gzip",
+    "path": "dist/assets/vendor-tanstack-*.js",
+    "gzip": true,
+    "limit": "15 KB"
+  },
+  {
+    "name": "Vendor: Motion — gzip",
+    "path": "dist/assets/vendor-motion-*.js",
+    "gzip": true,
+    "limit": "40 KB"
+  },
+  {
+    "name": "Vendor: shadcn — gzip",
+    "path": "dist/assets/vendor-shadcn-*.js",
+    "gzip": true,
+    "limit": "12 KB"
+  },
+  {
+    "name": "Vendor: i18n — gzip",
+    "path": "dist/assets/vendor-i18n-*.js",
+    "gzip": true,
+    "limit": "20 KB"
+  },
+  {
+    "name": "Vendor: misc — gzip",
+    "path": "dist/assets/vendor-misc-*.js",
+    "gzip": true,
+    "limit": "65 KB"
+  },
+  {
+    "name": "Total JS (gzip)",
+    "path": "dist/assets/*.js",
+    "gzip": true,
+    "limit": "900 KB"
+  }
+]

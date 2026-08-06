@@ -70,7 +70,7 @@
 | #D.1 | . | CI/CD mit GitHub Actions (wartet auf Sebi's PAT mit workflow-Scope) | `devops`, `priority:high` | — | BLOCKED |
 | #D.2 | . | Staging-Environment auf Railway | `devops`, `priority:high` | #D.1 | TODO |
 | #D.3 | apps/server | DB-Backup-Strategy (tägliche Snapshots) | `devops`, `priority:high` | #P.5 | **DONE** (Script scripts/db-backup.sh, 111 Zeilen) |
-| #D.4 | apps/webapp | Bundle-Size-Check in CI (rollup-plugin-visualizer) | `devops`, `priority:medium` | #D.1 | TODO |
+| #D.4 | apps/webapp | ✅ Bundle-Size-Check in CI (rollup-plugin-visualizer + size-limit, 11 Budgets) | `devops`, `priority:medium` | #D.1 | **DONE** (2026-08-06) |
 | #D.5 | apps/webapp | Lighthouse-CI in Pipeline | `devops`, `priority:medium` | #D.1 | TODO |
 
 ## Direct-Messaging (Welle 4 Teil 2) — ✅ DONE (Commit `53babcc1`)
@@ -85,8 +85,8 @@
 ## Stats (post Welle-7/8/9/10/11 Planung, 2026-08-06, post-Merge 2026-08-06)
 
 - **Total Issues**: 77
-- **DONE**: 65 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + **Welle 8 komplett: #8-1 Messages-UI, #8-2 Notification-Center, #8-3 Invite-Awards, #8-4 Social-Sharing** + Welle 9 #9-1 Redis-Caching, #9-3 WebSocket-Realtime, #9-5 Lighthouse-Audit + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed**)
-- **TODO**: 6 (Welle 9 #9-2 DB-Read-Replicas, Branding #B-10 OpenGraph-Swap + #B-11 Print-Assets + #B-12 Municipal-Endpoints, DevOps #D-2 Staging + #D-4 Bundle-Check + #D-5 Lighthouse-CI)
+- **DONE**: 66 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + **Welle 8 komplett: #8-1 Messages-UI, #8-2 Notification-Center, #8-3 Invite-Awards, #8-4 Social-Sharing** + Welle 9 #9-1 Redis-Caching, #9-3 WebSocket-Realtime, #9-5 Lighthouse-Audit + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed** + **DevOps #D-4 Bundle-Check (rollup-plugin-visualizer + size-limit, 11 Budgets alle grün)**)
+- **TODO**: 5 (Welle 9 #9-2 DB-Read-Replicas, Branding #B-11 Print-Assets + #B-12 Municipal-Endpoints, DevOps #D-2 Staging + #D-5 Lighthouse-CI)
 - **BLOCKED**: 2 (#D-1 CI/CD PAT + #6-6 Plausible DSGVO)
 
 ## Welle 8 Plan-Files (2026-08-06, neu)

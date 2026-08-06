@@ -13,6 +13,8 @@ WIRtschaft 2.0 — greenfield Nachfolger einer regionalen Produkte-Plattform. pn
 - Typecheck:      `pnpm typecheck` (tsc --noEmit)
 - DB migrate:     `pnpm --filter @wirtschaft/server db:migrate`
 - DB studio:      `pnpm --filter @wirtschaft/server db:studio`
+- Bundle analyze: `pnpm --filter @wirtschaft/webapp analyze` → `apps/webapp/dist/stats.html` (Treemap mit gzip + brotli)
+- Size gates:     `pnpm --filter @wirtschaft/webapp size` (Liest `apps/webapp/.size-limit.json`, läuft automatisch via CI sobald #D.1 steht)
 
 Per-Package-Scope: `pnpm --filter @wirtschaft/server <script>` (oder `webapp` / `shared`), bzw. `cd apps/<pkg> && pnpm <script>`.
 Single-Test: `cd apps/server && pnpm vitest run src/modules/orders/__tests__/orderService.test.ts` (oder `-t "<name>"`).
