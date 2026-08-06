@@ -56,7 +56,7 @@ describe('brand-meta', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const newDesc = document.querySelector('meta[property="og:description"]')?.getAttribute('content');
-    expect(newDesc).toContain('Digital Dorflife');
+    expect(newDesc).toContain('Gemeinschaft');
     expect(newDesc).not.toBe(initialDesc);
   });
 
