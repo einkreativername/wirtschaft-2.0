@@ -86,8 +86,17 @@
 
 - **Total Issues**: 77 (vorher 72, +Welle 11 5 Items)
 - **DONE**: 60 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + Welle 8 Messages/Notifications/Invite-Awards/Social + Welle 9 Redis/WebSocket + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed**)
-- **TODO**: 12 (Welle 8 #8.1-#8.4 Frontend-Pages, DM #DM.3/#DM.4 Messages-UI+WS, Welle 9 #9.2 DB-Replicas, Branding #B.10 OpenGraph-Swap/#B.12 Municipal-Endpoints, DevOps #D.4/#D.5 CI-Checks)
+- **TODO**: 12 (Welle 8 #8.1-#8.4 Plan-Files ✅, Items: Messages-UI, Notification-Center, Invite-Awards, Social-Sharing — 3-4d; DM #DM.3/#DM.4 Messages-UI+WS, Welle 9 #9.2 DB-Replicas, Branding #B.10 OpenGraph-Swap/#B.12 Municipal-Endpoints, DevOps #D.4/#D.5 CI-Checks)
 - **BLOCKED**: 2 (#D.1 CI/CD PAT + #6.6 Plausible DSGVO)
+
+## Welle 8 Plan-Files (2026-08-06, neu)
+
+| Plan-File | Aufwand | Inhalt |
+|---|---|---|
+| welle-8-01-messages-ui.md | 1d | ThreadList + ThreadView + 10s Polling |
+| welle-8-02-notification-center.md | 1d | Bell + Dropdown + 30s Polling |
+| welle-8-03-invite-awards.md | 0.5d | Referral-Code + 5€ Credits für Referee + Referrer |
+| welle-8-04-social-sharing.md | 0.5d | WhatsApp + Email + Copy + Native-Share |
 
 ## Welle 7 (Commerce-Features missing from MVP)
 
