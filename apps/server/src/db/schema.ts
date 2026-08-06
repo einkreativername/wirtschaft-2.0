@@ -826,6 +826,48 @@ export const newsletterSubscribers = pgTable('newsletter_subscribers', {
 export type NewsletterStatus = 'PENDING' | 'VERIFIED' | 'UNSUBSCRIBED';
 export type NewsletterSubscriber = typeof newsletterSubscribers.$inferSelect;
 export type NewNewsletterSubscriber = typeof newsletterSubscribers.$inferInsert;
+
+/**
+ * Activity-Events (Welle 11 #11-9) — chronologischer Producer-Group-Feed.
+ *
+ * Event-Typen:
+ *   - product_created, product_updated
+ *   - review_received
+ *   - order_received
+ *   - milestone_orders_100, milestone_reviews_50
+ *
+ * Dedupe via dedupe_key (eindeutig pro (group, type, dedupe_key)).
+ */
+export const activityEvents = pgTable('activity_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  groupId: bigint('group_id', { mode: 'number' })
+    .notNull()
+    .references(() => groups.id, { onDelete: 'cascade' }),
+  type: varchar('type', { length: 50 }).notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+  dedupeKey: varchar('dedupe_key', { length: 100 }),
+  visibility: varchar('visibility', { length: 20 })
+    .$type<ActivityVisibility>()
+    .notNull()
+    .default('PUBLIC'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  groupCreatedIdx: index('idx_activity_group_created').on(t.groupId, t.createdAt),
+  dedupeIdx: uniqueIndex('idx_activity_dedupe')
+    .on(t.groupId, t.type, t.dedupeKey)
+    .where(sql`${t.dedupeKey} IS NOT NULL`),
+}));
+
+export type ActivityVisibility = 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE';
+export type ActivityEvent = typeof activityEvents.$inferSelect;
+export type NewActivityEvent = typeof activityEvents.$inferInsert;
+export type ActivityType =
+  | 'product_created'
+  | 'product_updated'
+  | 'review_received'
+  | 'order_received'
+  | 'milestone_orders_100'
+  | 'milestone_reviews_50';
 export type NewBetaSignup = typeof betaSignups.$inferInsert;
 
 // ─── Platform Settings + Media (Welle 6 Plan 03) ─────────────
