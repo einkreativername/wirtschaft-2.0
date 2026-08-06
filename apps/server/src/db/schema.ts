@@ -803,6 +803,29 @@ export const betaSignups = pgTable('beta_signups', {
 }));
 
 export type BetaSignup = typeof betaSignups.$inferSelect;
+
+/**
+ * Newsletter-Subscribers (Welle 11 #11-5)
+ * Double-Opt-In Flow: PENDING → (verify email) → VERIFIED → (unsubscribe) → UNSUBSCRIBED
+ */
+export const newsletterSubscribers = pgTable('newsletter_subscribers', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  locale: varchar('locale', { length: 5 }).notNull().default('de'),
+  status: varchar('status', { length: 20 }).$type<NewsletterStatus>().notNull().default('PENDING'),
+  verifyToken: varchar('verify_token', { length: 64 }).notNull().unique(),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
+  unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+  source: varchar('source', { length: 50 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  statusIdx: index('idx_newsletter_status').on(t.status),
+  tokenIdx: index('idx_newsletter_token').on(t.verifyToken),
+}));
+
+export type NewsletterStatus = 'PENDING' | 'VERIFIED' | 'UNSUBSCRIBED';
+export type NewsletterSubscriber = typeof newsletterSubscribers.$inferSelect;
+export type NewNewsletterSubscriber = typeof newsletterSubscribers.$inferInsert;
 export type NewBetaSignup = typeof betaSignups.$inferInsert;
 
 // ─── Platform Settings + Media (Welle 6 Plan 03) ─────────────
