@@ -85,8 +85,8 @@
 ## Stats (post Welle-7/8/9/10/11 Planung, 2026-08-06, post-Merge 2026-08-06)
 
 - **Total Issues**: 77
-- **DONE**: 66 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + **Welle 8 komplett: #8-1 Messages-UI, #8-2 Notification-Center, #8-3 Invite-Awards, #8-4 Social-Sharing** + Welle 9 #9-1 Redis-Caching, #9-3 WebSocket-Realtime, #9-5 Lighthouse-Audit + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed** + **DevOps #D-4 Bundle-Check (rollup-plugin-visualizer + size-limit, 11 Budgets alle grün)**)
-- **TODO**: 5 (Welle 9 #9-2 DB-Read-Replicas, Branding #B-11 Print-Assets + #B-12 Municipal-Endpoints, DevOps #D-2 Staging + #D-5 Lighthouse-CI)
+- **DONE**: 67 (Welle 4 vite-imagetools + Welle 5+6 + Welle 7 komplett + **Welle 8 komplett: #8-1 Messages-UI, #8-2 Notification-Center, #8-3 Invite-Awards, #8-4 Social-Sharing** + Welle 9 #9-1 Redis-Caching, #9-3 WebSocket-Realtime, #9-5 Lighthouse-Audit + Welle 10 User-Administration + Dorflife-Branding + DevOps #D.3 + **Welle 11 komplett: #11-1 Edge-Node-Health, #11-2 Pilot-Region-Notifications, #11-3 Audit-Log-Search, #11-4 Email-Templates, #11-5 Newsletter-Subscribe, #11-6 Plausible-Custom-Events, #11-7 Favorites-Notifications, #11-8 Review-Helpful, #11-9 Producer-Activity-Feed** + **DevOps #D-4 Bundle-Check (rollup-plugin-visualizer + size-limit, 11 Budgets alle grün)** + **Branding #B-12 Public-Municipal-48h-Status (Server endpoint /public/regions + Webapp /dorflife/regions Trust-Page)**)
+- **TODO**: 4 (Welle 9 #9-2 DB-Read-Replicas, Branding #B-11 Print-Assets, DevOps #D-2 Staging + #D-5 Lighthouse-CI)
 - **BLOCKED**: 2 (#D-1 CI/CD PAT + #6-6 Plausible DSGVO)
 
 ## Welle 8 Plan-Files (2026-08-06, neu)
@@ -165,7 +165,7 @@
 | #B.9 | apps/webapp | ✅ Social-Media-Visuals (OpenGraph, Logo-Square, Architecture) | `welle-branding`, `priority:low` | — | **DONE** (Commit `db129a16`) |
 | #B.10 | apps/webapp | OpenGraph-Meta-Tag-Update bei Brand-Wechsel | `welle-branding`, `priority:low` | #B.1 | TODO |
 | #B.11 | apps/webapp | Print-/Merch-Assets (Roll-up, Sticker, Tote-Bag) | `welle-branding`, `priority:low` | #B.1 | TODO |
-| #B.12 | apps/server | Dorflife-Municipal-Endpoints (Pilot-Regionen, 48h-Offline-Status) | `welle-branding`, `priority:medium` | — | TODO |
+| #B.12 | apps/server+webapp | ✅ Dorflife-Municipal-Public-Status (Server endpoint /public/regions + Webapp /dorflife/regions Trust-Page) | `welle-branding`, `priority:medium` | — | **DONE** (2026-08-06, PR #15) |
 
 ## Issue-File-Pattern
 
