@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dorflife Roll-up Banner — 85×200cm Print-Asset (Welle Branding #B.11)
+  Print-Specs: 300dpi CMYK (Druckerei konvertiert RGB→CMYK), 3mm Bleed ringsum.
+  Material-Empfehlung: 510g/m² PVC-Frontlit, matt.
+  Verwendung: Messe, Gemeinde-Veranstaltungen, Hofladen-Eröffnungen.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 2000" width="85mm" height="200mm" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <!-- Pixel-Grid-Pattern (subtil, ~10% Opacity) -->
+    <pattern id="pixelgrid" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="#347356"/>
+      <rect x="0" y="0" width="20" height="20" fill="#2d5f48" opacity="0.3"/>
+      <rect x="20" y="20" width="20" height="20" fill="#2d5f48" opacity="0.3"/>
+    </pattern>
+    <!-- Dorflife Mark (32x32 Pixel-Art Heart) -->
+    <symbol id="dorflife-mark" viewBox="0 0 32 32">
+      <g fill="#fafaf7">
+        <!-- Linke Hälfte (Edge-Node / Checkmark) -->
+        <rect x="2" y="6" width="2" height="2"/><rect x="4" y="6" width="2" height="2"/>
+        <rect x="2" y="8" width="2" height="2"/><rect x="4" y="8" width="2" height="2"/>
+        <rect x="2" y="10" width="2" height="2"/><rect x="4" y="10" width="2" height="2"/>
+        <rect x="2" y="12" width="2" height="2"/><rect x="4" y="12" width="2" height="2"/><rect x="6" y="12" width="2" height="2"/>
+        <rect x="2" y="14" width="2" height="2"/><rect x="4" y="14" width="2" height="2"/><rect x="6" y="14" width="2" height="2"/><rect x="8" y="14" width="2" height="2"/>
+        <rect x="4" y="16" width="2" height="2"/><rect x="6" y="16" width="2" height="2"/><rect x="8" y="16" width="2" height="2"/><rect x="10" y="16" width="2" height="2"/>
+        <rect x="6" y="18" width="2" height="2"/><rect x="8" y="18" width="2" height="2"/><rect x="10" y="18" width="2" height="2"/><rect x="12" y="18" width="2" height="2"/><rect x="14" y="18" width="2" height="2"/>
+        <rect x="8" y="20" width="2" height="2"/><rect x="10" y="20" width="2" height="2"/><rect x="12" y="20" width="2" height="2"/><rect x="14" y="20" width="2" height="2"/>
+        <rect x="10" y="22" width="2" height="2"/><rect x="12" y="22" width="2" height="2"/><rect x="14" y="22" width="2" height="2"/>
+        <rect x="12" y="24" width="2" height="2"/><rect x="14" y="24" width="2" height="2"/>
+        <rect x="14" y="26" width="2" height="2"/>
+        <!-- Check-Strich -->
+        <rect x="6" y="20" width="2" height="2"/>
+        <rect x="4" y="22" width="2" height="2"/>
+        <rect x="2" y="20" width="2" height="2"/>
+        <rect x="2" y="18" width="2" height="2"/>
+        <rect x="2" y="16" width="2" height="2"/>
+        <rect x="6" y="10" width="2" height="2"/><rect x="6" y="8" width="2" height="2"/><rect x="8" y="10" width="2" height="2"/>
+        <rect x="8" y="12" width="2" height="2"/>
+        <rect x="10" y="14" width="2" height="2"/>
+        <rect x="12" y="16" width="2" height="2"/>
+        <!-- Rechte Hälfte (Mycelium / Pin) -->
+        <rect x="18" y="6" width="2" height="2"/><rect x="20" y="6" width="2" height="2"/><rect x="22" y="6" width="2" height="2"/>
+        <rect x="16" y="8" width="2" height="2"/><rect x="18" y="8" width="2" height="2"/><rect x="20" y="8" width="2" height="2"/><rect x="22" y="8" width="2" height="2"/><rect x="24" y="8" width="2" height="2"/>
+        <rect x="16" y="10" width="2" height="2"/><rect x="24" y="10" width="2" height="2"/>
+        <rect x="16" y="12" width="2" height="2"/><rect x="24" y="12" width="2" height="2"/>
+        <rect x="16" y="14" width="2" height="2"/><rect x="24" y="14" width="2" height="2"/>
+        <rect x="16" y="16" width="2" height="2"/><rect x="24" y="16" width="2" height="2"/>
+        <rect x="18" y="18" width="2" height="2"/><rect x="20" y="18" width="2" height="2"/><rect x="22" y="18" width="2" height="2"/>
+        <!-- Pin-Spitze -->
+        <rect x="20" y="20" width="2" height="2"/>
+        <rect x="20" y="22" width="2" height="2"/>
+        <rect x="20" y="24" width="2" height="2"/>
+        <rect x="20" y="26" width="2" height="2"/>
+        <!-- Pin-Punkt in der Mitte -->
+        <rect x="20" y="10" width="2" height="2"/><rect x="20" y="12" width="2" height="2"/>
+        <rect x="20" y="14" width="2" height="2"/><rect x="20" y="16" width="2" height="2"/>
+        <rect x="18" y="14" width="2" height="2"/><rect x="22" y="14" width="2" height="2"/>
+        <!-- Verbindungslinie (Mitte) -->
+        <rect x="14" y="14" width="2" height="2"/><rect x="16" y="14" width="2" height="2"/>
+        <rect x="16" y="16" width="2" height="2"/>
+        <rect x="14" y="16" width="2" height="2"/>
+      </g>
+    </symbol>
+    <!-- Mark-Version mit coral-red für Akzent (siehe Brand-Guidelines) -->
+    <symbol id="dorflife-mark-accent" viewBox="0 0 32 32">
+      <use href="#dorflife-mark" fill="#e85d4d"/>
+    </symbol>
+  </defs>
+
+  <!-- Hintergrund: forest-green mit subtilem Pixel-Grid -->
+  <rect width="850" height="2000" fill="url(#pixelgrid)"/>
+
+  <!-- Top-Akzent: coral-red corner (unten rechts) -->
+  <circle cx="850" cy="2000" r="200" fill="#e85d4d" opacity="0.15"/>
+  <circle cx="0" cy="0" r="150" fill="#fafaf7" opacity="0.08"/>
+
+  <!-- Header: kleines Dorflife-Logo + Sub-Headline -->
+  <g transform="translate(60, 80)">
+    <use href="#dorflife-mark" width="60" height="60"/>
+    <text x="80" y="46" font-family="Helvetica, Arial, sans-serif" font-size="36" font-weight="700" fill="#fafaf7">Dorflife</text>
+  </g>
+  <text x="60" y="200" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#fafaf7" opacity="0.7" letter-spacing="2">DIGITAL DORFLIFE</text>
+
+  <!-- Hero-Mark: zentriert, groß -->
+  <g transform="translate(225, 400)">
+    <use href="#dorflife-mark" width="400" height="400"/>
+  </g>
+
+  <!-- Wordmark (groß) -->
+  <text x="425" y="900" text-anchor="middle" font-family="Georgia, serif" font-size="120" font-weight="700" fill="#fafaf7">Dorflife</text>
+
+  <!-- Tagline -->
+  <text x="425" y="1000" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="38" fill="#fafaf7" opacity="0.9">Das Betriebssystem für</text>
+  <text x="425" y="1050" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="38" fill="#fafaf7" opacity="0.9">krisenfeste Regionen.</text>
+
+  <!-- Drei Werte-Badges -->
+  <g transform="translate(60, 1180)">
+    <!-- Badge 1: 48h Offline-Garantie -->
+    <g>
+      <rect x="0" y="0" width="240" height="80" rx="40" fill="#fafaf7" opacity="0.95"/>
+      <text x="120" y="50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#347356">48h offline</text>
+    </g>
+    <!-- Badge 2: Edge-Cloud -->
+    <g transform="translate(250, 0)">
+      <rect x="0" y="0" width="240" height="80" rx="40" fill="#fafaf7" opacity="0.95"/>
+      <text x="120" y="50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#347356">Edge-Cloud</text>
+    </g>
+    <!-- Badge 3: Lokal -->
+    <g transform="translate(500, 0)">
+      <rect x="0" y="0" width="240" height="80" rx="40" fill="#fafaf7" opacity="0.95"/>
+      <text x="120" y="50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#347356">100% lokal</text>
+    </g>
+  </g>
+
+  <!-- QR-Code-Platzhalter (rechts) + URL (links) -->
+  <g transform="translate(60, 1700)">
+    <text x="0" y="0" font-family="Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#fafaf7">Mehr erfahren:</text>
+    <text x="0" y="50" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="700" fill="#fafaf7">dorflife.de</text>
+    <text x="0" y="120" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#fafaf7" opacity="0.7">Beta-Programm 2026 · Pilot-Regionen willkommen</text>
+  </g>
+  <!-- QR-Code (Platzhalter — beim Druck durch echten QR ersetzen) -->
+  <g transform="translate(640, 1620)">
+    <rect x="0" y="0" width="180" height="180" fill="#fafaf7" rx="8"/>
+    <text x="90" y="100" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#347356" font-weight="700">QR-Code</text>
+    <text x="90" y="120" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#347356" font-weight="700">ersetzen</text>
+  </g>
+</svg>

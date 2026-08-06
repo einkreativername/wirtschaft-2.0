@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dorflife Sticker — 10×10cm rund, Full-Color (Welle Branding #B.11)
+  Print-Specs: 300dpi CMYK, 3mm Bleed ringsum, gestanzt.
+  Material-Empfehlung: Haftpapier weiß, glänzend.
+  Verwendung: Hofladen, Laptop, Wasserflasche, Notizbuch.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="10cm" height="10cm">
+  <defs>
+    <symbol id="mark-white" viewBox="0 0 32 32">
+      <g fill="#fafaf7">
+        <rect x="2" y="6" width="2" height="2"/><rect x="4" y="6" width="2" height="2"/>
+        <rect x="2" y="8" width="2" height="2"/><rect x="4" y="8" width="2" height="2"/>
+        <rect x="2" y="10" width="2" height="2"/><rect x="4" y="10" width="2" height="2"/>
+        <rect x="2" y="12" width="2" height="2"/><rect x="4" y="12" width="2" height="2"/><rect x="6" y="12" width="2" height="2"/>
+        <rect x="2" y="14" width="2" height="2"/><rect x="4" y="14" width="2" height="2"/><rect x="6" y="14" width="2" height="2"/><rect x="8" y="14" width="2" height="2"/>
+        <rect x="4" y="16" width="2" height="2"/><rect x="6" y="16" width="2" height="2"/><rect x="8" y="16" width="2" height="2"/><rect x="10" y="16" width="2" height="2"/>
+        <rect x="6" y="18" width="2" height="2"/><rect x="8" y="18" width="2" height="2"/><rect x="10" y="18" width="2" height="2"/><rect x="12" y="18" width="2" height="2"/><rect x="14" y="18" width="2" height="2"/>
+        <rect x="8" y="20" width="2" height="2"/><rect x="10" y="20" width="2" height="2"/><rect x="12" y="20" width="2" height="2"/><rect x="14" y="20" width="2" height="2"/>
+        <rect x="10" y="22" width="2" height="2"/><rect x="12" y="22" width="2" height="2"/><rect x="14" y="22" width="2" height="2"/>
+        <rect x="12" y="24" width="2" height="2"/><rect x="14" y="24" width="2" height="2"/>
+        <rect x="14" y="26" width="2" height="2"/>
+        <rect x="6" y="20" width="2" height="2"/><rect x="4" y="22" width="2" height="2"/>
+        <rect x="2" y="20" width="2" height="2"/><rect x="2" y="18" width="2" height="2"/><rect x="2" y="16" width="2" height="2"/>
+        <rect x="6" y="10" width="2" height="2"/><rect x="6" y="8" width="2" height="2"/><rect x="8" y="10" width="2" height="2"/>
+        <rect x="8" y="12" width="2" height="2"/><rect x="10" y="14" width="2" height="2"/><rect x="12" y="16" width="2" height="2"/>
+        <rect x="18" y="6" width="2" height="2"/><rect x="20" y="6" width="2" height="2"/><rect x="22" y="6" width="2" height="2"/>
+        <rect x="16" y="8" width="2" height="2"/><rect x="18" y="8" width="2" height="2"/><rect x="20" y="8" width="2" height="2"/><rect x="22" y="8" width="2" height="2"/><rect x="24" y="8" width="2" height="2"/>
+        <rect x="16" y="10" width="2" height="2"/><rect x="24" y="10" width="2" height="2"/>
+        <rect x="16" y="12" width="2" height="2"/><rect x="24" y="12" width="2" height="2"/>
+        <rect x="16" y="14" width="2" height="2"/><rect x="24" y="14" width="2" height="2"/>
+        <rect x="16" y="16" width="2" height="2"/><rect x="24" y="16" width="2" height="2"/>
+        <rect x="18" y="18" width="2" height="2"/><rect x="20" y="18" width="2" height="2"/><rect x="22" y="18" width="2" height="2"/>
+        <rect x="20" y="20" width="2" height="2"/><rect x="20" y="22" width="2" height="2"/>
+        <rect x="20" y="24" width="2" height="2"/><rect x="20" y="26" width="2" height="2"/>
+        <rect x="20" y="10" width="2" height="2"/><rect x="20" y="12" width="2" height="2"/>
+        <rect x="20" y="14" width="2" height="2"/><rect x="20" y="16" width="2" height="2"/>
+        <rect x="18" y="14" width="2" height="2"/><rect x="22" y="14" width="2" height="2"/>
+        <rect x="14" y="14" width="2" height="2"/><rect x="16" y="14" width="2" height="2"/>
+        <rect x="16" y="16" width="2" height="2"/><rect x="14" y="16" width="2" height="2"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <!-- Outer ring (forest-green) -->
+  <circle cx="500" cy="500" r="490" fill="#347356"/>
+  <circle cx="500" cy="500" r="480" fill="none" stroke="#fafaf7" stroke-width="6" opacity="0.4"/>
+
+  <!-- Mark (zentriert) -->
+  <use href="#mark-white" x="200" y="120" width="600" height="600"/>
+
+  <!-- Wordmark (unten, entlang des Kreisbogens) -->
+  <text x="500" y="830" text-anchor="middle" font-family="Georgia, serif" font-size="120" font-weight="700" fill="#fafaf7">DORFLIFE</text>
+
+  <!-- Sub-Headline -->
+  <text x="500" y="900" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="32" font-weight="500" fill="#fafaf7" opacity="0.8" letter-spacing="6">DIGITAL · DORFLIFE</text>
+</svg>
