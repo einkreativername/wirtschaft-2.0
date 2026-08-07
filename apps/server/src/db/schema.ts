@@ -14,6 +14,14 @@ export const users = pgTable('users', {
   firstName: varchar('first_name', { length: 64 }),
   lastName: varchar('last_name', { length: 64 }),
   role: varchar('role', { length: 32 }).notNull().default('CONSUMER'),
+  // Welle Branding + Multi-Role: Alle Rollen, die der User innehat.
+  // Primary role = roles[0] (für Backward-Compat und Anzeige).
+  // JWT trägt beide — role (primary) und roles (alle).
+  // Siehe docs/superpowers/plans/auth/multi-role-support.md
+  roles: varchar('roles', { length: 32 })
+    .array()
+    .notNull()
+    .default(sql`ARRAY['CONSUMER']::varchar[]`),
   emailVerified: boolean('email_verified').notNull().default(false),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   image: text('image'),

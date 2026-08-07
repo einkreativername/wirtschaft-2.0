@@ -129,6 +129,7 @@ router.post('/register', validateBody(registerSchema), async (req: Request, res:
       id: users.id,
       email: users.email,
       role: users.role,
+      roles: users.roles,
       firstName: users.firstName,
       lastName: users.lastName,
       referralCode: users.referralCode,
@@ -149,10 +150,11 @@ router.post('/register', validateBody(registerSchema), async (req: Request, res:
       `);
     }
 
-    // Access-Token
+    // Access-Token (Multi-Role: alle Rollen des Users mitgeben)
     const accessToken = signAccessToken({
       sub: String(user.id),
       role: user.role as UserRole,
+      roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
       email: user.email,
     });
 
@@ -168,6 +170,7 @@ router.post('/register', validateBody(registerSchema), async (req: Request, res:
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
         referralCode: user.referralCode,
         inviteCreditsCents: user.inviteCreditsCents,
       },
@@ -207,6 +210,7 @@ router.post('/login', validateBody(loginSchema), async (req: Request, res: Respo
     const accessToken = signAccessToken({
       sub: String(user.id),
       role: user.role as UserRole,
+      roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
       email: user.email,
     });
     const { token: refreshToken } = await createRefreshTokenForUser(user.id, req);
@@ -220,6 +224,7 @@ router.post('/login', validateBody(loginSchema), async (req: Request, res: Respo
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
       },
     });
   } catch (err) {
@@ -283,6 +288,7 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction) 
     const accessToken = signAccessToken({
       sub: String(user.id),
       role: user.role as UserRole,
+      roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
       email: user.email,
     });
     const { token: newRefreshToken } = await createRefreshTokenForUser(user.id, req);
@@ -296,6 +302,7 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction) 
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
       },
     });
   } catch (err) {
@@ -340,6 +347,7 @@ router.get('/me', requireAuth(), async (req: Request, res: Response, next: NextF
         firstName: users.firstName,
         lastName: users.lastName,
         role: users.role,
+        roles: users.roles,
         emailVerified: users.emailVerified,
         onboarded: users.onboarded,
         language: users.language,

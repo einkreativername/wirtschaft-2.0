@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth-context.js';
 import { Button } from '../../components/ui/button.js';
@@ -14,9 +14,20 @@ type SubCategory = (typeof SUB_CATEGORIES)[number];
 
 export function OnboardingWizard() {
   const navigate = useNavigate();
-  const { api, setOnboarded } = useAuth();
+  const { api, setOnboarded, user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [step, setStep] = useState(1);
+
+  // Admin / MUNICIPAL-Bypass: das Wizard ist für CONSUMER/BUSINESS, die eine Group
+  // erstellen. Admins (oder MUNICIPAL ohne Pilot) brauchen den Flow nicht und
+  // landen direkt im passenden Dashboard.
+  useEffect(() => {
+    if (user && user.role === 'ADMIN') {
+      // Setze onboarded lokal, damit der AuthGuard uns nicht zurück-redirected
+      setOnboarded();
+      navigate('/admin', { replace: true });
+    }
+  }, [user, setOnboarded, navigate]);
 
   const role = (params.get('role') as Role | null) ?? null;
   const subcategory = (params.get('subcategory') as SubCategory | null) ?? null;
@@ -194,6 +205,25 @@ export function OnboardingWizard() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Escape-Hatch: MUNICIPAL/Admin-User, die versehentlich hier gelandet sind,
+          können direkt in ihr passendes Dashboard springen ohne Group zu erstellen. */}
+      {user && user.role !== 'CONSUMER' && user.role !== 'BUSINESS' && (
+        <div className="mt-4 text-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setOnboarded();
+              const dest = user.role === 'ADMIN' ? '/admin' : user.role === 'MUNICIPAL' ? '/municipal' : '/';
+              navigate(dest, { replace: true });
+            }}
+            data-testid="onboarding-skip-to-dashboard"
+          >
+            Überspringen → {user.role === 'ADMIN' ? 'Admin' : 'Municipal'}-Dashboard
+          </Button>
+        </div>
       )}
     </div>
   );
