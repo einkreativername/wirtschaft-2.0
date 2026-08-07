@@ -5,7 +5,8 @@ export type UserRole = 'CONSUMER' | 'PRODUCER' | 'MUNICIPAL' | 'ADMIN';
 
 export interface JWTPayload {
   sub: string; // userId als String
-  role: UserRole;
+  role: UserRole; // primary role (roles[0]) — für Backward-Compat
+  roles: UserRole[]; // alle Rollen, die der User innehat
   email: string;
   iat?: number;
   exp?: number;
@@ -43,18 +44,32 @@ function getServiceSecret(): string {
 
 /**
  * Signiert ein JWT-Access-Token (HS256, 15min TTL).
+ * Setzt `roles = [role]` wenn nicht explizit übergeben (Backwards-Compat
+ * für Code-Stellen, die nur die single-role Signatur aufrufen).
  */
-export function signAccessToken(payload: Omit<JWTPayload, 'iat' | 'exp'>): string {
-  return jwt.sign(payload, getSecret(), { algorithm: 'HS256', expiresIn: ACCESS_TOKEN_TTL });
+export function signAccessToken(
+  payload: Omit<JWTPayload, 'iat' | 'exp' | 'roles'> & { roles?: UserRole[] },
+): string {
+  const roles = payload.roles && payload.roles.length > 0 ? payload.roles : [payload.role];
+  return jwt.sign(
+    { ...payload, roles },
+    getSecret(),
+    { algorithm: 'HS256', expiresIn: ACCESS_TOKEN_TTL },
+  );
 }
 
 /**
  * Verifiziert ein JWT-Token. Wirft bei ungültigem Token.
+ * Backward-Compat: ältere Tokens (vor Multi-Role) haben nur `role`, kein `roles`.
  */
 export function verifyAccessToken(token: string): JWTPayload {
   const decoded = jwt.verify(token, getSecret(), { algorithms: ['HS256'] }) as JWTPayload;
   if (!decoded.sub) {
     throw new Error('Token missing subject (sub)');
+  }
+  // Alte Tokens (nur `role`) → `roles = [role]`
+  if (!decoded.roles || decoded.roles.length === 0) {
+    decoded.roles = [decoded.role];
   }
   return decoded;
 }

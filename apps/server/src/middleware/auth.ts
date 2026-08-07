@@ -51,7 +51,10 @@ export function requireRole(role: UserRole | UserRole[]): RequestHandler {
       sendError(res, 401, 'Unauthenticated', 'UNAUTHORIZED');
       return;
     }
-    if (!allowedRoles.includes(user.role)) {
+    // Multi-Role: User darf wenn er mindestens eine der erlaubten Rollen hat.
+    // Fallback auf `role` (single) wenn `roles` fehlt (alte Tokens).
+    const userRoles = user.roles && user.roles.length > 0 ? user.roles : [user.role];
+    if (!userRoles.some((r) => allowedRoles.includes(r))) {
       sendError(res, 403, `Requires role: ${allowedRoles.join(' or ')}`, 'FORBIDDEN');
       return;
     }

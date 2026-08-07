@@ -7,7 +7,8 @@ export interface User {
   email: string;
   firstName: string | null;
   lastName: string | null;
-  role: string;
+  role: string; // primary role (roles[0]) — für Backward-Compat
+  roles: string[]; // alle Rollen, die der User innehat (Multi-Role, 2026-08-07)
   onboarded: boolean;
   referralCode?: string;
   inviteCreditsCents?: number;
@@ -17,6 +18,16 @@ export interface User {
   dorflifeAuraEnabled?: boolean;
   dorflifeAuraVisibility?: 'OPT_IN' | 'PUBLIC' | 'PRIVATE';
   dorflifeEmployeeId?: string | null;
+}
+
+/** Helper: prüfe ob User eine bestimmte Rolle hat (Multi-Role-aware) */
+export function hasRole(user: User | null | undefined, role: string): boolean {
+  if (!user) return false;
+  if (user.roles && user.roles.length > 0) {
+    return user.roles.includes(role);
+  }
+  // Fallback (alte Server-Responses ohne `roles`)
+  return user.role === role;
 }
 
 export interface AuthContextValue {
