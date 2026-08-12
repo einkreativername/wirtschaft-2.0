@@ -51,22 +51,37 @@ export function OnboardingWizard() {
     setParams(next, { replace: true });
   }
 
+  // Welle 12 #W12-3 Fix: Für CONSUMER ist der Profil/Group-Form (Step 2) Quatsch —
+  // Konsumenten erstellen keinen "Hof". Step 1 → direkt zu Step 3 (Standort).
+  function handleContinue() {
+    if (!role) return;
+    if (role === 'CONSUMER') {
+      setStep(3);
+    } else {
+      setStep(2);
+    }
+  }
+
   async function finish() {
     if (!role) return;
     setSubmitting(true);
     try {
-      await api.request('/groups', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: role,
-          subcategory: role === 'BUSINESS' ? subcategory : undefined,
-          name: name || 'Mein Profil',
-          description: description || undefined,
-          city: city || undefined,
-          latitude: lat,
-          longitude: lng,
-        }),
-      });
+      // Welle 12 #W12-3 Fix: CONSUMER erstellt keine Group. Nur BUSINESS/MUNICIPAL
+      // posten /groups. Konsumenten setzen nur den onboarded-Flag.
+      if (role !== 'CONSUMER') {
+        await api.request('/groups', {
+          method: 'POST',
+          body: JSON.stringify({
+            type: role,
+            subcategory: role === 'BUSINESS' ? subcategory : undefined,
+            name: name || 'Mein Profil',
+            description: description || undefined,
+            city: city || undefined,
+            latitude: lat,
+            longitude: lng,
+          }),
+        });
+      }
       setOnboarded();
       toast.success('Onboarding abgeschlossen!');
       navigate('/discover');
@@ -132,7 +147,11 @@ export function OnboardingWizard() {
               </div>
             )}
             <div className="flex justify-end">
-              <Button onClick={() => setStep(2)} disabled={!role || (role === 'BUSINESS' && !subcategory)}>
+              <Button
+                onClick={handleContinue}
+                disabled={!role || (role === 'BUSINESS' && !subcategory)}
+                data-testid="onboarding-step1-continue"
+              >
                 Weiter →
               </Button>
             </div>
@@ -140,17 +159,19 @@ export function OnboardingWizard() {
         </Card>
       )}
 
-      {step === 2 && (
+      {/* Welle 12 #W12-3 Fix: Step 2 nur für BUSINESS/MUNICIPAL (Group-Erstellung).
+          CONSUMER gehen direkt von Step 1 zu Step 3 (Standort). */}
+      {step === 2 && role !== 'CONSUMER' && (
         <Card>
           <CardContent className="pt-6 space-y-4">
-            <h2 className="text-2xl font-bold">Dein Profil</h2>
+            <h2 className="text-2xl font-bold">{role === 'BUSINESS' ? 'Dein Betrieb' : 'Deine Gemeinde'}</h2>
             <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Hof Sonnenschein"
+                placeholder={role === 'BUSINESS' ? 'Hof Sonnenschein' : 'Gemeinde Konstanz'}
               />
             </div>
             <div className="space-y-2">
@@ -159,7 +180,7 @@ export function OnboardingWizard() {
                 id="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Bio aus Demmin seit 1987"
+                placeholder={role === 'BUSINESS' ? 'Bio aus Demmin seit 1987' : 'Wir versorgen 12.000 Einwohner:innen'}
               />
             </div>
             <div className="flex justify-between">

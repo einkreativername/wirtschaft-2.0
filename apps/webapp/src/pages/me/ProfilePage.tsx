@@ -182,8 +182,8 @@ export function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Welle 10: Digital-Dorf-Aura (Privacy-Settings) */}
-      <UserAuraForm />
+      {/* Welle 10: Digital-Dorf-Aura (Privacy-Settings) — nur für MUNICIPAL oder Dorflife-Mitarbeiter (Welle 12 #W12-6 Fix) */}
+      {(user.role === 'MUNICIPAL' || user.dorflifeEmployeeId) && <UserAuraForm />}
 
       {/* Welle 8-03: Invite-Awards / Referral-Code */}
       {user.referralCode && (

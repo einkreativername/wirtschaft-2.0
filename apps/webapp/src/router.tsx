@@ -133,6 +133,8 @@ function AnimatedRoutes() {
               </AuthGuard>
             }
           />
+          {/* Welle 12 #W12-3 Fix: /profile redirected zu /me (war: catch-all → /) */}
+          <Route path="/profile" element={<Navigate to="/me" replace />} />
           <Route
             path="/cart"
             element={
