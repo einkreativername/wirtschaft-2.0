@@ -109,7 +109,7 @@ export function OnboardingWizard() {
         <Card>
           <CardContent className="pt-6 space-y-4">
             <h2 className="text-2xl font-bold">Wer bist du?</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div role="radiogroup" aria-label="Welche Rolle hast du?" className="grid gap-3 sm:grid-cols-3">
               {([
                 { id: 'CONSUMER' as const, label: 'Konsument', icon: 'shopping_cart' },
                 { id: 'MUNICIPAL' as const, label: 'Gemeinde', icon: 'account_balance' },
@@ -118,6 +118,8 @@ export function OnboardingWizard() {
                 <button
                   key={opt.id}
                   type="button"
+                  role="radio"
+                  aria-checked={role === opt.id}
                   onClick={() => setParam('role', opt.id)}
                   className={cn(
                     'flex flex-col items-center gap-2 rounded-lg border-2 p-6 transition-all hover:scale-[1.02]',

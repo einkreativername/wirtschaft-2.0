@@ -11,6 +11,11 @@ export interface RateLimiterOptions {
   forceMemory?: boolean;
   /** Optional Redis key prefix (unique per limiter when sharing Redis). */
   redisPrefix?: string;
+  /**
+   * Wenn gesetzt, komplett deaktiviert (für Dev/Tests).
+   * Override per env: AUTH_RATE_LIMIT_DISABLED=1 oder RATE_LIMIT_DISABLED=1
+   */
+  disabled?: boolean;
 }
 
 /**
@@ -24,7 +29,20 @@ export interface RateLimiterOptions {
  * Test / forceMemory: built-in MemoryStore.
  * passOnStoreError: request passes if Redis is briefly down.
  */
-export function createRateLimiter(options: RateLimiterOptions = {}): RateLimitRequestHandler {
+export function createRateLimiter(options: RateLimiterOptions = {}): RateLimitRequestHandler | ((req: unknown, res: unknown, next: unknown) => void) {
+  // Welle 12 #W12-8 Fix: env-override für Dev. AUTH_RATE_LIMIT_DISABLED=1 oder
+  // RATE_LIMIT_DISABLED=1 → komplett bypass (kein Limiter).
+  const disabled =
+    options.disabled ||
+    process.env.AUTH_RATE_LIMIT_DISABLED === '1' ||
+    process.env.RATE_LIMIT_DISABLED === '1' ||
+    process.env.NODE_ENV === 'development' && process.env.RATE_LIMIT_DISABLED === 'dev';
+
+  if (disabled) {
+    // No-op middleware
+    return (_req: unknown, _res: unknown, next: unknown) => (next as (err?: unknown) => void)();
+  }
+
   const windowMs = options.windowMs ?? 15 * 60 * 1000;
   const useRedis =
     !options.forceMemory &&

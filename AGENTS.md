@@ -46,7 +46,14 @@ Single-Test: `cd apps/server && pnpm vitest run src/modules/orders/__tests__/ord
 - **Test-Execution-Constraint**: `apps/server/vitest.config.ts` erzwingt `fileParallelism: false` und einen einzigen Fork — Server-Tests teilen sich eine Postgres/Redis-Instanz und leaken State (z.B. `userGroups`, `products`). **Nicht „fixen" durch Re-Enabling von Parallelism.**
 - **Environment-Quirk**: `.env.development` und `apps/server/src/test-setup.ts` zeigen `DATABASE_URL`/`REDIS_URL` auf `192.168.1.154` (Workaround für Mac+Colima docker-proxy). Bei mysteriösen DB-Connection-Fehlern zuerst hier checken, nicht docker-compose verdächtigen.
 - Lokale Infra starten: `docker compose up -d` (nur DB+Redis) bzw. `docker compose --profile tools up -d` (mit pgAdmin auf :5050).
+- **Nach `db:reset` immer seed laufen lassen** — `pnpm --filter @wirtschaft/server db:migrate && cd apps/server && npx tsx scripts/seed-konstanz.ts`. Sonst ist die DB leer und Discover/Search/Products zeigen 0 Items.
+- **Test-User-Setup:** `cd apps/server && npx tsx scripts/seed-test-roles.ts` — legt 4 User an (audit-{consumer,producer,admin,muni}@wirtschaft.local, alle Passwort `Test1234!`). Wichtig: das Script setzt `is_active=true` und `deleted_at=NULL` via `onConflictDoUpdate`, weil vorherige Test-Runs die User soft-deleted haben könnten.
+- **Rate-Limit in Dev deaktivieren:** Setze `AUTH_RATE_LIMIT_DISABLED=1` in `.env.development`, sonst sperrt 10 Requests / 15min jeden Login-Sweep. Production bleibt aktiv.
 - Vor PR: alle Tests grün, Lint ohne Warnings, Typecheck clean.
+
+## Agent toolkit
+
+Slash-Commands und Review-Agents: `.claude/` / `.grok/`. Kurzer Index in `CLAUDE.md`.
 
 ## Spec-driven workflow (docs/superpowers/)
 
