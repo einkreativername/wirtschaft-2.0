@@ -73,7 +73,14 @@ async function main() {
       })
       .onConflictDoUpdate({
         target: users.email,
-        set: { passwordHash: pwHash, role: u.role, roles: [...u.roles] },
+        set: {
+          passwordHash: pwHash,
+          role: u.role,
+          roles: [...u.roles],
+          isActive: true, // Welle 12 #W12-12 Fix: re-aktivieren falls vorher deaktiviert
+          onboarded: true,
+          deletedAt: null, // Welle 12 #W12-13 Fix: clear soft-delete (Tests löschen User via Drizzle .delete() — das setzt deleted_at)
+        },
       });
     console.log(`  ✓ ${u.role.padEnd(9)} ${u.email}`);
   }

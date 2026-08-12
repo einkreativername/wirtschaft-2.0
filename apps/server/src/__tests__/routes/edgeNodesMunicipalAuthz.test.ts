@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL =
@@ -69,10 +69,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await db.delete(users).where(eq(users.email, EMAIL_PRODUCER));
-  await db.delete(users).where(eq(users.email, EMAIL_CONSUMER));
-  await db.delete(users).where(eq(users.email, EMAIL_MUNICIPAL));
-  await db.delete(users).where(eq(users.email, EMAIL_ADMIN));
+  // Welle 12 #W12-13 Fix: Hard-Delete via raw SQL, weil db.delete() in Drizzle
+  // mit deleted_at-Spalte ein Soft-Delete macht (setzt deleted_at). Test-User
+  // wären danach nicht mehr login-fähig.
+  await db.execute(sql`DELETE FROM wirtschaft2.users WHERE email IN (${EMAIL_PRODUCER}, ${EMAIL_CONSUMER}, ${EMAIL_MUNICIPAL}, ${EMAIL_ADMIN})`);
 });
 
 describe('GET /municipal/edge-nodes — AuthZ (Welle 12 #W12-4)', () => {

@@ -272,7 +272,7 @@ function AnimatedRoutes() {
             }
           />
           <Route
-            path="/admin/pickups"
+            path="/admin/pickup-locations"
             element={
               <AdminGuard>
                 <PickupLocationModeration />

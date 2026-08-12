@@ -58,7 +58,7 @@ export function AdminDashboard() {
             </Link>
           </Button>
           <Button asChild variant="outline" data-testid="nav-pickups">
-            <Link to="/admin/pickups">
+            <Link to="/admin/pickup-locations">
               <span className="material-symbols-outlined text-base mr-1">storefront</span>
               Abholung
             </Link>
