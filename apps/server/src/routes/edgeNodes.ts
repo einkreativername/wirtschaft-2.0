@@ -14,7 +14,7 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
+import { requireAuth, requireRole, type AuthenticatedRequest } from '../middleware/auth.js';
 import {
   listEdgeNodesHealth,
   getEdgeNodeHealthSummary,
@@ -83,9 +83,13 @@ edgeNodesAdminRouter.post(
   },
 );
 
-// Municipal-View: nur eigene Pilot-Region
+// Municipal-View: nur eigene Pilot-Region (MUNICIPAL + ADMIN; Welle 12 #W12-4 Fix)
 export const edgeNodesMunicipalRouter: Router = Router();
-edgeNodesMunicipalRouter.get('/municipal/edge-nodes', requireAuthMw, async (req, res) => {
+edgeNodesMunicipalRouter.get(
+  '/municipal/edge-nodes',
+  requireAuthMw,
+  requireRole(['MUNICIPAL', 'ADMIN']),
+  async (req, res) => {
   const authReq = req as AuthenticatedRequest;
   try {
     const userId = Number(authReq.user.sub);

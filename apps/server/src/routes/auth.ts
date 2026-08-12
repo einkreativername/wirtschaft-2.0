@@ -225,6 +225,7 @@ router.post('/login', validateBody(loginSchema), async (req: Request, res: Respo
         lastName: user.lastName,
         role: user.role,
         roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
+        onboarded: user.onboarded, // Welle 12 #W12-2 Fix: Login/Refresh-Response muss onboarded liefern, sonst redirectet AuthGuard ins Onboarding
       },
     });
   } catch (err) {
@@ -303,6 +304,7 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction) 
         lastName: user.lastName,
         role: user.role,
         roles: (user.roles as UserRole[] | undefined) ?? [user.role as UserRole],
+        onboarded: user.onboarded, // Welle 12 #W12-2 Fix: Login/Refresh-Response muss onboarded liefern, sonst redirectet AuthGuard ins Onboarding
       },
     });
   } catch (err) {
