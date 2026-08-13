@@ -35,6 +35,8 @@ export interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  activeRole: string | null; // Welle 12 #W12-10: aktive View-Rolle (Multi-Role)
+  setActiveRole: (role: string | null) => void;
   api: ApiClient;
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, firstName: string, inviteCode?: string) => Promise<User>;
@@ -45,6 +47,7 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const STORAGE_KEY = 'wirtschaft-access-token';
+const ACTIVE_ROLE_KEY = 'wirtschaft-active-role';
 // Welle 12 #W12-1: Access-Token TTL ist 15min (Server), Refresh alle 14min
 // ist 1min vor Ablauf. Verhindert B-1 (Session-Wegfall).
 const PROACTIVE_REFRESH_INTERVAL_MS = 14 * 60 * 1000;
@@ -54,6 +57,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(() => {
     return localStorage.getItem(STORAGE_KEY);
   });
+  // Welle 12 #W12-10: aktive View-Rolle. null = primary role (user.role[0]).
+  // Persistiert in localStorage, damit sie Page-Reload überlebt.
+  const [activeRole, setActiveRoleState] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(ACTIVE_ROLE_KEY);
+  });
+  const setActiveRole = useCallback((role: string | null) => {
+    setActiveRoleState(role);
+    if (typeof window === 'undefined') return;
+    if (role) localStorage.setItem(ACTIVE_ROLE_KEY, role);
+    else localStorage.removeItem(ACTIVE_ROLE_KEY);
+  }, []);
   const [isLoading, setLoading] = useState(true);
 
   const handleUnauthorized = useCallback(async () => {
@@ -180,6 +195,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(STORAGE_KEY);
     setAccessToken(null);
     setUser(null);
+    // Welle 12 #W12-10: aktive Rolle bei Logout clearen
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(ACTIVE_ROLE_KEY);
+    }
+    setActiveRoleState(null);
   }, [api]);
 
   const refreshUser = useCallback(async () => {
@@ -196,6 +216,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     isLoading,
     isAuthenticated: !!user,
+    activeRole,
+    setActiveRole,
     api,
     login,
     register,

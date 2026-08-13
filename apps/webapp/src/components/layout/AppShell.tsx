@@ -8,7 +8,8 @@ import { DorflifeLogo } from '../branding/DorflifeLogo.js';
 import { PushOptIn } from '../notifications/PushOptIn.js';
 import { NotificationBell } from '../notifications/NotificationBell.js';
 import { SiteFooter } from './SiteFooter.js';
-import { useAuth } from '../../lib/auth-context.js';
+import { RoleSwitcher } from './RoleSwitcher.js';
+import { useAuth, hasRole } from '../../lib/auth-context.js';
 import { cn } from '../../lib/cn.js';
 
 interface AppShellProps {
@@ -102,7 +103,7 @@ export function AppShell({ children }: AppShellProps) {
             >
               Profil
             </Link>
-            {user?.role === 'ADMIN' && (
+            {hasRole(user, 'ADMIN') && (
               <Link
                 to="/admin"
                 className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
@@ -111,7 +112,7 @@ export function AppShell({ children }: AppShellProps) {
                 Admin
               </Link>
             )}
-            {(user?.role === 'MUNICIPAL' || user?.role === 'ADMIN') && (
+            {(hasRole(user, 'MUNICIPAL') || hasRole(user, 'ADMIN')) && (
               <Link
                 to="/municipal"
                 className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
@@ -123,7 +124,12 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
 
           <div className="flex items-center gap-1">
-            {isAuthenticated && <NotificationBell />}
+            {isAuthenticated && (
+              <>
+                <RoleSwitcher />
+                <NotificationBell />
+              </>
+            )}
             <PushOptIn />
             <BrandToggle />
             <ThemeToggle />
