@@ -30,6 +30,9 @@ export interface ApiClientOptions {
 export class ApiClient {
   private accessToken: string | null = null;
   private refreshHandler: () => Promise<void>;
+  // Welle 12 #W12-1: Refresh-Coalescing. Wenn mehrere parallele 401s kommen,
+  // soll nur ein einziger Refresh-Request laufen, nicht N.
+  private refreshInFlight: Promise<void> | null = null;
 
   constructor(opts: ApiClientOptions) {
     this.accessToken = opts.getAccessToken();
@@ -40,11 +43,28 @@ export class ApiClient {
     this.accessToken = token;
   }
 
+  private async performRefresh(): Promise<void> {
+    // Falls schon ein Refresh läuft: warte auf den, statt einen neuen zu starten
+    if (this.refreshInFlight) {
+      await this.refreshInFlight;
+      return;
+    }
+    const promise = (async () => {
+      try {
+        await this.refreshHandler();
+      } finally {
+        this.refreshInFlight = null;
+      }
+    })();
+    this.refreshInFlight = promise;
+    await promise;
+  }
+
   async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const response = await this.fetch(path, init);
     if (response.status === 401 && !path.startsWith('/auth/')) {
       try {
-        await this.refreshHandler();
+        await this.performRefresh();
         const retry = await this.fetch(path, init);
         return this.parse<T>(retry);
       } catch {

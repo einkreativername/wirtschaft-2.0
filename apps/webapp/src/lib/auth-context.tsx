@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, useMemo, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef, type ReactNode } from 'react';
 import { ApiClient, API_BASE } from './api.js';
 import { PlausibleEvent } from './plausible.js';
+import { toast } from 'sonner';
 
 export interface User {
   id: number;
@@ -44,6 +45,9 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const STORAGE_KEY = 'wirtschaft-access-token';
+// Welle 12 #W12-1: Access-Token TTL ist 15min (Server), Refresh alle 14min
+// ist 1min vor Ablauf. Verhindert B-1 (Session-Wegfall).
+const PROACTIVE_REFRESH_INTERVAL_MS = 14 * 60 * 1000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -67,9 +71,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(STORAGE_KEY);
       setAccessToken(null);
       setUser(null);
+      // Welle 12 #W12-1: User-Feedback bei Session-Expired. Toast ist einmalig
+      // pro Page-Load (via sessionExpiredToastShown ref), nicht pro 401-Call.
+      if (!sessionExpiredToastShown.current) {
+        sessionExpiredToastShown.current = true;
+        toast.error('Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.');
+      }
       throw new Error('unauthorized');
     }
   }, []);
+
+  // Welle 12 #W12-1: Toast-Guard, damit 401-Loop nicht Tausende Toasts feuert.
+  const sessionExpiredToastShown = useRef(false);
 
   const api = useMemo(
     () => new ApiClient({ getAccessToken: () => accessToken, setAccessToken: (t) => setAccessToken(t), onUnauthorized: handleUnauthorized }),
@@ -109,6 +122,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Welle 12 #W12-1: Proaktiver Token-Refresh alle 14 Minuten.
+  // Access-Token TTL ist 15min, Refresh-Token-Cookie 30 Tage.
+  // 14min-Interval ist 1min Puffer, damit der User nie mitten in einer
+  // Aktion mit expired Token erwischt wird.
+  useEffect(() => {
+    if (!accessToken) return;
+    const interval = setInterval(() => {
+      handleUnauthorized().catch(() => {
+        // handleUnauthorized wirft nach Toast; wir schlucken den Fehler hier,
+        // weil der echte Logout-Flow via sessionExpiredToastShown + setUser(null)
+        // bereits in handleUnauthorized passiert ist.
+      });
+    }, PROACTIVE_REFRESH_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [accessToken, handleUnauthorized]);
+
   const login = useCallback(
     async (email: string, password: string) => {
       const data = await api.request<{ accessToken: string; user: User }>('/auth/login', {
@@ -118,6 +147,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY, data.accessToken);
       setAccessToken(data.accessToken);
       setUser(data.user);
+      // Welle 12 #W12-1: Reset Toast-Guard, sonst bekommt ein User der
+      // sich nach Expire neu einloggt keinen neuen Toast beim nächsten Expire.
+      sessionExpiredToastShown.current = false;
       PlausibleEvent.login();
       return data.user;
     },
