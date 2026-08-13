@@ -1,0 +1,11 @@
+# Project-scoped Grok config. Only [mcp_servers], [plugins], [permission] apply here.
+
+[mcp_servers.figma-desktop]
+url = "http://127.0.0.1:3845/mcp"
+type = "http"
+enabled = true
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp@latest"]
+enabled = true

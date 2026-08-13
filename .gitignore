@@ -28,6 +28,10 @@ yarn-error.log*
 .idea/
 .DS_Store
 
+# Agent local overrides
+.claude/settings.local.json
+CLAUDE.local.md
+
 # Coverage
 coverage/
 *.lcov
@@ -44,3 +48,4 @@ uploads/
 # DB-Backups (lokal, nicht in Git)
 backups/
 *.sql.gz
+.mcp.json
