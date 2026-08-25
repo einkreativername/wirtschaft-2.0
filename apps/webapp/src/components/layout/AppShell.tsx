@@ -10,12 +10,15 @@ import { NotificationBell } from '../notifications/NotificationBell.js';
 import { SiteFooter } from './SiteFooter.js';
 import { RoleSwitcher } from './RoleSwitcher.js';
 import { useAuth, hasRole } from '../../lib/auth-context.js';
+import { useOnlineStatus } from '../../lib/useOnlineStatus.js';
 import { cn } from '../../lib/cn.js';
 import { CartIcon, FavoritesIcon, MessagesIcon, OrdersIcon } from './HeaderIcons.js';
 import { AdminDropdown } from './AdminDropdown.js';
 import { RegionDropdown } from './RegionDropdown.js';
 import { GroupDropdown } from './GroupDropdown.js';
 import { MobileNav } from './MobileNav.js';
+import { RetryBanner } from '../ui/RetryBanner.js';
+import { Offline } from '../../pages/errors/Offline.js';
 
 interface AppShellProps {
   children: ReactNode;
@@ -34,6 +37,7 @@ export function AppShell({ children }: AppShellProps) {
   const [brand, setBrand] = useState<Brand>('forest');
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const online = useOnlineStatus();
 
   useEffect(() => {
     function onScroll() {
@@ -67,6 +71,14 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <SkipToContent />
+      {/* W13-1: Offline-Erkennung — Offline-Page statt normaler UI rendern */}
+      {!online ? (
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+          <Offline />
+        </main>
+      ) : (
+        <>
+          <RetryBanner />
       <header
         className={cn(
           'sticky top-0 z-50 w-full border-b transition-colors duration-200',
@@ -162,6 +174,8 @@ export function AppShell({ children }: AppShellProps) {
         {children}
       </main>
       <SiteFooter />
+        </>
+      )}
     </div>
   );
 }

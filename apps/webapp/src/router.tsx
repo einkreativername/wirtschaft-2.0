@@ -1,5 +1,7 @@
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
+import { NotFound } from './pages/errors/NotFound.js';
+import { ServerError } from './pages/errors/ServerError.js';
 import { SignInPage } from './pages/auth/SignIn.js';
 import { SignUpPage } from './pages/auth/SignUp.js';
 import { AuthGuard } from './lib/AuthGuard.js';
@@ -324,7 +326,10 @@ function AnimatedRoutes() {
           <Route path="/dorflife/regions" element={<PublicRegionsPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogPostRoute />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* W13-1: Dedizierte 500-Page für manuelle Tests */}
+          <Route path="/500" element={<ServerError />} />
+          {/* W13-1: 404-Catch-all statt Redirect zur Startseite */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </PageTransition>
     </AnimatePresence>
