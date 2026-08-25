@@ -1,9 +1,9 @@
 import { useParams, Link } from 'react-router-dom';
 import { useOrder, useCancelOrder } from '@/lib/orders';
 import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
+import { OrderDetailSkeleton } from '@/components/orders/OrderDetailSkeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 
@@ -14,7 +14,7 @@ export function OrderDetailPage() {
   const cancelOrder = useCancelOrder();
 
   if (isLoading) {
-    return <div className="container py-8"><Skeleton className="h-96" /></div>;
+    return <OrderDetailSkeleton />;
   }
   if (!order) {
     return (

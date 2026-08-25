@@ -1,8 +1,8 @@
 import { useParams, Link } from 'react-router-dom';
 import { useGroup, useGroupStats, useGroupProducts } from '@/lib/groups';
+import { GroupDashboardSkeleton } from '@/components/groups/GroupDashboardSkeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export function GroupDashboard() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -11,7 +11,7 @@ export function GroupDashboard() {
   const { data: productsData } = useGroupProducts(groupId!);
 
   if (gLoading) {
-    return <div className="container py-8"><Skeleton className="h-96" /></div>;
+    return <GroupDashboardSkeleton />;
   }
   if (!group) {
     return (
