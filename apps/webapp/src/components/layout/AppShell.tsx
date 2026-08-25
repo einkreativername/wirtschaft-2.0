@@ -11,6 +11,11 @@ import { SiteFooter } from './SiteFooter.js';
 import { RoleSwitcher } from './RoleSwitcher.js';
 import { useAuth, hasRole } from '../../lib/auth-context.js';
 import { cn } from '../../lib/cn.js';
+import { CartIcon, FavoritesIcon, MessagesIcon, OrdersIcon } from './HeaderIcons.js';
+import { AdminDropdown } from './AdminDropdown.js';
+import { RegionDropdown } from './RegionDropdown.js';
+import { GroupDropdown } from './GroupDropdown.js';
+import { MobileNav } from './MobileNav.js';
 
 interface AppShellProps {
   children: ReactNode;
@@ -18,10 +23,11 @@ interface AppShellProps {
 
 /**
  * AppShell — Sticky-Header (mit Blur-on-Scroll) + Container.
- * - SkipToContent-Link für Keyboard-User (A11y WCAG 2.4.1)
- * - Brand-aware Logo: Dorflife-Logo für data-brand=dorflife,
- *   Standard-WIRtschaft-Logo sonst.
- * - Header bekommt backdrop-blur + bottom-border beim Scrollen
+ * W12-14: Header-Makeover
+ * - Cart/Favorites/Messages/Orders Icons mit Counter
+ * - Admin/Region als Dropdowns mit Sub-Routen
+ * - Producer-Group-Dropdown (für User mit Group-Membership)
+ * - Mobile Burger-Menü (MobileNav)
  */
 export function AppShell({ children }: AppShellProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -55,6 +61,8 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   const isDorflife = brand === 'dorflife';
+  const isAdmin = hasRole(user, 'ADMIN');
+  const isMunicipal = hasRole(user, 'MUNICIPAL');
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -67,10 +75,10 @@ export function AppShell({ children }: AppShellProps) {
         data-testid="app-header"
         role="banner"
       >
-        <div className="container flex h-16 items-center justify-between">
+        <div className="container flex h-16 items-center justify-between gap-2">
           <Link
             to="/"
-            className="flex items-center gap-2 font-semibold tracking-tight"
+            className="flex items-center gap-2 font-semibold tracking-tight flex-shrink-0"
             aria-label={isDorflife ? 'Digital Dorflife — Startseite' : 'WIRtschaft — Startseite'}
             data-testid="app-logo"
           >
@@ -84,7 +92,8 @@ export function AppShell({ children }: AppShellProps) {
             )}
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm" aria-label="Hauptnavigation">
+          {/* Desktop-Nav (md+) */}
+          <nav className="hidden md:flex items-center gap-4 text-sm" aria-label="Hauptnavigation">
             <Link
               to="/discover"
               className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
@@ -97,36 +106,27 @@ export function AppShell({ children }: AppShellProps) {
             >
               Suche
             </Link>
+            <GroupDropdown />
+            {isAdmin && <AdminDropdown />}
+            {(isMunicipal || isAdmin) && <RegionDropdown />}
             <Link
               to="/me"
               className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
             >
               Profil
             </Link>
-            {hasRole(user, 'ADMIN') && (
-              <Link
-                to="/admin"
-                className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                data-testid="nav-admin"
-              >
-                Admin
-              </Link>
-            )}
-            {(hasRole(user, 'MUNICIPAL') || hasRole(user, 'ADMIN')) && (
-              <Link
-                to="/municipal"
-                className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                data-testid="nav-municipal"
-              >
-                Region
-              </Link>
-            )}
           </nav>
 
           <div className="flex items-center gap-1">
             {isAuthenticated && (
               <>
                 <RoleSwitcher />
+                <div className="hidden sm:flex items-center">
+                  <CartIcon />
+                  <FavoritesIcon />
+                  <MessagesIcon />
+                  <OrdersIcon />
+                </div>
                 <NotificationBell />
               </>
             )}
@@ -134,19 +134,26 @@ export function AppShell({ children }: AppShellProps) {
             <BrandToggle />
             <ThemeToggle />
             {isAuthenticated ? (
-              <>
-                <span className="hidden sm:inline text-sm text-muted-foreground ml-2">
-                  {user?.firstName ?? user?.email}
-                </span>
-                <Button variant="outline" size="sm" className="ml-2" onClick={handleLogout}>
-                  Abmelden
-                </Button>
-              </>
+              <span className="hidden lg:inline text-sm text-muted-foreground ml-2" data-testid="user-label">
+                {user?.firstName ?? user?.email}
+              </span>
             ) : (
-              <Button asChild variant="default" size="sm" className="ml-2">
+              <Button asChild variant="default" size="sm" className="ml-2 hidden md:inline-flex">
                 <Link to="/signin">Anmelden</Link>
               </Button>
             )}
+            {isAuthenticated && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-2 hidden md:inline-flex"
+                onClick={handleLogout}
+                data-testid="logout-btn"
+              >
+                Abmelden
+              </Button>
+            )}
+            <MobileNav />
           </div>
         </div>
       </header>

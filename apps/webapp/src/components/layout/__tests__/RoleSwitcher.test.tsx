@@ -4,7 +4,16 @@ import { RoleSwitcher } from '../RoleSwitcher.js';
 
 // Mock useAuth
 const mockSetActiveRole = vi.fn();
-let mockUser: any = null;
+interface MockUser {
+  id: number;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  role: string;
+  roles: string[];
+  onboarded?: boolean;
+}
+let mockUser: MockUser | null = null;
 let mockActiveRole: string | null = null;
 
 vi.mock('../../../lib/auth-context.js', () => ({

@@ -118,3 +118,14 @@ export function useCancelOrder() {
     },
   });
 }
+
+/**
+ * W12-14: Header Orders-Icon Counter — number of open (non-terminal) orders.
+ * Terminal states: DELIVERED, CANCELLED.
+ */
+export function useOpenOrdersCount() {
+  const q = useOrders();
+  if (!q.data) return 0;
+  const terminal: ReadonlyArray<string> = ['DELIVERED', 'CANCELLED'];
+  return q.data.orders.filter((o) => !terminal.includes(o.status)).length;
+}
