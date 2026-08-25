@@ -1,0 +1,21 @@
+# Railway service config for WIRtschaft 2.0 server
+# https://docs.railway.app/reference/config-as-code
+#
+# Wichtig: Railway liest railway.toml aus dem Build-Context-Root.
+# In einem Monorepo mit apps/server/ muss der Context auf das Repo-Root
+# zeigen und das Dockerfile explizit referenziert werden.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "../apps/server/Dockerfile"
+
+[deploy]
+# Restart-Policy
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+
+# Healthcheck via HTTP (Railway pingt /health)
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+
+# Wichtig: CORS_ORIGIN wird auf das Vercel-Frontend gesetzt (siehe .env.example)
