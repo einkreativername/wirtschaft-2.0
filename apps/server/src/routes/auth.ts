@@ -16,6 +16,8 @@ import { hashPassword, verifyPassword } from '../lib/password.js';
 import { sendError } from '../lib/error.js';
 import { validateBody } from '../middleware/validate.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
+import { env } from '../lib/env.js';
+import { createOrGetDemoUser } from '../modules/auth/demoService.js';
 
 const router: Router = Router();
 
@@ -366,6 +368,48 @@ router.get('/me', requireAuth(), async (req: Request, res: Response, next: NextF
       return;
     }
     res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── POST /auth/demo-login ────────────────────────────────────────────
+// W13-4: 1-Click-Login als Demo-User (kein Passwort).
+// Nur aktiv wenn DEMO_MODE=1 (Server-ENV) — sonst 404.
+// Rate-Limit wird durch das übergeordnete /auth-Limit (10/15min) abgedeckt.
+
+router.post('/demo-login', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!env.DEMO_MODE) {
+      // Im Production-Deployment nicht aktiviert → 404
+      sendError(res, 404, 'Demo-Mode is not enabled on this server', 'NOT_FOUND');
+      return;
+    }
+
+    const user = await createOrGetDemoUser();
+
+    // Access-Token + Refresh-Token wie bei normalem Login
+    const accessToken = signAccessToken({
+      sub: String(user.id),
+      role: user.role as UserRole,
+      roles: user.roles as UserRole[],
+      email: user.email,
+    });
+    const { token: refreshToken } = await createRefreshTokenForUser(user.id, req);
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions());
+
+    res.json({
+      accessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        roles: user.roles,
+        onboarded: user.onboarded,
+      },
+    });
   } catch (err) {
     next(err);
   }

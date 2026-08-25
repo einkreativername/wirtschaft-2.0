@@ -45,6 +45,11 @@ export const env = {
   // Plausible Analytics (Welle 11 #11-6)
   PLAUSIBLE_API_KEY: process.env.PLAUSIBLE_API_KEY ?? '',
   PLAUSIBLE_SITE_ID: process.env.PLAUSIBLE_SITE_ID ?? '',
+
+  // W13-4 Demo-Mode (1-Click-Login als Demo-User)
+  // Aktiviert POST /api/auth/demo-login. Default: off. Production MUSS explizit
+  // gesetzt sein, sonst gibt der Endpoint 404 zurück.
+  DEMO_MODE: process.env.DEMO_MODE === '1',
 };
 
 // Production-Warnings (silent in test/dev)

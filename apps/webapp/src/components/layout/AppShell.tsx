@@ -18,6 +18,7 @@ import { RegionDropdown } from './RegionDropdown.js';
 import { GroupDropdown } from './GroupDropdown.js';
 import { MobileNav } from './MobileNav.js';
 import { RetryBanner } from '../ui/RetryBanner.js';
+import { DemoModeBanner } from './DemoModeBanner.js';
 import { Offline } from '../../pages/errors/Offline.js';
 
 interface AppShellProps {
@@ -78,6 +79,7 @@ export function AppShell({ children }: AppShellProps) {
         </main>
       ) : (
         <>
+          <DemoModeBanner />
           <RetryBanner />
       <header
         className={cn(

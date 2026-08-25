@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button.js';
 import { Input } from '../../components/ui/input.js';
 import { Label } from '../../components/ui/label.js';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '../../components/ui/card.js';
+import { DemoLoginButton } from '../../components/auth/DemoLoginButton.js';
 import { toast } from 'sonner';
 
 export function SignInPage() {
@@ -72,6 +73,7 @@ export function SignInPage() {
             <p className="text-sm text-muted-foreground">
               Noch kein Konto? <Link to="/signup" className="text-primary hover:underline">Registrieren</Link>
             </p>
+            <DemoLoginButton />
           </CardFooter>
         </form>
       </Card>
