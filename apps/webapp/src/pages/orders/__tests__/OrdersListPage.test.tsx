@@ -19,7 +19,8 @@ describe('OrdersListPage', () => {
   it('shows empty-state when no orders', () => {
     (useOrders as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ data: { orders: [] }, isLoading: false });
     render(<TestProviders><OrdersListPage /></TestProviders>);
-    expect(screen.getByText(/Keine Bestellungen in dieser Kategorie/)).toBeInTheDocument();
+    expect(screen.getByText(/Du hast noch keine Bestellungen/)).toBeInTheDocument();
+    expect(screen.getByTestId('orders-empty')).toBeInTheDocument();
   });
 
   it('renders order rows with status and total', () => {
