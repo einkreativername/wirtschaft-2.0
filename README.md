@@ -59,7 +59,7 @@ Vorlagen: `.env.development.example` (lokal), `apps/server/.env.example` (Server
 | `COOKIE_SAMESITE` | `lax` | `lax`, `strict` oder `none`. `none` braucht Secure; ohne Secure fällt der Wert auf `lax` zurück. |
 | `AUTH_RATE_LIMIT_MAX` | `10` | Requests pro IP auf `/auth/*`. |
 | `AUTH_RATE_LIMIT_WINDOW_MS` | `900000` (15 min) | Fenster des Auth-Rate-Limits. |
-| `AUTH_RATE_LIMIT_DISABLED` | aus | `1` schaltet das Auth-Limit ab (lokal). |
+| `AUTH_RATE_LIMIT_DISABLED` | aus | `1` schaltet jeden Limiter aus `createRateLimiter` ab, auch `/auth`. |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | leer | Leer: Checkout ohne Zahlungsbutton, kein Stripe-Fehler. |
 | `VITE_VAPID_PUBLIC_KEY` | leer | Leer: kein Push-Button, keine Push-Fehlermeldung. |
 

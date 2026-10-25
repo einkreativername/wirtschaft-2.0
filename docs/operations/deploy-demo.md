@@ -82,7 +82,7 @@ ENV-Variablen auf Vercel (Production):
    | `COOKIE_SAMESITE` | optional, Default `lax`. `none` nur zusammen mit `COOKIE_SECURE=true`, sonst `lax`. |
    | `AUTH_RATE_LIMIT_MAX` | optional, Default `10` Requests pro IP auf `/auth/*`. |
    | `AUTH_RATE_LIMIT_WINDOW_MS` | optional, Default `900000` (15 Minuten). |
-   | `AUTH_RATE_LIMIT_DISABLED` | optional. `1` schaltet das Auth-Limit ab. In production leer lassen. |
+   | `AUTH_RATE_LIMIT_DISABLED` | optional. `1` schaltet jeden `createRateLimiter` ab, auch `/auth`. In production leer lassen. |
    | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | leer lassen (Checkout im UI ohne Zahlungsbutton, Server antwortet 503 `PAYMENTS_UNAVAILABLE`) |
    | `PLAUSIBLE_API_KEY` / `PLAUSIBLE_SITE_ID` | leer lassen |
 
