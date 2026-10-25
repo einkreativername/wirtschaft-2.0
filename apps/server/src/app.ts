@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { createRateLimiter } from './middleware/rate-limit.js';
+import { resolveAuthRateLimit } from './lib/authRateLimit.js';
 import { getCorsOrigins, resolveCorsOrigin } from './middleware/cors.js';
 import authRouter from './routes/auth.js';
 import userRouter from './routes/user.js';
@@ -109,9 +110,11 @@ export function createApp(): Express {
     res.status(body.status === 'ready' ? 200 : 503).json(body);
   });
 
-  // Auth-Routes: 10 req / 15min / IP (Brute-Force-Schutz)
+  // Auth-Routes: Default 10 req / 15min / IP (Brute-Force-Schutz).
+  // AUTH_RATE_LIMIT_MAX und AUTH_RATE_LIMIT_WINDOW_MS überschreiben den Default.
   if (process.env.NODE_ENV !== 'test') {
-    app.use('/auth', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 }), authRouter);
+    const authRateLimit = resolveAuthRateLimit();
+    app.use('/auth', createRateLimiter(authRateLimit), authRouter);
   } else {
     app.use('/auth', authRouter);
   }
