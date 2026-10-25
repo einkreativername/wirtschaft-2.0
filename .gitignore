@@ -48,4 +48,5 @@ uploads/
 # DB-Backups (lokal, nicht in Git)
 backups/
 *.sql.gz
+*.rdb
 .mcp.json

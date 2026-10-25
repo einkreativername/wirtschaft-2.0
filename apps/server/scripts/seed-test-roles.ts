@@ -7,7 +7,7 @@
  * Setup:  cd apps/server && npx tsx scripts/seed-test-roles.ts
  * Reset:  cd apps/server && npx tsx scripts/seed-test-roles.ts --reset
  */
-import { db } from '../src/db/client.js';
+import { db, readPool, writePool } from '../src/db/client.js';
 import { users } from '../src/db/schema.js';
 import { hash } from 'bcryptjs';
 import { sql } from 'drizzle-orm';
@@ -87,7 +87,14 @@ async function main() {
   console.log(`\n✅ Done. Passwort für alle: ${PASSWORD}`);
 }
 
-main().catch((err) => {
-  console.error('Seed failed:', err);
-  process.exit(1);
-});
+main()
+  .then(async () => {
+    await writePool.end();
+    await readPool.end();
+  })
+  .catch(async (err) => {
+    console.error('Seed failed:', err);
+    await writePool.end().catch(() => undefined);
+    await readPool.end().catch(() => undefined);
+    process.exit(1);
+  });

@@ -54,10 +54,12 @@ ENV-Variablen auf Vercel (Production):
    → setzt automatisch `REDIS_URL`.
 
 4. **Server-Service konfigurieren**:
+   - **Root Directory: leer lassen** (Repository-Root, nicht `apps/server`).
+     Der Docker-Build-Kontext muss Lockfile, `packages/shared` und
+     `apps/server` sehen. `railway.toml` liegt deshalb im Repo-Root und setzt
+     `dockerfilePath = "apps/server/Dockerfile"`.
    - Im Dashboard: "Settings" → "Build" → **Builder: Dockerfile**,
-     **Dockerfile Path: `apps/server/Dockerfile`**, **Watch Paths: leer**
-   - Oder via `railway.toml` (im Repo bereits vorhanden — Context muss
-     auf Repo-Root zeigen)
+     **Dockerfile Path: `apps/server/Dockerfile`**.
 
 5. **ENV-Variablen setzen** (im Service-Dashboard → "Variables"):
 
@@ -66,20 +68,23 @@ ENV-Variablen auf Vercel (Production):
    | `NODE_ENV` | `production` |
    | `LOG_LEVEL` | `info` |
    | `CORS_ALLOWED_ORIGINS` | `https://wirtschaft-2-0.vercel.app,https://wirtschaft-2-0-knaux.vercel.app` |
-   | `JWT_ACCESS_SECRET` | `openssl rand -hex 64` |
-   | `JWT_REFRESH_SECRET` | `openssl rand -hex 64` |
-   | `ENCRYPTION_KEY` | `openssl rand -hex 32` |
-   | `VAPID_PUBLIC_KEY` | aus `apps/webapp/.env.development` |
+   | `JWT_SECRET` | `openssl rand -hex 64` (min. 32 Zeichen; `JWT_ACCESS_SECRET` gilt nur als Alias, wenn `JWT_SECRET` fehlt) |
+   | `JWT_REFRESH_SECRET` | `openssl rand -hex 64` (optional, sonst fällt der Service-Token auf `JWT_SECRET` zurück) |
+   | `VAPID_PUBLIC_KEY` | via `npx web-push generate-vapid-keys` (optional, Push fällt sonst aus) |
    | `VAPID_PRIVATE_KEY` | via `npx web-push generate-vapid-keys` |
    | `VAPID_SUBJECT` | `mailto:hello@wirtschaft.local` |
-   | `BASE_URL` | `https://wirtschaft-2-0.vercel.app` |
-   | `EMAIL_FROM` | `noreply@wirtschaft.local` |
-   | `SEED_DEMO_DATA` | `1` (legt Test-User + Konstanz-Daten an) |
-   | `STRIPE_*` | leer lassen (nur Warnung im Log) |
-   | `SMTP_*` | leer lassen (Mails werden nur geloggt) |
-   | `PLAUSIBLE_*` | leer lassen |
+   | `EMAIL_FROM` | Absender, den `lib/email.ts` liest (Default `noreply@wirtschaft.local`) |
+   | `BASE_URL` | Link-Basis in Mails, gelesen von `getBaseUrl()` (Default `http://localhost:5173`) |
+   | `RESEND_API_KEY` | optional; ohne Key werden Mails nur geloggt |
+   | `SEED_DEMO_DATA` | `1` oder `true` (legt Test-User + Konstanz-Daten an) |
+   | `DEMO_MODE` | `1` oder `true` schaltet `POST /auth/demo-login` frei. Vor Real-Launch aus. |
+   | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | leer lassen (nur Warnung im Log) |
+   | `PLAUSIBLE_API_KEY` / `PLAUSIBLE_SITE_ID` | leer lassen |
 
+   `ENCRYPTION_KEY` und `SMTP_*` liest der Server derzeit nicht. Nicht setzen.
    `DATABASE_URL` und `REDIS_URL` werden automatisch von den Plugins gesetzt.
+   Die Migrationen legen das Schema `wirtschaft2` an und brauchen die Extension `pg_trgm`.
+   Geprüft gegen Postgres 18.6 (Railway liefert voraussichtlich 18, nicht 16).
 
 6. **Deploy triggern**:
    ```bash
@@ -129,7 +134,7 @@ Oder via Dashboard: Vercel-Projekt → Settings → Environment Variables →
 
 ## Test-User nach Seeding
 
-`SEED_DEMO_DATA=1` legt automatisch an (Passwort überall `Test1234!`):
+`SEED_DEMO_DATA=1` oder `SEED_DEMO_DATA=true` legt automatisch an (Passwort überall `Test1234!`):
 - `audit-consumer@wirtschaft.local` (Verbraucher)
 - `audit-producer@wirtschaft.local` (Erzeuger)
 - `audit-admin@wirtschaft.local` (Admin)

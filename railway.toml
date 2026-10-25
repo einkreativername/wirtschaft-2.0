@@ -1,0 +1,21 @@
+# Railway service config for WIRtschaft 2.0 server
+# https://docs.railway.com/reference/config-as-code
+#
+# Root Directory im Service MUSS das Repository-Root sein (leer bzw. "/").
+# Railway liest diese Datei relativ zum Root Directory und nutzt dasselbe
+# Verzeichnis als Docker-Build-Kontext. Das Dockerfile kopiert
+# pnpm-lock.yaml, packages/shared und apps/server — das geht nur vom Repo-Root.
+# Root Directory "apps/server" bricht den Build (Kontext zu klein, toml hier
+# würde nicht gelesen).
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "apps/server/Dockerfile"
+watchPatterns = ["apps/server/**", "packages/shared/**", "pnpm-lock.yaml", "package.json", "pnpm-workspace.yaml", "railway.toml"]
+
+[deploy]
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+# Image-WORKDIR ist /app/apps/server, CMD ist `sh start.sh` (siehe Dockerfile).
+healthcheckPath = "/health"
+healthcheckTimeout = 120

@@ -44,7 +44,7 @@ Single-Test: `cd apps/server && pnpm vitest run src/modules/orders/__tests__/ord
 - **TDD**: red → green → refactor für jede Änderung.
 - **Coverage-Ziele sind gestaffelt nach Domain-Kritikalität** (ADR-0009): 90% für auth/order/payment, 95% für geo distance calculations, 70% global default. Nicht flach überall.
 - **Test-Execution-Constraint**: `apps/server/vitest.config.ts` erzwingt `fileParallelism: false` und einen einzigen Fork — Server-Tests teilen sich eine Postgres/Redis-Instanz und leaken State (z.B. `userGroups`, `products`). **Nicht „fixen" durch Re-Enabling von Parallelism.**
-- **Environment-Quirk**: `.env.development` und `apps/server/src/test-setup.ts` zeigen `DATABASE_URL`/`REDIS_URL` auf `192.168.1.154` (Workaround für Mac+Colima docker-proxy). Bei mysteriösen DB-Connection-Fehlern zuerst hier checken, nicht docker-compose verdächtigen.
+- **Environment-Quirk**: `.env.development` ist gitignored. Vorlage `.env.development.example` zeigt auf `localhost`. `apps/server/src/test-setup.ts` fällt ohne gesetzte `DATABASE_URL`/`REDIS_URL` auf `192.168.1.154` zurück (Workaround für Mac+Colima). Für Docker-Compose und CI die Variablen auf localhost setzen. Der Server-Dev-Start liest `apps/server/.env`, sonst die Root-`.env.development`.
 - Lokale Infra starten: `docker compose up -d` (nur DB+Redis) bzw. `docker compose --profile tools up -d` (mit pgAdmin auf :5050).
 - **Nach `db:reset` immer seed laufen lassen** — `pnpm --filter @wirtschaft/server db:migrate && cd apps/server && npx tsx scripts/seed-konstanz.ts`. Sonst ist die DB leer und Discover/Search/Products zeigen 0 Items.
 - **Test-User-Setup:** `cd apps/server && npx tsx scripts/seed-test-roles.ts` — legt 4 User an (audit-{consumer,producer,admin,muni}@wirtschaft.local, alle Passwort `Test1234!`). Wichtig: das Script setzt `is_active=true` und `deleted_at=NULL` via `onConflictDoUpdate`, weil vorherige Test-Runs die User soft-deleted haben könnten.
@@ -72,7 +72,7 @@ Repo wird plan-by-plan gegen einen vorgeschriebenen Spec-Pack gebaut, nicht ad h
 
 ## Security
 
-- **Keine Secrets committen** — `.env`, `.env.local`, `.env.production`, `.env.development` sind in `.gitignore`. Für lokale Entwicklung `.env.development` aus Repo-Vorlage kopieren.
+- **Keine Secrets committen** — `.env`, `.env.local`, `.env.production`, `.env.development` sind in `.gitignore`. Für lokale Entwicklung `.env.development.example` nach `.env.development` kopieren.
 - JWT-Auth serverseitig: `middleware/auth.ts` → `requireAuth()` validiert Bearer-JWT, hängt `req.user` an; `requireRole()` danach chainen. Vor jedem Role/Group-Check `requireAuth()` zuerst.
 - Authorization-Pattern (siehe ADR-0007): valid JWT → Membership in target group → ausreichende `role_in_group` (OWNER > STAFF > MEMBER > VIEWER) → ggf. `groups.is_verified`. Der `role`-Claim im JWT ist User-Level (`CONSUMER | STAFF | ADMIN | MUNICIPAL`) und separat von `role_in_group`.
 - Stripe-Webhook-Router MUSS vor `express.json()` gemountet sein (raw body erforderlich).

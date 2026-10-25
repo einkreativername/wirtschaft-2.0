@@ -1,6 +1,8 @@
 import cors, { type CorsOptions } from 'cors';
 
-const NODE_ENV = process.env.NODE_ENV ?? 'development';
+function currentNodeEnv(): string {
+  return process.env.NODE_ENV ?? 'development';
+}
 
 /**
  * getCorsOrigins — parses CORS_ALLOWED_ORIGINS env into a whitelist.
@@ -10,6 +12,7 @@ const NODE_ENV = process.env.NODE_ENV ?? 'development';
  * - Production: must set CORS_ALLOWED_ORIGINS=https://wirtschaft-2-0.vercel.app,https://www.wirtschaft-2-0.de
  *
  * Empty env + NODE_ENV=production → empty whitelist (CORS rejects everything) for safety.
+ * NODE_ENV wird bei jedem Aufruf gelesen, nicht beim Modul-Import.
  */
 export function getCorsOrigins(): string[] {
   const envOrigins = process.env.CORS_ALLOWED_ORIGINS;
@@ -19,10 +22,22 @@ export function getCorsOrigins(): string[] {
       .map((o) => o.trim())
       .filter((o) => o.length > 0);
   }
-  if (NODE_ENV === 'production') {
+  if (currentNodeEnv() === 'production') {
     return [];
   }
   return ['http://localhost:5173', 'http://localhost:3000'];
+}
+
+/**
+ * Origin-Option für das cors-Middleware.
+ * Gesetzte CORS_ALLOWED_ORIGINS gewinnen. In Production ohne Liste: false
+ * (kein Reflect-All). Ausserhalb Production ohne Liste: Dev-Defaults bzw. true.
+ */
+export function resolveCorsOrigin(): boolean | string[] {
+  const origins = getCorsOrigins();
+  if (origins.length > 0) return origins;
+  if (currentNodeEnv() === 'production') return false;
+  return true;
 }
 
 export const allowedOrigins = getCorsOrigins();
@@ -34,7 +49,7 @@ export const allowedOrigins = getCorsOrigins();
  *   The `cors` package validates origin and calls callback accordingly.
  */
 export const corsOptions: CorsOptions = {
-  origin: allowedOrigins.length > 0 ? allowedOrigins : true, // true = allow all (dev fallback)
+  origin: resolveCorsOrigin(),
   credentials: true,
   methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],

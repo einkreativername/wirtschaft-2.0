@@ -26,6 +26,13 @@ wirtschaft-2.0/
 # Voraussetzungen: Node 22+, pnpm 10+
 pnpm install
 
+# Lokale Env anlegen (Datei ist gitignored). Secrets selbst eintragen.
+cp .env.development.example .env.development
+
+# Infra: Postgres + Redis (docker compose, localhost:5432 / :6379)
+docker compose up -d
+pnpm --filter @wirtschaft/server db:migrate
+
 # Tests
 pnpm test
 
@@ -37,6 +44,8 @@ pnpm typecheck
 pnpm build
 
 # Dev-Mode (parallel server + webapp)
+# Der Server lädt apps/server/.env, sonst die Root-.env.development.
+# Fehlt beides, startet der Prozess trotzdem und nutzt die Shell-Umgebung.
 pnpm dev
 ```
 

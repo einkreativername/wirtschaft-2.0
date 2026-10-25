@@ -7,7 +7,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 // Dynamic import NACH env-Setup
-const { db, writePool, dbRead, hasReadReplica } = await import('../../db/client.js');
+const { db, writePool, readPool, dbRead, hasReadReplica } = await import('../../db/client.js');
 
 describe('Drizzle client', () => {
   // HINWEIS: pool.end() wird NICHT hier aufgerufen — andere Test-Files
@@ -37,7 +37,12 @@ describe('Drizzle client', () => {
 
   it('connects to wirtschaft2 schema', async () => {
     const result = await writePool.query<{ schema: string }>('SELECT current_schema() as schema');
-    // search_path ist auf wirtschaft2 gesetzt (siehe init-db.sql)
-    expect(['wirtschaft2', 'public']).toContain(result.rows[0].schema);
+    expect(result.rows[0].schema).toBe('wirtschaft2');
+  });
+
+  it('dbRead uses wirtschaft2 even without DATABASE_READ_URL', async () => {
+    const result = await readPool.query<{ schema: string }>('SELECT current_schema() as schema');
+    expect(result.rows[0].schema).toBe('wirtschaft2');
+    expect(dbRead).toBeDefined();
   });
 });

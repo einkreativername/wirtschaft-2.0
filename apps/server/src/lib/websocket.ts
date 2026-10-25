@@ -11,6 +11,7 @@ import { Server as SocketIOServer, type Socket } from 'socket.io';
 import { Server as HttpServer } from 'node:http';
 import { verifyAccessToken } from './auth.js';
 import { logger } from './logger.js';
+import { getCorsOrigins } from '../middleware/cors.js';
 
 let io: SocketIOServer | null = null;
 
@@ -24,9 +25,10 @@ export interface AuthedSocket extends Socket {
 export function initWebSocket(httpServer: HttpServer): SocketIOServer {
   if (io) return io;
 
+  const socketOrigins = getCorsOrigins();
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: process.env.CORS_ALLOWED_ORIGINS?.split(',') ?? ['http://localhost:5173'],
+      origin: socketOrigins.length > 0 ? socketOrigins : false,
       credentials: true,
     },
     path: '/socket.io',
