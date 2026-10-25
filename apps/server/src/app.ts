@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { createRateLimiter } from './middleware/rate-limit.js';
 import { resolveAuthRateLimit } from './lib/authRateLimit.js';
 import { corsOriginDelegate, getCorsOrigins } from './middleware/cors.js';
+import { resolveTrustProxy } from './lib/trustProxy.js';
 import authRouter from './routes/auth.js';
 import userRouter from './routes/user.js';
 import groupRouter from './routes/group.js';
@@ -43,6 +44,9 @@ if (process.env.NODE_ENV === 'production' && getCorsOrigins().length === 0) {
 export function createApp(): Express {
   const startTime = Date.now();
   const app = express();
+  // Hinter nginx: TRUST_PROXY=1, sonst eine gemeinsame Rate-Limit-IP und
+  // ERR_ERL_UNEXPECTED_X_FORWARDED_FOR. Default bleibt aus.
+  app.set('trust proxy', resolveTrustProxy());
 
   // Security-Middleware (helmet sets CSP, HSTS, X-Frame-Options, etc.)
   // Production: full CSP mit strict-dynamic + nonce, Map-Tiles via OpenFreeMap

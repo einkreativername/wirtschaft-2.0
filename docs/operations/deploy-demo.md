@@ -84,6 +84,7 @@ ENV-Variablen auf Vercel (Production):
    | `AUTH_RATE_LIMIT_MAX` | optional, Default `10` Requests pro IP auf `/auth/*`. |
    | `AUTH_RATE_LIMIT_WINDOW_MS` | optional, Default `900000` (15 Minuten). |
    | `AUTH_RATE_LIMIT_DISABLED` | optional. `1` schaltet jeden `createRateLimiter` ab, auch `/auth`. In production leer lassen. |
+   | `TRUST_PROXY` | hinter dem Railway-/nginx-Proxy `1` (Hop-Anzahl) oder `true`. Default aus; ohne Wert teilen sich Clients einen Rate-Limit-Topf (`ERR_ERL_UNEXPECTED_X_FORWARDED_FOR`). |
    | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | leer lassen (Checkout im UI ohne Zahlungsbutton, Server antwortet 503 `PAYMENTS_UNAVAILABLE`) |
    | `PLAUSIBLE_API_KEY` / `PLAUSIBLE_SITE_ID` | leer lassen |
 

@@ -8,9 +8,7 @@ import { useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import { useAuth } from './auth-context';
-
-const API_BASE = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? 'http://localhost:3001';
-const WS_PATH = '/socket.io';
+import { API_BASE, resolveSocketIoEndpoint } from './api';
 
 export type WsEvent = 'order:status' | 'notification:new' | 'message:new';
 
@@ -37,8 +35,9 @@ export function useWebSocket(handlers: Partial<Record<WsEvent, (payload: unknown
           .catch(() => null);
         if (!token || cancelled) return;
 
-        const sock = io(API_BASE, {
-          path: WS_PATH,
+        const endpoint = resolveSocketIoEndpoint(API_BASE, window.location.origin);
+        const sock = io(endpoint.url, {
+          path: endpoint.path,
           auth: { token },
           transports: ['websocket', 'polling'],
           reconnection: true,
