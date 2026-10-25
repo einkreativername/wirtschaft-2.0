@@ -54,7 +54,7 @@ export interface OrderDetail extends OrderSummary {
 }
 
 export function useOrders(statusFilter?: string) {
-  const { api } = useAuth();
+  const { api, isAuthenticated } = useAuth();
   return useQuery({
     queryKey: ['orders', statusFilter],
     queryFn: () => {
@@ -62,6 +62,7 @@ export function useOrders(statusFilter?: string) {
       if (statusFilter) url.set('status', statusFilter);
       return api.request<{ orders: OrderSummary[] }>(`/orders?${url.toString()}`);
     },
+    enabled: isAuthenticated,
     refetchInterval: 10_000,
   });
 }

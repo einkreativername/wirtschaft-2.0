@@ -21,9 +21,10 @@ export interface FavoriteItem {
 }
 
 export function useFavorites(targetType?: FavoriteTarget, page = 1) {
-  const { api } = useAuth();
+  const { api, isAuthenticated } = useAuth();
   return useQuery({
     queryKey: ['favorites', targetType, page],
+    enabled: isAuthenticated,
     queryFn: () => {
       const url = new URLSearchParams();
       if (targetType) url.set('type', targetType);

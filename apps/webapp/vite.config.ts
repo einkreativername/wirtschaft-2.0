@@ -5,6 +5,22 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { visualizer } from 'rollup-plugin-visualizer';
 import path from 'node:path';
 
+/** Paketname aus dem letzten node_modules-Segment. pnpm legt Peer-Namen
+ * (`react-dom@…`) in den Ordnerpfad — Substring-Checks würden sonst
+ * react-router fälschlich in den React-Chunk ziehen. */
+function vendorPackageName(id: string): string | null {
+  const marker = 'node_modules/';
+  const idx = id.lastIndexOf(marker);
+  if (idx < 0) return null;
+  const rest = id.slice(idx + marker.length);
+  if (rest.startsWith('@')) {
+    const [scope, name] = rest.split('/');
+    if (!scope || !name) return null;
+    return `${scope}/${name}`;
+  }
+  return rest.split('/')[0] ?? null;
+}
+
 // Welle 11 #11-D.4: Bundle-Visualizer nur in Production-Builds (oder wenn ANALYZE=true)
 // erzeugt dist/stats.html als interaktive Treemap mit gzip + brotli Spalten.
 const shouldVisualize =
@@ -137,23 +153,49 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: (id) => {
-          if (!id.includes('node_modules')) return undefined;
-          // W13-5: Reihenfolge wichtig — spezifischere Patterns zuerst,
-          // damit z.B. 'react-i18next' nicht in 'vendor-react' landet
-          // und einen Cycle mit react-dom erzeugt.
-          if (id.includes('maplibre-gl')) return 'vendor-maplibre';
-          if (id.includes('recharts')) return 'vendor-recharts';
-          if (id.includes('@sentry')) return 'vendor-sentry';
-          if (id.includes('@dnd-kit')) return 'vendor-dndkit';
-          if (id.includes('@tanstack')) return 'vendor-tanstack';
-          if (id.includes('motion')) return 'vendor-motion';
-          if (id.includes('i18next') || id.includes('react-i18next')) return 'vendor-i18n';
-          if (id.includes('react-helmet-async') || id.includes('helmet-async')) return 'vendor-helmet';
-          if (id.includes('@radix-ui') || id.includes('sonner') || id.includes('next-themes') || id.includes('clsx') || id.includes('tailwind-merge') || id.includes('class-variance')) {
+          const pkg = vendorPackageName(id);
+          if (!pkg) return undefined;
+          // Worker und Shared bleiben beim Worker-Bundle. Sonst zieht manualChunks
+          // sie in vendor-maplibre und der Worker lädt /assets/maplibre-gl-worker.mjs → 404.
+          if (pkg === 'maplibre-gl') {
+            if (id.includes('maplibre-gl-worker') || id.includes('maplibre-gl-shared')) return undefined;
+            return 'vendor-maplibre';
+          }
+          if (pkg === 'recharts') return 'vendor-recharts';
+          if (pkg.startsWith('@sentry/')) return 'vendor-sentry';
+          if (pkg.startsWith('@dnd-kit/')) return 'vendor-dndkit';
+          if (pkg.startsWith('@tanstack/')) return 'vendor-tanstack';
+          if (pkg === 'motion' || pkg === 'framer-motion' || pkg === 'motion-dom' || pkg === 'motion-utils') {
+            return 'vendor-motion';
+          }
+          if (pkg === 'i18next' || pkg === 'react-i18next' || pkg === 'i18next-browser-languagedetector') {
+            return 'vendor-i18n';
+          }
+          if (pkg === 'react-helmet-async') return 'vendor-helmet';
+          if (
+            pkg.startsWith('@radix-ui/') ||
+            pkg === 'sonner' ||
+            pkg === 'next-themes' ||
+            pkg === 'clsx' ||
+            pkg === 'tailwind-merge' ||
+            pkg === 'class-variance-authority'
+          ) {
             return 'vendor-shadcn';
           }
-          // React-Kern/-DOM/-Router als letztes (fängt alles übrige react-* ab)
-          if (id.includes('react-dom') || id.includes('react-router') || id.includes('/react/')) {
+          // Router nicht in den React-Chunk: er importiert Module aus vendor-misc
+          // und schließt sonst den Zyklus vendor-misc ↔ vendor-react.
+          if (pkg === 'react-router' || pkg === 'react-router-dom' || pkg === '@remix-run/router') {
+            return 'vendor-router';
+          }
+          // React-Laufzeit in EINEM Chunk. scheduler und use-sync-external-store
+          // im selben Chunk wie react/react-dom, sonst ist useState beim
+          // Auswerten eines anderen Vendor-Chunks noch undefined (weißer Bildschirm).
+          if (
+            pkg === 'react' ||
+            pkg === 'react-dom' ||
+            pkg === 'scheduler' ||
+            pkg === 'use-sync-external-store'
+          ) {
             return 'vendor-react';
           }
           return 'vendor-misc';

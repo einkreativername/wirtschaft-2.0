@@ -2,7 +2,7 @@
  * demoService.ts (W13-4) — Demo-User-Verwaltung.
  *
  * createOrGetDemoUser() — idempotente Erstellung des Demo-Users.
- * Wird vom POST /api/auth/demo-login Endpoint aufgerufen.
+ * Wird vom POST /auth/demo-login Endpoint aufgerufen.
  *
  * Wichtig:
  * - Demo-User hat Multi-Roles ['CONSUMER', 'PRODUCER', 'ADMIN', 'MUNICIPAL']

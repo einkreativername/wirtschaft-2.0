@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef, type ReactNode } from 'react';
-import { ApiClient, API_BASE } from './api.js';
+import { ApiClient } from './api.js';
+import { refreshAccessToken, resetAuthRefreshState } from './authRefresh.js';
 import { PlausibleEvent } from './plausible.js';
 import { toast } from 'sonner';
 
@@ -40,6 +41,8 @@ export interface AuthContextValue {
   api: ApiClient;
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, firstName: string, inviteCode?: string) => Promise<User>;
+  /** Übernimmt ein bereits ausgestelltes Token (Demo-Login) in denselben State wie login(). */
+  establishSession: (accessToken: string, user: User) => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setOnboarded: () => void;
@@ -71,18 +74,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const [isLoading, setLoading] = useState(true);
 
-  const handleUnauthorized = useCallback(async () => {
-    // Try silent refresh via cookie
-    try {
-      const response = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-      if (!response.ok) throw new Error('refresh failed');
-      const data = (await response.json()) as { accessToken: string };
-      localStorage.setItem(STORAGE_KEY, data.accessToken);
-      setAccessToken(data.accessToken);
-    } catch {
+  const handleUnauthorized = useCallback(async (options?: { force?: boolean }) => {
+    const token = await refreshAccessToken(options);
+    if (!token) {
       localStorage.removeItem(STORAGE_KEY);
       setAccessToken(null);
       setUser(null);
@@ -94,6 +88,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       throw new Error('unauthorized');
     }
+    localStorage.setItem(STORAGE_KEY, token);
+    setAccessToken(token);
   }, []);
 
   // Welle 12 #W12-1: Toast-Guard, damit 401-Loop nicht Tausende Toasts feuert.
@@ -144,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!accessToken) return;
     const interval = setInterval(() => {
-      handleUnauthorized().catch(() => {
+      handleUnauthorized({ force: true }).catch(() => {
         // handleUnauthorized wirft nach Toast; wir schlucken den Fehler hier,
         // weil der echte Logout-Flow via sessionExpiredToastShown + setUser(null)
         // bereits in handleUnauthorized passiert ist.
@@ -153,22 +149,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, [accessToken, handleUnauthorized]);
 
+  const establishSession = useCallback((token: string, nextUser: User) => {
+    resetAuthRefreshState();
+    localStorage.setItem(STORAGE_KEY, token);
+    setAccessToken(token);
+    setUser(nextUser);
+    // Welle 12 #W12-1: Reset Toast-Guard, sonst bekommt ein User der
+    // sich nach Expire neu einloggt keinen neuen Toast beim nächsten Expire.
+    sessionExpiredToastShown.current = false;
+  }, []);
+
   const login = useCallback(
     async (email: string, password: string) => {
       const data = await api.request<{ accessToken: string; user: User }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      localStorage.setItem(STORAGE_KEY, data.accessToken);
-      setAccessToken(data.accessToken);
-      setUser(data.user);
-      // Welle 12 #W12-1: Reset Toast-Guard, sonst bekommt ein User der
-      // sich nach Expire neu einloggt keinen neuen Toast beim nächsten Expire.
-      sessionExpiredToastShown.current = false;
+      establishSession(data.accessToken, data.user);
       PlausibleEvent.login();
       return data.user;
     },
-    [api],
+    [api, establishSession],
   );
 
   const register = useCallback(
@@ -177,13 +178,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: 'POST',
         body: JSON.stringify({ email, password, firstName, inviteCode }),
       });
-      localStorage.setItem(STORAGE_KEY, data.accessToken);
-      setAccessToken(data.accessToken);
-      setUser(data.user);
+      establishSession(data.accessToken, data.user);
       PlausibleEvent.signup();
       return data.user;
     },
-    [api],
+    [api, establishSession],
   );
 
   const logout = useCallback(async () => {
@@ -221,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api,
     login,
     register,
+    establishSession,
     logout,
     refreshUser,
     setOnboarded,

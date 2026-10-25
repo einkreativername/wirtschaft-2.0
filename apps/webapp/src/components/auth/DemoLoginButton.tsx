@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/lib/auth-context';
+import { useAuth, type User } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
-import { ApiError, NetworkError } from '@/lib/api';
+import { API_BASE, ApiError, NetworkError } from '@/lib/api';
 import { isDemoModeEnabled } from '@/lib/demo-mode';
 import { captureException } from '@/lib/sentry';
 
@@ -10,14 +10,14 @@ import { captureException } from '@/lib/sentry';
  * DemoLoginButton (W13-4) — 1-Click-Login als Demo-User.
  *
  * Nur sichtbar wenn VITE_DEMO_MODE=true (Frontend) UND DEMO_MODE=1 (Server).
- * Klick → POST /api/auth/demo-login → JWT → redirect zu /discover.
+ * Klick → POST {API_BASE}/auth/demo-login → JWT → redirect zu /discover.
  *
  * Wichtig: Endpoint gibt 404 zurück wenn Server-ENV nicht gesetzt.
  * Siehe docs/superpowers/plans/welle-13/welle-13-04-onboarding-demo.md
  */
 export function DemoLoginButton() {
   const navigate = useNavigate();
-  const { refreshUser, setOnboarded } = useAuth();
+  const { establishSession } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +27,7 @@ export function DemoLoginButton() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/auth/demo-login', {
+      const res = await fetch(`${API_BASE}/auth/demo-login`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -53,13 +53,12 @@ export function DemoLoginButton() {
       }
       const data = (await res.json()) as {
         accessToken: string;
-        user: { id: number; email: string; firstName: string | null; lastName: string | null; role: string; roles: string[]; onboarded: boolean };
+        user: User;
       };
 
-      // Store token and trigger user-fetch
-      localStorage.setItem('wirtschaft-access-token', data.accessToken);
-      setOnboarded(); // optimistic; refreshUser() overrides
-      await refreshUser();
+      // Token in den Auth-State, bevor navigiert wird. refreshUser() liest
+      // sonst noch den alten accessToken (null) und AuthGuard schickt auf /signin.
+      await establishSession(data.accessToken, data.user);
       navigate(data.user.onboarded ? '/discover' : '/onboarding');
     } catch (err) {
       captureException(err, { source: 'DemoLoginButton' });

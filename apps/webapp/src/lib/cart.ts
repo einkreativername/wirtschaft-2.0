@@ -22,10 +22,11 @@ export interface CartData {
 }
 
 export function useCart() {
-  const { api } = useAuth();
+  const { api, isAuthenticated } = useAuth();
   return useQuery({
     queryKey: ['cart'],
     queryFn: () => api.request<CartData>('/cart'),
+    enabled: isAuthenticated,
     staleTime: 30_000,
   });
 }

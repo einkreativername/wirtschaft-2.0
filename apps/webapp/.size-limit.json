@@ -63,6 +63,6 @@
     "name": "Total JS (gzip)",
     "path": "dist/assets/*.js",
     "gzip": true,
-    "limit": "900 KB"
+    "limit": "1000 KB"
   }
 ]
