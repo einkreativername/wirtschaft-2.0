@@ -146,7 +146,7 @@ export const reviewService = {
     const offset = (page - 1) * limit;
     const orderByClause =
       sort === 'helpful'
-        ? sql`ORDER BY helpful_count DESC NULLS LAST, r.created_at DESC`
+        ? sql`ORDER BY "helpfulCount" DESC NULLS LAST, r.created_at DESC`
         : sql`ORDER BY r.created_at DESC`;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
@@ -167,7 +167,15 @@ export const reviewService = {
       ${orderByClause}
       LIMIT ${limit} OFFSET ${offset}
     `);
-    const items = Array.isArray(itemsResult) ? itemsResult : (itemsResult.rows ?? []);
+    const rawItems = Array.isArray(itemsResult) ? itemsResult : (itemsResult.rows ?? []);
+    const items = rawItems.map((row: ReviewWithUser) => ({
+      ...row,
+      id: Number(row.id),
+      productId: Number(row.productId),
+      userId: Number(row.userId),
+      rating: Number(row.rating),
+      helpfulCount: Number(row.helpfulCount ?? 0),
+    }));
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw SQL row
     const totalResult: any = await dbRead.execute(sql`
