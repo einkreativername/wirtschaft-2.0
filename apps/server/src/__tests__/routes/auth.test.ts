@@ -86,6 +86,55 @@ describe('POST /auth/register', () => {
   });
 });
 
+describe('refresh cookie flags', () => {
+  const email = 'cookie-flags@example.com';
+
+  async function removeCookieUser() {
+    const rows = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+    if (rows[0]) {
+      await db.delete(refreshTokens).where(eq(refreshTokens.userId, rows[0].id));
+      await db.delete(users).where(eq(users.id, rows[0].id));
+    }
+  }
+
+  beforeEach(async () => {
+    await removeCookieUser();
+  });
+
+  afterAll(async () => {
+    await removeCookieUser();
+    delete process.env.COOKIE_SECURE;
+    delete process.env.COOKIE_SAMESITE;
+  });
+
+  async function registerCookie(): Promise<string> {
+    const res = await request(app).post('/auth/register').send({
+      email,
+      password: 'cookiePass123!',
+      firstName: 'Cookie',
+      lastName: 'Flags',
+    });
+    expect(res.status).toBe(201);
+    return res.headers['set-cookie'][0] as string;
+  }
+
+  it('sets Secure and SameSite=None when both are requested', async () => {
+    process.env.COOKIE_SECURE = 'true';
+    process.env.COOKIE_SAMESITE = 'none';
+    const cookie = await registerCookie();
+    expect(cookie).toMatch(/;\s*Secure\b/);
+    expect(cookie).toMatch(/SameSite=None/i);
+  });
+
+  it('omits Secure and falls back to SameSite=Lax when None is requested without Secure', async () => {
+    process.env.COOKIE_SECURE = 'false';
+    process.env.COOKIE_SAMESITE = 'none';
+    const cookie = await registerCookie();
+    expect(cookie).not.toMatch(/;\s*Secure\b/);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+  });
+});
+
 describe('POST /auth/login', () => {
   beforeEach(async () => {
     await cleanupTestUsers();

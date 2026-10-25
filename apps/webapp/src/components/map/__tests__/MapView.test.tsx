@@ -15,9 +15,14 @@ const mockMap = {
   remove: vi.fn(),
 };
 
+const workerState = vi.hoisted(() => ({ url: '' }));
+
 vi.mock('maplibre-gl', () => ({
   Map: vi.fn().mockImplementation(() => mockMap),
   NavigationControl: vi.fn(),
+  setWorkerUrl: (url: string) => {
+    workerState.url = url;
+  },
 }));
 
 import { render, screen, waitFor } from '@testing-library/react';
@@ -27,6 +32,10 @@ import { MapView } from '../MapView';
 describe('MapView (Welle #P.8)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('registers the bundled maplibre worker before creating a map', () => {
+    expect(workerState.url).toEqual(expect.stringContaining('maplibre'));
   });
 
   it('renders the map container', () => {

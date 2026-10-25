@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initPlausible } from './lib/plausible.js';
-import { registerPushServiceWorker } from './lib/push.js';
+import { isVapidPublicKeyConfigured, registerPushServiceWorker } from './lib/push.js';
 import { initBrandFavicon } from './lib/brand-favicon.js';
 import { initBrandMeta } from './lib/brand-meta.js';
 import './theme/index.css';
@@ -17,7 +17,7 @@ initBrandMeta();
 void import('./lib/sentry.js').then(({ initSentry }) => initSentry());
 
 // Web-Push Service Worker (production only — avoids SW noise in vitest/dev HMR)
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && isVapidPublicKeyConfigured() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void registerPushServiceWorker();
   });

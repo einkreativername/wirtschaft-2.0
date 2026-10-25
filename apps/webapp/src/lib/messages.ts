@@ -31,10 +31,11 @@ export interface Message {
 }
 
 export function useThreads() {
-  const { api } = useAuth();
+  const { api, isAuthenticated } = useAuth();
   return useQuery({
     queryKey: ['threads'],
     queryFn: () => api.request<{ threads: MessageThread[] }>('/messages/threads'),
+    enabled: isAuthenticated,
     refetchInterval: 10_000, // Welle 8-01: Polling alle 10s
   });
 }

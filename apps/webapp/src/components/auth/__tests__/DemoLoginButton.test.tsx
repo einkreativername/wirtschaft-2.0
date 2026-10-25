@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { DemoLoginButton } from '../DemoLoginButton';
+import { API_BASE } from '@/lib/api';
+import type { User } from '@/lib/auth-context';
 
 vi.mock('@/lib/demo-mode', () => ({
   isDemoModeEnabled: true,
@@ -20,16 +22,39 @@ vi.mock('@/lib/sentry', () => ({
 import { useAuth } from '@/lib/auth-context';
 const useAuthMock = useAuth as unknown as ReturnType<typeof vi.fn>;
 
-function renderWithRouter(ui: React.ReactNode) {
-  return render(<MemoryRouter initialEntries={['/signin']}>{ui}</MemoryRouter>);
+function LocationProbe() {
+  const { pathname } = useLocation();
+  return <div data-testid="path">{pathname}</div>;
 }
+
+function renderWithRouter(ui: React.ReactNode) {
+  return render(
+    <MemoryRouter initialEntries={['/signin']}>
+      <LocationProbe />
+      <Routes>
+        <Route path="/signin" element={ui} />
+        <Route path="/discover" element={<div>discover</div>} />
+        <Route path="/onboarding" element={<div>onboarding</div>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const demoUser: User = {
+  id: 1,
+  email: 'demo@wirtschaft.local',
+  firstName: 'Demo',
+  lastName: 'Nutzer',
+  role: 'CONSUMER',
+  roles: ['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN'],
+  onboarded: true,
+};
 
 describe('DemoLoginButton (W13-4)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAuthMock.mockReturnValue({
-      refreshUser: vi.fn().mockResolvedValue(undefined),
-      setOnboarded: vi.fn(),
+      establishSession: vi.fn(),
     });
     global.fetch = vi.fn();
   });
@@ -45,29 +70,39 @@ describe('DemoLoginButton (W13-4)', () => {
     expect(screen.getByTestId('demo-login-hint')).toBeInTheDocument();
   });
 
-  it('stores token and navigates on successful demo login', async () => {
+  it('sets the session via auth context before navigating', async () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => ({
         accessToken: 'demo-token-123',
-        user: {
-          id: 1, email: 'demo@wirtschaft.local', firstName: 'Demo', lastName: 'Nutzer',
-          role: 'CONSUMER', roles: ['CONSUMER', 'PRODUCER', 'MUNICIPAL', 'ADMIN'], onboarded: true,
-        },
+        user: demoUser,
       }),
     });
-    const refreshUser = vi.fn().mockResolvedValue(undefined);
-    const setOnboarded = vi.fn();
-    useAuthMock.mockReturnValue({ refreshUser, setOnboarded });
+    let releaseSession: () => void = () => {};
+    const sessionGate = new Promise<void>((resolve) => {
+      releaseSession = resolve;
+    });
+    const establishSession = vi.fn(() => sessionGate);
+    useAuthMock.mockReturnValue({ establishSession });
 
     renderWithRouter(<DemoLoginButton />);
     fireEvent.click(screen.getByTestId('demo-login-button'));
 
     await waitFor(() => {
-      expect(refreshUser).toHaveBeenCalled();
+      expect(establishSession).toHaveBeenCalledWith('demo-token-123', demoUser);
     });
-    expect(localStorage.getItem('wirtschaft-access-token')).toBe('demo-token-123');
+    expect(screen.getByTestId('path')).toHaveTextContent('/signin');
+
+    releaseSession();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('path')).toHaveTextContent('/discover');
+    });
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE}/auth/demo-login`,
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    );
   });
 
   it('shows error message on 404 (server not in demo mode)', async () => {

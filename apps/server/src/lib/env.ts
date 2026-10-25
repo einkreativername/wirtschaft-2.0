@@ -60,7 +60,7 @@ export const env = {
   PLAUSIBLE_SITE_ID: process.env.PLAUSIBLE_SITE_ID ?? '',
 
   // W13-4 Demo-Mode (1-Click-Login als Demo-User)
-  // Aktiviert POST /api/auth/demo-login. Default: off.
+  // Aktiviert POST /auth/demo-login. Default: off.
   // Akzeptiert "1" und "true". Getter, damit Tests die Env nach dem Import setzen können.
   get DEMO_MODE(): boolean {
     return isEnabledFlag(process.env.DEMO_MODE);

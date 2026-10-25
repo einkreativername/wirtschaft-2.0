@@ -3,9 +3,24 @@ import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import { Button } from '@/components/ui/button';
 
-const stripePromise: Promise<Stripe | null> = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY)
-  : Promise.resolve(null);
+function readStripePublishableKey(): string {
+  const key = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+  return typeof key === 'string' ? key.trim() : '';
+}
+
+/** Leer lassen deaktiviert die Zahlung im UI. Kein loadStripe-Aufruf, kein Fehler. */
+export function isStripePublishableKeyConfigured(): boolean {
+  return readStripePublishableKey().length > 0;
+}
+
+let stripePromise: Promise<Stripe | null> | null = null;
+
+function getStripePromise(): Promise<Stripe | null> | null {
+  const key = readStripePublishableKey();
+  if (!key) return null;
+  stripePromise ??= loadStripe(key);
+  return stripePromise;
+}
 
 interface StripePaymentFormProps {
   clientSecret: string;
@@ -15,16 +30,22 @@ interface StripePaymentFormProps {
 }
 
 export function StripePaymentForm({ clientSecret, amountCents, onSuccess, onBack }: StripePaymentFormProps) {
-  if (!stripePromise) {
+  const stripe = getStripePromise();
+  if (!stripe) {
     return (
-      <div className="text-center text-muted-foreground p-8">
-        Stripe ist nicht konfiguriert (VITE_STRIPE_PUBLISHABLE_KEY fehlt).
+      <div className="space-y-4 text-center" data-testid="stripe-unavailable">
+        <p className="text-muted-foreground" role="status">
+          Online-Zahlung ist in dieser Umgebung nicht eingerichtet.
+        </p>
+        <Button type="button" variant="outline" onClick={onBack}>
+          Zurück
+        </Button>
       </div>
     );
   }
 
   return (
-    <Elements stripe={stripePromise} options={{ clientSecret, appearance: { theme: 'stripe' } }}>
+    <Elements stripe={stripe} options={{ clientSecret, appearance: { theme: 'stripe' } }}>
       <InnerForm amountCents={amountCents} onSuccess={onSuccess} onBack={onBack} />
     </Elements>
   );

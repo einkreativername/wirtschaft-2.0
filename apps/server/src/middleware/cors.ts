@@ -40,6 +40,48 @@ export function resolveCorsOrigin(): boolean | string[] {
   return true;
 }
 
+/** OrbStack vergibt https://<service>.<projekt>.orb.local. Die Zone ist nur lokal auflösbar. */
+export function isOrbLocalOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    return url.hostname === 'orb.local' || url.hostname.endsWith('.orb.local');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * CORS_ALLOW_ORB_LOCAL: `true`/`1` an, `false`/`0` aus.
+ * Ungesetzt: aus in production, an sonst. Unbekannte Werte folgen dem Default.
+ */
+export function isOrbLocalCorsEnabled(): boolean {
+  const raw = process.env.CORS_ALLOW_ORB_LOCAL?.trim().toLowerCase();
+  if (raw === '1' || raw === 'true') return true;
+  if (raw === '0' || raw === 'false') return false;
+  return currentNodeEnv() !== 'production';
+}
+
+/**
+ * Erlaubt die konfigurierte Whitelist. *.orb.local nur, wenn das Flag an ist.
+ * Leere Liste in Production blockt öffentliche Origins und OrbStack ohne Flag.
+ */
+export function isOriginAllowed(origin: string | undefined): boolean {
+  if (!origin) return true;
+  if (isOrbLocalOrigin(origin) && isOrbLocalCorsEnabled()) return true;
+  const configured = resolveCorsOrigin();
+  if (configured === true) return true;
+  if (configured === false) return false;
+  return configured.includes(origin);
+}
+
+export function corsOriginDelegate(
+  origin: string | undefined,
+  callback: (err: Error | null, allow?: boolean) => void,
+): void {
+  callback(null, isOriginAllowed(origin));
+}
+
 export const allowedOrigins = getCorsOrigins();
 
 /**

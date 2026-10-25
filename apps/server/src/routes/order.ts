@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { createOrder, applyOrderEvent, getOrderById, listOrdersForUser, listOrdersForGroup, getOrderStatusHistory, OrderNotFoundError, OrderForbiddenError, OrderBadRequestError } from '../modules/orders/orderService.js';
 import { ORDER_EVENTS, type OrderEvent, type OrderStatus } from '../modules/orders/orderStateMachine.js';
-import { sendError } from '../lib/error.js';
+import { DomainError, sendError } from '../lib/error.js';
 
 import { Router as RouterType } from "express";
 export const orderRouter: RouterType = Router();
@@ -35,6 +35,8 @@ orderRouter.post('/orders/checkout', requireAuthMw, async (req, res) => {
       sendError(res, 400, 'Invalid input', 'VALIDATION', err.issues);
     } else if (err instanceof OrderBadRequestError) {
       sendError(res, 400, err.message, 'BAD_REQUEST');
+    } else if (err instanceof DomainError) {
+      sendError(res, err.statusCode, err.message, err.code);
     } else {
       sendError(res, 500, 'Internal error', 'INTERNAL_ERROR');
     }

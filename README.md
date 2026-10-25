@@ -49,6 +49,22 @@ pnpm build
 pnpm dev
 ```
 
+## Umgebungsvariablen
+
+Vorlagen: `.env.development.example` (lokal), `apps/server/.env.example` (Server/Railway), `apps/webapp/.env.production.example` (Webapp). Keine Secrets ins Repo.
+
+| Variable | Default | Wirkung |
+|---|---|---|
+| `CORS_ALLOWED_ORIGINS` | in Development `localhost:5173` und `:3000`, in Production leer (blockt öffentliche Origins) | Kommagetrennte Origins. |
+| `CORS_ALLOW_ORB_LOCAL` | in Production `false`, sonst `true` | `true`/`1` erlaubt `http(s)://*.orb.local` mit Credentials; `false`/`0` verbietet es. |
+| `COOKIE_SECURE` | `true` wenn `NODE_ENV=production`, sonst `false` | Secure-Flag des Refresh-Cookies. Für `http://localhost` auf `false` setzen, sonst speichert der Browser das Cookie nicht. |
+| `COOKIE_SAMESITE` | `lax` | `lax`, `strict` oder `none`. `none` braucht Secure; ohne Secure fällt der Wert auf `lax` zurück. |
+| `AUTH_RATE_LIMIT_MAX` | `10` | Requests pro IP auf `/auth/*`. |
+| `AUTH_RATE_LIMIT_WINDOW_MS` | `900000` (15 min) | Fenster des Auth-Rate-Limits. |
+| `AUTH_RATE_LIMIT_DISABLED` | aus | `1` schaltet jeden Limiter aus `createRateLimiter` ab, auch `/auth`. |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | leer | Leer: Checkout ohne Zahlungsbutton, kein Stripe-Fehler. |
+| `VITE_VAPID_PUBLIC_KEY` | leer | Leer: kein Push-Button, keine Push-Fehlermeldung. |
+
 ## Spec-Pack
 
 Siehe `docs/superpowers/` für die komplette Plan-Roadmap:

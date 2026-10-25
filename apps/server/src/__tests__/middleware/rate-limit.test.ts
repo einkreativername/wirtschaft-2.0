@@ -1,9 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { createRateLimiter } from '../../middleware/rate-limit.js';
 
 describe('createRateLimiter (auth route protection)', () => {
+  beforeEach(() => {
+    vi.stubEnv('AUTH_RATE_LIMIT_DISABLED', '0');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('allows requests under the limit', async () => {
     const app = express();
     app.use(createRateLimiter({ windowMs: 60_000, max: 3 }));

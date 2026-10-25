@@ -9,8 +9,11 @@ const mockToggle = vi.fn();
 const mockIsSupported = vi.fn();
 const mockGetPermission = vi.fn();
 
+const mockVapidConfigured = vi.fn();
+
 vi.mock('../../../lib/push.js', () => ({
   isPushSupported: () => mockIsSupported(),
+  isVapidPublicKeyConfigured: () => mockVapidConfigured(),
   getNotificationPermission: () => mockGetPermission(),
   subscribeToPush: (...args: unknown[]) => mockSubscribe(...args),
   unsubscribeFromPush: (...args: unknown[]) => mockUnsubscribe(...args),
@@ -33,8 +36,17 @@ describe('PushOptIn', () => {
     vi.clearAllMocks();
     mockUser = { id: 1 };
     mockIsSupported.mockReturnValue(true);
+    mockVapidConfigured.mockReturnValue(true);
     mockGetPermission.mockReturnValue('default');
     mockGetStatus.mockResolvedValue({ count: 0, enabled: false, devices: [] });
+  });
+
+  it('renders nothing when the VAPID public key is missing', async () => {
+    mockVapidConfigured.mockReturnValue(false);
+    const { container } = render(<PushOptIn />);
+    await waitFor(() => {
+      expect(container.querySelector('[data-testid="push-opt-in"]')).toBeNull();
+    });
   });
 
   it('renders nothing when push unsupported', async () => {

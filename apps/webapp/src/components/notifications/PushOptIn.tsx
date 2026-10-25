@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth-context.js';
 import {
   getNotificationPermission,
   isPushSupported,
+  isVapidPublicKeyConfigured,
   subscribeToPush,
   unsubscribeFromPush,
   getPushStatus,
@@ -22,7 +23,7 @@ export function PushOptIn({ className }: { className?: string }) {
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!isPushSupported()) {
+    if (!isVapidPublicKeyConfigured() || !isPushSupported()) {
       setState('unsupported');
       return;
     }

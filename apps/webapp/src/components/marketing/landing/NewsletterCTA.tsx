@@ -1,23 +1,25 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Button } from '../../ui/button.js';
 import { Input } from '../../ui/input.js';
 import { landingDe } from '../../../content/landing/content.js';
+import { API_BASE } from '../../../lib/api.js';
 import { PlausibleEvent } from '../../../lib/plausible.js';
 
-const API_BASE = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? 'http://localhost:3001';
 const t = landingDe.newsletter;
 
 /** Newsletter mit Double-Opt-In (Welle 11 #11-5).
- *  Endpoint: POST /api/newsletter/subscribe — schickt Verification-Email.
- *  Verify-Page: GET /api/newsletter/verify?token=... (vom Email-Link).
+ *  Server-Route: POST /api/newsletter/subscribe (Router an `/` gemountet).
+ *  Verify: GET /api/newsletter/verify?token=... liegt auf dem API-Host, nicht in der Webapp.
+ *  404 (Route fehlt) wird als ruhiger Hinweis gezeigt, nicht als Fehler mit Statuscode.
  */
 export function NewsletterCTA() {
   const [email, setEmail] = useState('');
   const [ok, setOk] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
@@ -31,6 +33,10 @@ export function NewsletterCTA() {
           source: 'landing',
         }),
       });
+      if (res.status === 404) {
+        setUnavailable(true);
+        return;
+      }
       if (!res.ok) {
         setError('Anmeldung fehlgeschlagen. Bitte versuche es erneut.');
         return;
@@ -50,7 +56,11 @@ export function NewsletterCTA() {
       <div className="container mx-auto px-4 max-w-xl text-center space-y-4">
         <h2 className="text-3xl font-bold">{t.title}</h2>
         <p className="text-muted-foreground">{t.subtitle}</p>
-        {ok ? (
+        {unavailable ? (
+          <p className="text-muted-foreground" role="status" data-testid="newsletter-unavailable">
+            Der Newsletter ist derzeit nicht verfügbar.
+          </p>
+        ) : ok ? (
           <p className="text-primary font-medium" role="status" data-testid="newsletter-success">
             Danke! Bitte bestätige deine Email — wir haben dir einen Link geschickt.
           </p>

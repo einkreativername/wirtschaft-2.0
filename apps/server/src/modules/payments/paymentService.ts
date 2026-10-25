@@ -9,7 +9,15 @@
  */
 import Stripe from 'stripe';
 import { env } from '../../lib/env.js';
+import { DomainError } from '../../lib/error.js';
 import { logger } from '../../lib/logger.js';
+
+export class PaymentsUnavailableError extends DomainError {
+  constructor() {
+    super('Payments are not configured', 'PAYMENTS_UNAVAILABLE', 503);
+    this.name = 'PaymentsUnavailableError';
+  }
+}
 
 const stripeSecretKey = env.STRIPE_SECRET_KEY;
 if (!stripeSecretKey && process.env.NODE_ENV !== 'test') {
@@ -27,7 +35,7 @@ export interface CreatePaymentIntentInput {
 }
 
 export async function createPaymentIntent(input: CreatePaymentIntentInput): Promise<Stripe.PaymentIntent> {
-  if (!stripe) throw new Error('Stripe not configured');
+  if (!stripe) throw new PaymentsUnavailableError();
   return stripe.paymentIntents.create({
     amount: input.amountCents,
     currency: input.currency ?? 'eur',
