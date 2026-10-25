@@ -13,6 +13,7 @@ import { Input } from '../../components/ui/input.js';
 import { Badge } from '../../components/ui/badge.js';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { API_BASE } from '../../lib/api.js';
 
 const PAGE_SIZE = 50;
 const MAX_OFFSET = 10_000; // Hard-Cap analog zum CSV-Export
@@ -39,9 +40,7 @@ export function AuditLogPage() {
     if (filter.since) sp.set('since', filter.since.toISOString());
     if (filter.until) sp.set('until', filter.until.toISOString());
     const qs = sp.toString();
-    // Use same baseURL as API (VITE_API_BASE or fallback to relative)
-    const apiBase = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? '';
-    return `${apiBase}/admin/audit-log/export.csv${qs ? `?${qs}` : ''}`;
+    return `${API_BASE}/admin/audit-log/export.csv${qs ? `?${qs}` : ''}`;
   }, [filter]);
 
   function setField<K extends keyof ListAuditParams>(key: K, value: ListAuditParams[K] | string) {
