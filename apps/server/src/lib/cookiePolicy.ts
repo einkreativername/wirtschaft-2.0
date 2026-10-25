@@ -45,3 +45,25 @@ export function resolveRefreshCookieFlags(env: NodeJS.ProcessEnv = process.env):
   }
   return { secure, sameSite };
 }
+
+/**
+ * Cookie-Path des Refresh-Tokens.
+ * Default `/auth` (direkte API). `COOKIE_PATH` überschreibt.
+ * `X-Forwarded-Prefix: /api` (Proxy mit Prefix-Strip) ergibt `/api/auth`,
+ * sonst schickt der Browser das Cookie nicht an `/api/auth/refresh`.
+ */
+export function resolveRefreshCookiePath(forwardedPrefix?: string | null, env: NodeJS.ProcessEnv = process.env): string {
+  const explicit = env.COOKIE_PATH?.trim();
+  if (explicit) return isSafeCookiePath(explicit) ? stripTrailingSlash(explicit) : '/auth';
+  const prefix = forwardedPrefix?.split(',')[0]?.trim() ?? '';
+  if (!prefix || !isSafeCookiePath(prefix)) return '/auth';
+  return `${stripTrailingSlash(prefix)}/auth`;
+}
+
+function stripTrailingSlash(value: string): string {
+  return value.length > 1 ? value.replace(/\/+$/, '') : value;
+}
+
+function isSafeCookiePath(value: string): boolean {
+  return value.startsWith('/') && !value.includes('..') && /^\/[A-Za-z0-9._~/-]*$/.test(value);
+}

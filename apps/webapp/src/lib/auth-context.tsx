@@ -74,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const [isLoading, setLoading] = useState(true);
 
-  const handleUnauthorized = useCallback(async (options?: { force?: boolean }) => {
+  const handleUnauthorized = useCallback(async (options?: { force?: boolean }): Promise<string> => {
     const token = await refreshAccessToken(options);
     if (!token) {
       localStorage.removeItem(STORAGE_KEY);
@@ -90,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     localStorage.setItem(STORAGE_KEY, token);
     setAccessToken(token);
+    return token;
   }, []);
 
   // Welle 12 #W12-1: Toast-Guard, damit 401-Loop nicht Tausende Toasts feuert.
@@ -116,7 +117,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           // Try silent refresh
           try {
-            await handleUnauthorized();
+            // setAccessToken rendert erst danach einen neuen Client. Dieser
+            // Effekt hält die Instanz vom ersten Render — Token vorher setzen,
+            // sonst geht /auth/me ohne Bearer raus und kommt mit 401 zurück.
+            const token = await handleUnauthorized();
+            api.setToken(token);
             const { user: me } = await api.request<{ user: User }>('/auth/me');
             if (!cancelled) setUser(me);
           } catch {
