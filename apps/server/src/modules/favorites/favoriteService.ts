@@ -216,7 +216,7 @@ export const favoriteService = {
     if (fans.length === 0) return { notified, skipped };
 
     const { notificationService } = await import('../notifications/notificationService.js');
-    const linkKey = String(groupId);
+    const linkKey = `group=${groupId}`;
 
     for (const fan of fans) {
       const userId = Number(fan.user_id);
@@ -244,7 +244,7 @@ export const favoriteService = {
           type: 'favorite_group_new_product',
           title: `Neues Produkt: ${productName}`,
           body: `${groupName} hat ein neues Produkt veröffentlicht`,
-          link: `/products/${productId}`,
+          link: `/products/${productId}?group=${groupId}`,
         });
         notified += 1;
       } catch (err) {
