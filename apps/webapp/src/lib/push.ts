@@ -24,6 +24,12 @@ export function isPushSupported(): boolean {
   );
 }
 
+/** Leer lassen blendet Push im UI aus. Kein Subscribe-Versuch, kein Fehler. */
+export function isVapidPublicKeyConfigured(): boolean {
+  const key = import.meta.env['VITE_VAPID_PUBLIC_KEY'];
+  return typeof key === 'string' && key.trim().length > 0;
+}
+
 export async function registerPushServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) return null;
   try {
@@ -35,7 +41,7 @@ export async function registerPushServiceWorker(): Promise<ServiceWorkerRegistra
 }
 
 export async function subscribeToPush(api: ApiClient): Promise<PushSubscription | null> {
-  if (!isPushSupported()) return null;
+  if (!isPushSupported() || !isVapidPublicKeyConfigured()) return null;
 
   const permission = await requestNotificationPermission();
   if (permission !== 'granted') return null;
@@ -52,10 +58,7 @@ export async function subscribeToPush(api: ApiClient): Promise<PushSubscription 
 
   if (!subscription) {
     const publicKey = import.meta.env['VITE_VAPID_PUBLIC_KEY'] as string | undefined;
-    if (!publicKey) {
-      console.error('VITE_VAPID_PUBLIC_KEY not set');
-      return null;
-    }
+    if (!publicKey || publicKey.trim().length === 0) return null;
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(publicKey),

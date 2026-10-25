@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   isPushSupported,
+  isVapidPublicKeyConfigured,
   subscribeToPush,
   unsubscribeFromPush,
 } from '../push.js';
@@ -45,6 +46,12 @@ describe('isPushSupported', () => {
   });
 });
 
+describe('isVapidPublicKeyConfigured', () => {
+  it('is false when VITE_VAPID_PUBLIC_KEY is unset', () => {
+    expect(isVapidPublicKeyConfigured()).toBe(false);
+  });
+});
+
 describe('subscribeToPush / unsubscribeFromPush', () => {
   const api = {
     request: vi.fn().mockResolvedValue({ subscribed: true }),
@@ -52,6 +59,24 @@ describe('subscribeToPush / unsubscribeFromPush', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('subscribeToPush returns null without console noise when the VAPID key is missing', async () => {
+    vi.stubGlobal('PushManager', class PushManager {});
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: vi.fn().mockResolvedValue('granted'),
+    });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { register: vi.fn(), getRegistration: vi.fn(), ready: Promise.resolve({}) },
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const result = await subscribeToPush(api);
+    expect(result).toBeNull();
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(api.request).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it('subscribeToPush returns null when push unsupported', async () => {
