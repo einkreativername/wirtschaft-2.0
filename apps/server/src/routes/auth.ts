@@ -17,6 +17,7 @@ import { sendError } from '../lib/error.js';
 import { validateBody } from '../middleware/validate.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { env } from '../lib/env.js';
+import { resolveRefreshCookieFlags } from '../lib/cookiePolicy.js';
 import { createOrGetDemoUser } from '../modules/auth/demoService.js';
 
 const router: Router = Router();
@@ -56,12 +57,23 @@ const REFRESH_COOKIE_NAME = 'refresh_token';
 const REFRESH_COOKIE_TTL_MS = REFRESH_TOKEN_TTL * 24 * 60 * 60 * 1000;
 
 function cookieOptions() {
+  const { secure, sameSite } = resolveRefreshCookieFlags();
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
-    path: '/auth',
+    secure,
+    sameSite,
+    path: '/auth' as const,
     maxAge: REFRESH_COOKIE_TTL_MS,
+  };
+}
+
+function clearCookieOptions() {
+  const { secure, sameSite } = resolveRefreshCookieFlags();
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+    path: '/auth' as const,
   };
 }
 
@@ -332,7 +344,7 @@ router.post('/logout', async (req: Request, res: Response, next: NextFunction) =
         }
       }
     }
-    res.clearCookie(REFRESH_COOKIE_NAME, { path: '/auth' });
+    res.clearCookie(REFRESH_COOKIE_NAME, clearCookieOptions());
     res.json({ ok: true });
   } catch (err) {
     next(err);
