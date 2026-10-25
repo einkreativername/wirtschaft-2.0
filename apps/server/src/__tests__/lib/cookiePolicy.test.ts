@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveCookieSecure, resolveRefreshCookieFlags } from '../../lib/cookiePolicy.js';
+import { resolveCookieSecure, resolveRefreshCookieFlags, resolveRefreshCookiePath } from '../../lib/cookiePolicy.js';
 
 describe('resolveRefreshCookieFlags', () => {
   it('defaults to Secure in production and not Secure otherwise', () => {
@@ -43,6 +43,14 @@ describe('resolveRefreshCookieFlags', () => {
         COOKIE_SAMESITE: 'none',
       }),
     ).toEqual({ secure: false, sameSite: 'lax' });
+  });
+
+  it('keeps the refresh cookie on /auth unless a proxy prefix is forwarded', () => {
+    expect(resolveRefreshCookiePath(undefined, {})).toBe('/auth');
+    expect(resolveRefreshCookiePath('/api', {})).toBe('/api/auth');
+    expect(resolveRefreshCookiePath('/api/', {})).toBe('/api/auth');
+    expect(resolveRefreshCookiePath('https://evil.example', {})).toBe('/auth');
+    expect(resolveRefreshCookiePath(undefined, { COOKIE_PATH: '/api/auth' })).toBe('/api/auth');
   });
 
   it('ignores unknown SameSite values', () => {

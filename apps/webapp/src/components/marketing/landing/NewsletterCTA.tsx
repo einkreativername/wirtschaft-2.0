@@ -9,7 +9,7 @@ const t = landingDe.newsletter;
 
 /** Newsletter mit Double-Opt-In (Welle 11 #11-5).
  *  Server-Route: POST /api/newsletter/subscribe (Router an `/` gemountet).
- *  Verify: GET /api/newsletter/verify?token=... liegt auf dem API-Host, nicht in der Webapp.
+ *  Verify-Mail: {PUBLIC_WEBAPP_URL}/api/newsletter/verify. Nach Prefix-Strip bleibt /newsletter/verify.
  *  404 (Route fehlt) wird als ruhiger Hinweis gezeigt, nicht als Fehler mit Statuscode.
  */
 export function NewsletterCTA() {

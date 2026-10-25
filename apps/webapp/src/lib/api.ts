@@ -8,6 +8,44 @@
 
 export const API_BASE = (import.meta.env['VITE_API_BASE'] as string | undefined) ?? 'http://localhost:3001';
 
+/** Absolute Basis (`http://…`) oder relativer Prefix (`/api`). */
+export function isAbsoluteApiBase(apiBase: string): boolean {
+  return /^https?:\/\//i.test(apiBase.trim());
+}
+
+/**
+ * Pfad an die API-Basis hängen.
+ * `/api` + `/auth/me` bleibt die relative URL `/api/auth/me` (kein `new URL` ohne Origin).
+ */
+export function joinApiUrl(apiBase: string, path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = apiBase.trim().replace(/\/+$/, '');
+  const suffix = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${suffix}`;
+}
+
+/**
+ * Socket.io behandelt einen führenden Slash als Namespace (`io('/api')`), nicht als URL.
+ * Relatives `VITE_API_BASE=/api` verbindet deshalb same-origin mit Pfad `/api/socket.io`,
+ * damit ein Proxy mit Prefix-Strip beim Server `/socket.io` trifft.
+ */
+export function resolveSocketIoEndpoint(
+  apiBase: string,
+  pageOrigin: string,
+): { url: string; path: string } {
+  const base = apiBase.trim().replace(/\/+$/, '');
+  if (isAbsoluteApiBase(base)) {
+    return { url: base, path: '/socket.io' };
+  }
+  const prefix = base.startsWith('/') ? base : `/${base}`;
+  const socketPath = prefix === '/' ? '/socket.io' : `${prefix}/socket.io`;
+  const origin = pageOrigin.trim().replace(/\/+$/, '');
+  return {
+    url: /^https?:\/\//i.test(origin) ? origin : 'http://localhost',
+    path: socketPath,
+  };
+}
+
 export class ApiError extends Error {
   public status: number;
   public code: string;
@@ -39,12 +77,12 @@ export class NetworkError extends Error {
 export interface ApiClientOptions {
   getAccessToken: () => string | null;
   setAccessToken: (token: string | null) => void;
-  onUnauthorized: () => Promise<void>;
+  onUnauthorized: () => Promise<unknown>;
 }
 
 export class ApiClient {
   private accessToken: string | null = null;
-  private refreshHandler: () => Promise<void>;
+  private refreshHandler: () => Promise<unknown>;
   // Welle 12 #W12-1: Refresh-Coalescing. Wenn mehrere parallele 401s kommen,
   // soll nur ein einziger Refresh-Request laufen, nicht N.
   private refreshInFlight: Promise<void> | null = null;
@@ -58,7 +96,7 @@ export class ApiClient {
     this.accessToken = token;
   }
 
-  private async performRefresh(): Promise<void> {
+  private async performRefresh(): Promise<unknown> {
     // Falls schon ein Refresh läuft: warte auf den, statt einen neuen zu starten
     if (this.refreshInFlight) {
       await this.refreshInFlight;
@@ -92,7 +130,7 @@ export class ApiClient {
   private async fetch(path: string, init: RequestInit): Promise<Response> {
     let response: Response;
     try {
-      response = await fetch(`${API_BASE}${path}`, {
+      response = await fetch(joinApiUrl(API_BASE, path), {
         ...init,
         credentials: 'include',
         headers: {

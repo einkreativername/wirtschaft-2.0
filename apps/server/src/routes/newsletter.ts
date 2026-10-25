@@ -52,8 +52,12 @@ newsletterRouter.post('/api/newsletter/subscribe', async (req: Request, res: Res
   }
 });
 
-/** Public GET: verify (Double-Opt-In) */
-newsletterRouter.get('/api/newsletter/verify', async (req: Request, res: Response, next: NextFunction) => {
+/**
+ * Public GET: verify (Double-Opt-In).
+ * `/newsletter/verify` ist derselbe Handler nach Prefix-Strip von `/api`
+ * (Mail-Link `{PUBLIC_WEBAPP_URL}/api/newsletter/verify`).
+ */
+newsletterRouter.get(['/api/newsletter/verify', '/newsletter/verify'], async (req: Request, res: Response, next: NextFunction) => {
   try {
     const query = z.object({ token: z.string().min(32).max(64) }).parse(req.query);
     const result = await newsletterService.verify(query.token);
@@ -71,8 +75,8 @@ newsletterRouter.get('/api/newsletter/verify', async (req: Request, res: Respons
   }
 });
 
-/** Public GET: unsubscribe */
-newsletterRouter.get('/api/newsletter/unsubscribe', async (req: Request, res: Response, next: NextFunction) => {
+/** Public GET: unsubscribe. Alias ohne `/api` für denselben Prefix-Strip. */
+newsletterRouter.get(['/api/newsletter/unsubscribe', '/newsletter/unsubscribe'], async (req: Request, res: Response, next: NextFunction) => {
   try {
     const query = z.object({ token: z.string().min(32).max(64) }).parse(req.query);
     const result = await newsletterService.unsubscribe(query.token);

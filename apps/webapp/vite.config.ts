@@ -131,9 +131,18 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      // Same-Origin `VITE_API_BASE=/api`: Prefix abstreifen, wie ein nginx
+      // `location /api/ { proxy_pass http://api/; }`. X-Forwarded-Prefix setzt
+      // den Refresh-Cookie auf Path=/api/auth, sonst gilt Path=/auth und der
+      // Browser schickt das Cookie nicht an /api/auth/*.
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
+        ws: true,
+        rewrite: (p) => p.replace(/^\/api(?=\/|$)/, '') || '/',
+        headers: {
+          'X-Forwarded-Prefix': '/api',
+        },
       },
     },
   },

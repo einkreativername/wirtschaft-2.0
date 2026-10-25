@@ -17,7 +17,7 @@ import { sendError } from '../lib/error.js';
 import { validateBody } from '../middleware/validate.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { env } from '../lib/env.js';
-import { resolveRefreshCookieFlags } from '../lib/cookiePolicy.js';
+import { resolveRefreshCookieFlags, resolveRefreshCookiePath } from '../lib/cookiePolicy.js';
 import { createOrGetDemoUser } from '../modules/auth/demoService.js';
 
 const router: Router = Router();
@@ -56,24 +56,24 @@ const loginSchema = z.object({
 const REFRESH_COOKIE_NAME = 'refresh_token';
 const REFRESH_COOKIE_TTL_MS = REFRESH_TOKEN_TTL * 24 * 60 * 60 * 1000;
 
-function cookieOptions() {
+function cookieOptions(req: Request) {
   const { secure, sameSite } = resolveRefreshCookieFlags();
   return {
     httpOnly: true,
     secure,
     sameSite,
-    path: '/auth' as const,
+    path: resolveRefreshCookiePath(req.get('x-forwarded-prefix')),
     maxAge: REFRESH_COOKIE_TTL_MS,
   };
 }
 
-function clearCookieOptions() {
+function clearCookieOptions(req: Request) {
   const { secure, sameSite } = resolveRefreshCookieFlags();
   return {
     httpOnly: true,
     secure,
     sameSite,
-    path: '/auth' as const,
+    path: resolveRefreshCookiePath(req.get('x-forwarded-prefix')),
   };
 }
 
@@ -174,7 +174,7 @@ router.post('/register', validateBody(registerSchema), async (req: Request, res:
 
     // Refresh-Token (HttpOnly-Cookie)
     const { token: refreshToken } = await createRefreshTokenForUser(user.id, req);
-    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions());
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions(req));
 
     res.status(201).json({
       accessToken,
@@ -228,7 +228,7 @@ router.post('/login', validateBody(loginSchema), async (req: Request, res: Respo
       email: user.email,
     });
     const { token: refreshToken } = await createRefreshTokenForUser(user.id, req);
-    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions());
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions(req));
 
     res.json({
       accessToken,
@@ -307,7 +307,7 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction) 
       email: user.email,
     });
     const { token: newRefreshToken } = await createRefreshTokenForUser(user.id, req);
-    res.cookie(REFRESH_COOKIE_NAME, newRefreshToken, cookieOptions());
+    res.cookie(REFRESH_COOKIE_NAME, newRefreshToken, cookieOptions(req));
 
     res.json({
       accessToken,
@@ -344,7 +344,7 @@ router.post('/logout', async (req: Request, res: Response, next: NextFunction) =
         }
       }
     }
-    res.clearCookie(REFRESH_COOKIE_NAME, clearCookieOptions());
+    res.clearCookie(REFRESH_COOKIE_NAME, clearCookieOptions(req));
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -408,7 +408,7 @@ router.post('/demo-login', async (req: Request, res: Response, next: NextFunctio
       email: user.email,
     });
     const { token: refreshToken } = await createRefreshTokenForUser(user.id, req);
-    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions());
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, cookieOptions(req));
 
     res.json({
       accessToken,
