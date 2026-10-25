@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, afterAll, afterEach, beforeEach, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { RedisRateLimitStore } from '../../middleware/redis-rate-limit-store.js';
@@ -64,6 +64,14 @@ describe('RedisRateLimitStore', () => {
 });
 
 describe('createRateLimiter with forceMemory (test default path)', () => {
+  beforeEach(() => {
+    vi.stubEnv('AUTH_RATE_LIMIT_DISABLED', '0');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('still blocks over-limit requests with MemoryStore', async () => {
     const app = express();
     app.use(createRateLimiter({ windowMs: 60_000, max: 1, forceMemory: true }));

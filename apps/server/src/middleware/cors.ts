@@ -52,12 +52,23 @@ export function isOrbLocalOrigin(origin: string): boolean {
 }
 
 /**
- * Erlaubt die konfigurierte Whitelist und zusätzlich jede *.orb.local-Origin.
- * Leere Liste in Production blockt weiterhin öffentliche Origins.
+ * CORS_ALLOW_ORB_LOCAL: `true`/`1` an, `false`/`0` aus.
+ * Ungesetzt: aus in production, an sonst. Unbekannte Werte folgen dem Default.
+ */
+export function isOrbLocalCorsEnabled(): boolean {
+  const raw = process.env.CORS_ALLOW_ORB_LOCAL?.trim().toLowerCase();
+  if (raw === '1' || raw === 'true') return true;
+  if (raw === '0' || raw === 'false') return false;
+  return currentNodeEnv() !== 'production';
+}
+
+/**
+ * Erlaubt die konfigurierte Whitelist. *.orb.local nur, wenn das Flag an ist.
+ * Leere Liste in Production blockt öffentliche Origins und OrbStack ohne Flag.
  */
 export function isOriginAllowed(origin: string | undefined): boolean {
   if (!origin) return true;
-  if (isOrbLocalOrigin(origin)) return true;
+  if (isOrbLocalOrigin(origin) && isOrbLocalCorsEnabled()) return true;
   const configured = resolveCorsOrigin();
   if (configured === true) return true;
   if (configured === false) return false;

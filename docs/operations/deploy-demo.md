@@ -67,7 +67,8 @@ ENV-Variablen auf Vercel (Production):
    |---|---|
    | `NODE_ENV` | `production` |
    | `LOG_LEVEL` | `info` |
-   | `CORS_ALLOWED_ORIGINS` | `https://wirtschaft-2-0.vercel.app,https://wirtschaft-2-0-knaux.vercel.app`. Lokales OrbStack (`https://*.orb.local`, z. B. `https://webapp.wirtschaft2.orb.local`) ist immer zusätzlich erlaubt und muss nicht in der Liste stehen. |
+   | `CORS_ALLOWED_ORIGINS` | `https://wirtschaft-2-0.vercel.app,https://wirtschaft-2-0-knaux.vercel.app` |
+   | `CORS_ALLOW_ORB_LOCAL` | optional. Default in Production `false`, sonst `true`. `true`/`1` erlaubt lokale OrbStack-Origins (`http(s)://*.orb.local`) mit Credentials; ohne Flag bleiben sie in Production blockiert. |
    | `JWT_SECRET` | `openssl rand -hex 64` (min. 32 Zeichen; `JWT_ACCESS_SECRET` gilt nur als Alias, wenn `JWT_SECRET` fehlt) |
    | `JWT_REFRESH_SECRET` | `openssl rand -hex 64` (optional, sonst fällt der Service-Token auf `JWT_SECRET` zurück) |
    | `VAPID_PUBLIC_KEY` | via `npx web-push generate-vapid-keys` (optional, Push fällt sonst aus) |

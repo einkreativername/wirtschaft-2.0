@@ -36,7 +36,7 @@ export const APP_VERSION = '0.1.0';
 // Production-mode warning: explicit CORS_ALLOWED_ORIGINS required
 if (process.env.NODE_ENV === 'production' && getCorsOrigins().length === 0) {
   logger.warn(
-    '⚠️  CORS_ALLOWED_ORIGINS is empty in production. Public cross-origin requests will be blocked. OrbStack origins (*.orb.local) stay allowed. Set CORS_ALLOWED_ORIGINS=https://your-frontend.com',
+    '⚠️  CORS_ALLOWED_ORIGINS is empty in production. Public cross-origin requests will be blocked. *.orb.local is allowed only with CORS_ALLOW_ORB_LOCAL=true (default false in production). Set CORS_ALLOWED_ORIGINS=https://your-frontend.com',
   );
 }
 
