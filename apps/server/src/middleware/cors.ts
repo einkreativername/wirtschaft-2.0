@@ -40,6 +40,37 @@ export function resolveCorsOrigin(): boolean | string[] {
   return true;
 }
 
+/** OrbStack vergibt https://<service>.<projekt>.orb.local. Die Zone ist nur lokal auflösbar. */
+export function isOrbLocalOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    return url.hostname === 'orb.local' || url.hostname.endsWith('.orb.local');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Erlaubt die konfigurierte Whitelist und zusätzlich jede *.orb.local-Origin.
+ * Leere Liste in Production blockt weiterhin öffentliche Origins.
+ */
+export function isOriginAllowed(origin: string | undefined): boolean {
+  if (!origin) return true;
+  if (isOrbLocalOrigin(origin)) return true;
+  const configured = resolveCorsOrigin();
+  if (configured === true) return true;
+  if (configured === false) return false;
+  return configured.includes(origin);
+}
+
+export function corsOriginDelegate(
+  origin: string | undefined,
+  callback: (err: Error | null, allow?: boolean) => void,
+): void {
+  callback(null, isOriginAllowed(origin));
+}
+
 export const allowedOrigins = getCorsOrigins();
 
 /**

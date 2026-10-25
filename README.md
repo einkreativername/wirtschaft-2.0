@@ -55,6 +55,7 @@ Vorlagen: `.env.development.example` (lokal), `apps/server/.env.example` (Server
 
 | Variable | Default | Wirkung |
 |---|---|---|
+| `CORS_ALLOWED_ORIGINS` | in Development `localhost:5173` und `:3000`, in Production leer (blockt öffentliche Origins) | Kommagetrennte Origins. `https://*.orb.local` (OrbStack) ist immer zusätzlich erlaubt. |
 | `COOKIE_SECURE` | `true` wenn `NODE_ENV=production`, sonst `false` | Secure-Flag des Refresh-Cookies. Für `http://localhost` auf `false` setzen, sonst speichert der Browser das Cookie nicht. |
 | `COOKIE_SAMESITE` | `lax` | `lax`, `strict` oder `none`. `none` braucht Secure; ohne Secure fällt der Wert auf `lax` zurück. |
 | `AUTH_RATE_LIMIT_MAX` | `10` | Requests pro IP auf `/auth/*`. |
