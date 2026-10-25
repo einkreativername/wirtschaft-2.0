@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'INTERNAL_ERROR'
   | 'BAD_REQUEST'
   | 'RATE_LIMITED'
+  | 'PAYMENTS_UNAVAILABLE'
   | 'IDOR_DENIED'
   | 'MESSAGE_NOT_FOUND'
   | 'THREAD_NOT_FOUND'

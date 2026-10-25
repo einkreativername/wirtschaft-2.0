@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart, useCheckout, type BillingAddress, type CheckoutResult } from '@/lib/cart';
-import { StripePaymentForm } from '@/components/checkout/StripePaymentForm';
+import { StripePaymentForm, isStripePublishableKeyConfigured } from '@/components/checkout/StripePaymentForm';
+import { ApiError } from '@/lib/api';
+import { getHumanErrorMessage } from '@/lib/errorMessages';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +28,8 @@ export function CheckoutPage() {
   });
   const [orderId, setOrderId] = useState<number | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [paymentsUnavailable, setPaymentsUnavailable] = useState(!isStripePublishableKeyConfigured());
+  const [formError, setFormError] = useState<string | null>(null);
 
   if (cartLoading) {
     return <div className="container py-8"><Skeleton className="h-96" /></div>;
@@ -47,6 +51,8 @@ export function CheckoutPage() {
 
   const handleAddressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (paymentsUnavailable) return;
+    setFormError(null);
     setStep('payment');
     // Trigger checkout to get PaymentIntent-ClientSecret
     checkout.mutate(
@@ -57,7 +63,13 @@ export function CheckoutPage() {
           setClientSecret(result.paymentIntentClientSecret);
         },
         onError: (err: unknown) => {
-          console.error('Checkout failed', err);
+          if (err instanceof ApiError && (err.code === 'PAYMENTS_UNAVAILABLE' || err.status === 503)) {
+            setPaymentsUnavailable(true);
+            setFormError(null);
+            setStep('address');
+            return;
+          }
+          setFormError(getHumanErrorMessage(err).description);
           setStep('address');
         },
       }
@@ -84,7 +96,7 @@ export function CheckoutPage() {
             <Card>
               <CardContent className="p-6">
                 <h2 className="text-xl font-semibold mb-4">Rechnungsadresse</h2>
-                <form onSubmit={handleAddressSubmit} className="space-y-4">
+                <form onSubmit={handleAddressSubmit} className="space-y-4" data-testid="checkout-address-form">
                   <div>
                     <Label htmlFor="name">Name</Label>
                     <Input
@@ -127,9 +139,20 @@ export function CheckoutPage() {
                       />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={checkout.isPending} data-testid="checkout-continue">
-                    {checkout.isPending ? 'Wird geladen…' : 'Weiter zur Zahlung'}
-                  </Button>
+                  {paymentsUnavailable ? (
+                    <p className="text-sm text-muted-foreground" role="status" data-testid="checkout-payment-unavailable">
+                      Online-Zahlung ist in dieser Umgebung nicht eingerichtet. Eine Bestellung kann gerade nicht abgeschlossen werden.
+                    </p>
+                  ) : (
+                    <Button type="submit" className="w-full" disabled={checkout.isPending} data-testid="checkout-continue">
+                      {checkout.isPending ? 'Wird geladen…' : 'Weiter zur Zahlung'}
+                    </Button>
+                  )}
+                  {formError ? (
+                    <p className="text-sm text-destructive" role="alert" data-testid="checkout-error">
+                      {formError}
+                    </p>
+                  ) : null}
                 </form>
               </CardContent>
             </Card>
