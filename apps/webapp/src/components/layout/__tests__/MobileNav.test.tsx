@@ -232,16 +232,35 @@ describe('MobileNav (W12-14)', () => {
     expect(screen.queryByTestId('mobile-nav-menu')).not.toBeInTheDocument();
   });
 
-  it('closes on Escape key', () => {
+  it('closes on Escape key and restores focus to the toggle', () => {
     setupConsumer();
     useCartMock.mockReturnValue({ data: { items: [] } });
     useThreadsMock.mockReturnValue({ data: { threads: [] } });
     useFavoritesMock.mockReturnValue({ data: { totalGroups: 0, totalProducts: 0 } });
     useOpenOrdersCountMock.mockReturnValue(0);
     renderWithRouter(<MobileNav />);
-    fireEvent.click(screen.getByTestId('mobile-nav-toggle'));
+    const toggle = screen.getByTestId('mobile-nav-toggle');
+    fireEvent.click(toggle);
     expect(screen.getByTestId('mobile-nav-menu')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByTestId('mobile-nav-menu')).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+  });
+
+  it('moves focus into the menu and traps Tab and Shift-Tab', () => {
+    setupUnauth();
+    renderWithRouter(<MobileNav />);
+    fireEvent.click(screen.getByTestId('mobile-nav-toggle'));
+
+    const items = screen.getAllByRole('menuitem');
+    const first = items[0];
+    const last = items[items.length - 1];
+    expect(first).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(first).toHaveFocus();
   });
 });

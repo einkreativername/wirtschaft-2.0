@@ -61,6 +61,8 @@ export function SignUpPage() {
                 onChange={(e) => setFirstName(e.target.value)}
                 required
                 minLength={1}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'signup-error' : undefined}
               />
             </div>
             <div className="space-y-2">
@@ -72,6 +74,8 @@ export function SignUpPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'signup-error' : undefined}
               />
             </div>
             <div className="space-y-2">
@@ -84,9 +88,11 @@ export function SignUpPage() {
                 required
                 minLength={8}
                 autoComplete="new-password"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'signup-error' : undefined}
               />
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p id="signup-error" role="alert" className="text-sm text-destructive">{error}</p>}
           </CardContent>
           <CardFooter className="flex flex-col gap-3">
             <Button type="submit" disabled={loading} className="w-full">

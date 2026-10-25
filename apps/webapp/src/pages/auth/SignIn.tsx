@@ -50,6 +50,8 @@ export function SignInPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'signin-error' : undefined}
               />
             </div>
             <div className="space-y-2">
@@ -62,9 +64,11 @@ export function SignInPage() {
                 required
                 minLength={8}
                 autoComplete="current-password"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'signin-error' : undefined}
               />
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p id="signin-error" role="alert" className="text-sm text-destructive">{error}</p>}
           </CardContent>
           <CardFooter className="flex flex-col gap-3">
             <Button type="submit" disabled={loading} className="w-full">

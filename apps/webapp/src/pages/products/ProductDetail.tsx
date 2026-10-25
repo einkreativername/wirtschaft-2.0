@@ -9,6 +9,7 @@ import { ReviewsSection } from '../../components/reviews/ReviewsSection.js';
 import { useProductRating } from '../../lib/reviews.js';
 import { StarRating } from '../../components/reviews/StarRating.js';
 import { ShareButtons } from '../../components/ui/ShareButtons.js';
+import { useAddToCart } from '../../lib/cart.js';
 
 type ProductData = {
   product: {
@@ -37,6 +38,7 @@ export function ProductDetail() {
   const productId = data?.product.id;
   const { data: ratingData } = useProductRating(productId ?? null);
   const rating = ratingData?.rating;
+  const addToCart = useAddToCart();
 
   if (isLoading) {
     return (
@@ -87,8 +89,12 @@ export function ProductDetail() {
           <p className="text-sm text-muted-foreground">
             {p.stockQuantity === -1 ? 'Auf Lager' : `${p.stockQuantity} verfügbar`}
           </p>
-          <Button disabled className="w-full sm:w-auto">
-            In den Warenkorb (bald verfügbar)
+          <Button
+            className="w-full sm:w-auto"
+            disabled={addToCart.isPending || p.stockQuantity === 0}
+            onClick={() => addToCart.mutate({ productId: p.id, quantity: 1 })}
+          >
+            In den Warenkorb
           </Button>
           <ShareButtons
             url={typeof window !== 'undefined' ? `${window.location.origin}/products/${p.id}` : `/products/${p.id}`}

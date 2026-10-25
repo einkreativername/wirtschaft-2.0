@@ -20,6 +20,8 @@ import { cn } from '@/lib/cn';
 export function MobileNav() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
   const isAdmin = hasRole(user, 'ADMIN');
@@ -40,13 +42,31 @@ export function MobileNav() {
 
   useEffect(() => {
     if (!open) return;
+    const menu = menuRef.current;
+    const items = menu?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+    items?.[0]?.focus();
+
     function onClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        toggleRef.current?.focus();
+        return;
+      }
+      if (e.key !== 'Tab' || !items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
@@ -59,6 +79,7 @@ export function MobileNav() {
   return (
     <div ref={containerRef} className="md:hidden">
       <button
+        ref={toggleRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Menü schließen' : 'Menü öffnen'}
@@ -79,6 +100,7 @@ export function MobileNav() {
             data-testid="mobile-nav-backdrop"
           />
           <div
+            ref={menuRef}
             id="mobile-nav-menu"
             role="menu"
             data-testid="mobile-nav-menu"

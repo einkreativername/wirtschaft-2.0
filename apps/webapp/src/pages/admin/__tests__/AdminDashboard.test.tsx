@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import { axe } from 'vitest-axe';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminDashboard } from '../AdminDashboard.js';
@@ -83,5 +84,10 @@ describe('AdminDashboard', () => {
     expect(screen.getByTestId('activity-feed')).toHaveTextContent('test@example.com');
     expect(screen.getByTestId('pending-group-9')).toHaveTextContent('Test-Hof');
     expect(screen.getByTestId('nav-users')).toBeInTheDocument();
+  });
+
+  it('has no axe violations in the loaded dashboard', async () => {
+    const { container } = renderDash();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { axe } from 'vitest-axe';
 import { useParams } from 'react-router-dom';
 import { TestProviders } from '@/__tests__/TestProviders';
 import { GroupDashboard } from '../GroupDashboard';
@@ -58,5 +59,19 @@ describe('GroupDashboard', () => {
     (useGroupProducts as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ data: undefined });
     render(<TestProviders><GroupDashboard /></TestProviders>);
     expect(screen.getByText(/Group nicht gefunden/)).toBeInTheDocument();
+  });
+
+  it('has no axe violations in the loaded dashboard', async () => {
+    (useParams as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ groupId: '1' });
+    (useGroup as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: { id: 1, name: 'Bauernhof Müller', type: 'BUSINESS', subcategory: 'LANDWIRTSCHAFT', isVerified: true },
+      isLoading: false,
+    });
+    (useGroupStats as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: { revenue30dCents: 10500, orderCount30d: 5, productCount: 3, customerCount: 4, revenueByDay: [], topProducts: [] },
+    });
+    (useGroupProducts as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ data: { products: [] } });
+    const { container } = render(<TestProviders><GroupDashboard /></TestProviders>);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

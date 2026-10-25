@@ -15,6 +15,29 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 });
 
+// axe-core benötigt für die Ligatur-Erkennung ein 2D-Canvas, das jsdom nicht implementiert.
+Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+  writable: true,
+  value: function (this: HTMLCanvasElement) {
+    return {
+      canvas: this,
+      measureText: (text: string) => ({ width: text.length * 30 }),
+      fillText: () => {},
+      clearRect: () => {},
+      getImageData: (_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(Math.max(1, width * height * 4)).fill(255),
+      }),
+    };
+  },
+});
+
+// jsdom wirft bei Pseudo-Elementen; axe kann die Basis-Styles trotzdem auswerten.
+const nativeGetComputedStyle = window.getComputedStyle.bind(window);
+Object.defineProperty(window, 'getComputedStyle', {
+  writable: true,
+  value: (element: Element) => nativeGetComputedStyle(element),
+});
+
 // In-memory localStorage mock (jsdom's localStorage sometimes fails in test environments)
 const storage = new Map<string, string>();
 const localStorageMock = {

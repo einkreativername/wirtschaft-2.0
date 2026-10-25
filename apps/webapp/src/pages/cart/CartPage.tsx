@@ -52,7 +52,7 @@ export function CartPage() {
                 <Card data-testid={`cart-item-${item.id}`}>
                   <CardContent className="p-4 flex items-center gap-4">
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold truncate">{item.productName}</h3>
+                      <h2 className="font-semibold truncate">{item.productName}</h2>
                       <p className="text-sm text-muted-foreground">
                         {(item.unitPriceCents / 100).toFixed(2)} € / Einheit
                       </p>

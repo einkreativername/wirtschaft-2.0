@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { axe } from 'vitest-axe';
 import { TestProviders } from '@/__tests__/TestProviders';
 import { OrdersListPage } from '../OrdersListPage';
 
@@ -51,5 +52,18 @@ describe('OrdersListPage', () => {
     const confirmedTab = screen.getByText('Bestätigt');
     fireEvent.click(confirmedTab);
     // The hook should be called again with new status (mock state change handled by setTab in component)
+  });
+
+  it('has no axe violations with order rows', async () => {
+    (useOrders as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: {
+        orders: [
+          { id: 101, groupId: 1, groupName: 'Test-Hof', status: 'PENDING', totalCents: 1500, itemCount: 3, createdAt: new Date().toISOString() },
+        ],
+      },
+      isLoading: false,
+    });
+    const { container } = render(<TestProviders><OrdersListPage /></TestProviders>);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

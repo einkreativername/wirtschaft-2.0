@@ -286,10 +286,9 @@ function DiscoverList({
           >
             <Card
               className={cn(
-                'cursor-pointer transition-shadow hover:shadow-md',
+                'transition-shadow hover:shadow-md',
                 selectedGroupId === g.id && 'border-primary',
               )}
-              onClick={() => onSelectGroup(g.id)}
             >
               <CardContent className="pt-4">
                 <div className="flex items-start justify-between gap-2">
@@ -301,17 +300,25 @@ function DiscoverList({
                   </div>
                   {g.isVerified && <span className="material-symbols-outlined text-primary">verified</span>}
                 </div>
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="mt-2 p-0 h-auto"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNavigate(`/groups/${g.id}`);
-                  }}
-                >
-                  Details →
-                </Button>
+                <div className="mt-2 flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={`${g.name} auf Karte anzeigen`}
+                    aria-pressed={selectedGroupId === g.id}
+                    onClick={() => onSelectGroup(g.id)}
+                  >
+                    Auf Karte
+                  </Button>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 h-auto"
+                    onClick={() => onNavigate(`/groups/${g.id}`)}
+                  >
+                    Details →
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </motion.div>

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { axe } from 'vitest-axe';
 import { TestProviders } from '@/__tests__/TestProviders';
 import { CartPage } from '../CartPage';
 
@@ -38,5 +39,17 @@ describe('CartPage', () => {
     expect(screen.getByText('Apfel')).toBeInTheDocument();
     expect(screen.getByTestId('cart-item-qty-1')).toHaveTextContent('3');
     expect(screen.getByTestId('cart-total')).toHaveTextContent('15.75 €'); // 1500 + 5% fee = 1575
+  });
+
+  it('has no axe violations with cart items', async () => {
+    (useCart as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: {
+        items: [{ id: 1, productId: 100, productName: 'Apfel', quantity: 3, unitPriceCents: 500, groupId: 1 }],
+        totalCents: 1500,
+      },
+      isLoading: false,
+    });
+    const { container } = render(<TestProviders><CartPage /></TestProviders>);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
