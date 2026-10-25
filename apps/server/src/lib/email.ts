@@ -7,6 +7,7 @@
  * Verwendung:
  *   await sendEmail({ to, subject, html, text });
  */
+import type { Resend } from 'resend';
 import { logger } from './logger.js';
 
 export interface SendEmailOptions {
@@ -21,10 +22,7 @@ const FROM_DEFAULT = process.env.EMAIL_FROM ?? 'noreply@wirtschaft.local';
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:5173';
 const NODE_ENV = process.env.NODE_ENV ?? 'development';
 
-// resend ist ein optionaler Dependency (nur in Production installiert) —
-// `any` ist hier akzeptabel, weil der Typ aus dem dynamischen Import kommt.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let resendClient: any | null = null;
+let resendClient: Resend | false | null = null;
 
 async function getResendClient() {
   if (resendClient !== null) return resendClient;
@@ -35,8 +33,7 @@ async function getResendClient() {
     return resendClient;
   }
   try {
-    // Dynamic import to avoid loading resend in test mode + handle missing dep gracefully
-    // @ts-expect-error -- resend is optional, only installed in production environments
+    // Dynamic import vermeidet Provider-Initialisierung in Development und Tests.
     const { Resend } = await import('resend');
     resendClient = new Resend(apiKey);
     return resendClient;
@@ -47,7 +44,9 @@ async function getResendClient() {
   }
 }
 
-export async function sendEmail(opts: SendEmailOptions): Promise<{ sent: boolean; mocked: boolean }> {
+export async function sendEmail(
+  opts: SendEmailOptions,
+): Promise<{ sent: boolean; mocked: boolean; messageId?: string }> {
   const from = opts.from ?? FROM_DEFAULT;
 
   if (NODE_ENV === 'test' || NODE_ENV === 'development') {
@@ -58,8 +57,8 @@ export async function sendEmail(opts: SendEmailOptions): Promise<{ sent: boolean
 
   const client = await getResendClient();
   if (!client) {
-    logger.info({ to: opts.to, from, subject: opts.subject, text: opts.text }, 'Email (mock)');
-    return { sent: true, mocked: true };
+    logger.warn({ to: opts.to, from, subject: opts.subject }, 'Email not sent — provider unavailable');
+    return { sent: false, mocked: true };
   }
 
   try {
@@ -70,8 +69,17 @@ export async function sendEmail(opts: SendEmailOptions): Promise<{ sent: boolean
       html: opts.html,
       text: opts.text,
     });
-    logger.info({ to: opts.to, subject: opts.subject, messageId: result?.data?.id }, 'Email sent');
-    return { sent: true, mocked: false };
+    if (result?.error) {
+      logger.error({ err: result.error, to: opts.to, subject: opts.subject }, 'Email provider rejected message');
+      return { sent: false, mocked: false };
+    }
+    const messageId = result?.data?.id;
+    if (!messageId) {
+      logger.error({ to: opts.to, subject: opts.subject }, 'Email provider returned no message id');
+      return { sent: false, mocked: false };
+    }
+    logger.info({ to: opts.to, subject: opts.subject, messageId }, 'Email sent');
+    return { sent: true, mocked: false, messageId };
   } catch (err) {
     logger.error({ err, to: opts.to, subject: opts.subject }, 'Failed to send email');
     return { sent: false, mocked: false };
