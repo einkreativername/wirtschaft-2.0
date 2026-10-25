@@ -127,17 +127,18 @@ Die generierte URL sieht aus wie `https://wirtschaft-2-0-api.up.railway.app`
 
 ## VITE_API_BASE updaten (Webapp → Server verbinden)
 
-Sobald die Railway-URL feststeht:
+Sobald die Railway-URL feststeht und per HTTPS erreichbar ist:
 
 ```bash
-cd /Users/sk/Projects/wirtschaft-2.0/apps/webapp
-vercel env rm VITE_API_BASE production
-echo "https://<deine-railway-url>" | vercel env add VITE_API_BASE production
-vercel deploy --prod --yes
+cd /Users/sk/Projects/wirtschaft-2.0
+scripts/redeploy-webapp.sh "$STAGING_API_URL"
 ```
 
-Oder via Dashboard: Vercel-Projekt → Settings → Environment Variables →
-`VITE_API_BASE` → Edit → neue URL → Save → Deployments → "Redeploy".
+Das Script zieht die Production-Variablen vor dem lokalen Build und bricht ab,
+wenn `VITE_API_BASE` fehlt, nicht HTTPS verwendet oder auf localhost zeigt.
+Damit wird nicht irrtümlich eine lokale Shell-Datei statt der tatsächlichen
+Vercel-Konfiguration deployed. Erst ein erfolgreicher HTTPS-Login belegt die
+funktionierende Verbindung; das Deployment allein ist kein Pilotnachweis.
 
 ## Test-User nach Seeding
 
@@ -156,7 +157,7 @@ Oder via Dashboard: Vercel-Projekt → Settings → Environment Variables →
 | Vercel-Projekt | https://vercel.com/knaux/wirtschaft-2-0 |
 | Vercel-Logs | `cd apps/webapp && vercel logs wirtschaft-2-0.vercel.app` |
 | Railway-Logs | `railway logs --service wirtschaft-2-0` |
-| Re-Deploy Webapp | `cd apps/webapp && vercel build --prod && vercel deploy --prebuilt --prod --yes` |
+| Re-Deploy Webapp | `scripts/redeploy-webapp.sh "$STAGING_API_URL"` (prüft und zieht Production-ENV vor dem Build) |
 | Re-Deploy Server | `railway up` oder via Dashboard |
 | ENV updaten (Webapp) | `cd apps/webapp && vercel env add NAME value production` |
 | ENV updaten (Server) | `railway variables --set "KEY=value"` |
