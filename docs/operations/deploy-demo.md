@@ -78,7 +78,12 @@ ENV-Variablen auf Vercel (Production):
    | `RESEND_API_KEY` | optional; ohne Key werden Mails nur geloggt |
    | `SEED_DEMO_DATA` | `1` oder `true` (legt Test-User + Konstanz-Daten an) |
    | `DEMO_MODE` | `1` oder `true` schaltet `POST /auth/demo-login` frei. Vor Real-Launch aus. |
-   | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | leer lassen (nur Warnung im Log) |
+   | `COOKIE_SECURE` | optional. Default `true` in production. Für HTTP (nicht Railway) `false`. |
+   | `COOKIE_SAMESITE` | optional, Default `lax`. `none` nur zusammen mit `COOKIE_SECURE=true`, sonst `lax`. |
+   | `AUTH_RATE_LIMIT_MAX` | optional, Default `10` Requests pro IP auf `/auth/*`. |
+   | `AUTH_RATE_LIMIT_WINDOW_MS` | optional, Default `900000` (15 Minuten). |
+   | `AUTH_RATE_LIMIT_DISABLED` | optional. `1` schaltet das Auth-Limit ab. In production leer lassen. |
+   | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | leer lassen (Checkout im UI ohne Zahlungsbutton, Server antwortet 503 `PAYMENTS_UNAVAILABLE`) |
    | `PLAUSIBLE_API_KEY` / `PLAUSIBLE_SITE_ID` | leer lassen |
 
    `ENCRYPTION_KEY` und `SMTP_*` liest der Server derzeit nicht. Nicht setzen.
@@ -156,9 +161,9 @@ Oder via Dashboard: Vercel-Projekt → Settings → Environment Variables →
 
 ## Bekannte Limitierungen (Demo-Stand)
 
-- **Stripe**: Webhook-Secret fehlt → Checkout-Endpoint 500 (kein Crash, aber kein Payment-Flow)
+- **Stripe**: Keys leer → Checkout zeigt keine Zahlung. `POST /orders/checkout` antwortet 503 `PAYMENTS_UNAVAILABLE` statt 500.
 - **SMTP**: leer → Registrierungs-/Reset-Emails werden nur geloggt
-- **VAPID-Push**: Private Key fehlt ggf. → Push-Notifications fallen aus
+- **VAPID-Push**: Public Key leer (`VITE_VAPID_PUBLIC_KEY`) → kein Push-Button, keine Fehlermeldung. Private Key leer → Versand serverseitig aus.
 - **MapTiler-Key**: leer → nutzt OpenFreeMap-Fallback (kostenlos, evtl. langsamer)
 - **Plausible**: leer → Analytics aus
 - **TLS/Cert**: Railway handled automatisch via `*.up.railway.app`

@@ -6,13 +6,13 @@
 
 ## Was es macht
 
-Mit aktivem Demo-Mode sieht der Login-Screen einen großen "Demo-Mode starten"-Button unter dem normalen Login-Formular. Ein Klick → POST /api/auth/demo-login → JWT-Token → automatischer Login als `demo@wirtschaft.local` (Multi-Role: CONSUMER + PRODUCER + MUNICIPAL + ADMIN, onboarded=true).
+Mit aktivem Demo-Mode sieht der Login-Screen einen großen "Demo-Mode starten"-Button unter dem normalen Login-Formular. Ein Klick → POST /auth/demo-login → JWT-Token → automatischer Login als `demo@wirtschaft.local` (Multi-Role: CONSUMER + PRODUCER + MUNICIPAL + ADMIN, onboarded=true).
 
 Während der Demo-Session zeigt ein gelber Top-Banner "Demo-Mode aktiv" (dismissable per sessionStorage).
 
 ## ⚠️ Sicherheit
 
-Der Endpoint `/api/auth/demo-login` ist **standardmäßig DEAKTIVIERT** und gibt 404 zurück. Nur wenn `DEMO_MODE=1` (Server) UND `VITE_DEMO_MODE=true` (Client) gesetzt sind, ist er aktiv.
+Der Endpoint `/auth/demo-login` ist **standardmäßig DEAKTIVIERT** und gibt 404 zurück. Nur wenn `DEMO_MODE=1` (Server) UND `VITE_DEMO_MODE=true` (Client) gesetzt sind, ist er aktiv.
 
 **Vor Real-Launch MUSS `DEMO_MODE=0` gesetzt werden!** Sonst kann jeder ohne Passwort als Demo-User einloggen.
 
@@ -84,7 +84,7 @@ Wenn Railway-Deploy mit `SEED_DEMO_DATA=1` (siehe `apps/server/.env.example`), w
 1. **Vercel:** `VITE_DEMO_MODE=false` setzen + Redeploy triggern
 2. **Railway:** `DEMO_MODE=0` setzen + Redeploy triggern
 3. **Smoke-Test:** /signin zeigt kein "Demo-Mode starten"-Button mehr
-4. **Security-Audit:** `curl https://<api>/api/auth/demo-login` → 404 NOT_FOUND
+4. **Security-Audit:** `curl -X POST https://<api>/auth/demo-login` → 404 NOT_FOUND
 5. **Doku:** Diese Runbook-Datei verschieben nach `docs/operations/archive/`
 
 ## Notfall: Demo-User löschen
