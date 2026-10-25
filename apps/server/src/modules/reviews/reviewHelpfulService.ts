@@ -96,7 +96,7 @@ export async function getHelpfulBulk(
   const countRows = Array.isArray(counts) ? counts : (counts.rows ?? []);
   const result = new Map<number, { count: number; voted: boolean }>();
   for (const id of reviewIds) {
-    const found = countRows.find((r: { review_id: number; c: number }) => r.review_id === id);
+    const found = countRows.find((r: { review_id: number | string; c: number }) => Number(r.review_id) === id);
     result.set(id, { count: found ? Number(found.c) : 0, voted: false });
   }
   if (userId) {
@@ -107,7 +107,7 @@ export async function getHelpfulBulk(
     `);
     const voteRows = Array.isArray(votes) ? votes : (votes.rows ?? []);
     for (const r of voteRows) {
-      const existing = result.get(r.review_id);
+      const existing = result.get(Number(r.review_id));
       if (existing) existing.voted = true;
     }
   }

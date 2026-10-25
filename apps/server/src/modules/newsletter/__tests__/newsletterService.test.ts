@@ -70,21 +70,7 @@ describe('newsletterService (Welle 11 #11-5)', () => {
   });
 
   it('unsubscribe() marks UNSUBSCRIBED', async () => {
-    // Erst verify, dann unsubscribe
-    const r = await newsletterService.subscribe({ email: testEmail, locale: 'de' });
-    await newsletterService.verify(r.verifyToken!);
-
-    // Nochmal subscribe → VERIFIED, also already_subscribed
-    // Aber wir können das Token vom letzten Subscribe nutzen
-    // Actually: subscribe() für VERIFIED returns already_subscribed ohne Token
-    // → wir nehmen einfach einen frischen subscribe, der den Token ändert,
-    //   aber das ist hier doof. Simplere: direkt unsubscribe via altes Token... aber das wurde durch verify nicht geändert.
-    // Actually der verify() ändert den Token NICHT. Nur status.
-    // Daher: r.verifyToken ist immer noch gültig
-    // ABER: row.status ist jetzt VERIFIED. unsubscribe() funktioniert für ALLE Status.
-
-    // Issue: token von r — aber r.verifyToken ist undefined wenn already_subscribed
-    // Workaround: frischer DB-Lookup
+    // Die Adresse ist durch den vorherigen Test VERIFIED; verify() lässt das Token unverändert.
     const [{ verifyToken: storedToken }] = await db
       .select({ verifyToken: newsletterSubscribers.verifyToken })
       .from(newsletterSubscribers)

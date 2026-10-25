@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import IORedis from 'ioredis';
 
 if (!process.env.REDIS_URL) {
-  process.env.REDIS_URL = 'redis://192.168.1.154:6379';
+  process.env.REDIS_URL = 'redis://localhost:6379';
 }
 
 const { createCache } = await import('../../lib/cache.js');

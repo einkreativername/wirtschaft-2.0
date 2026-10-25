@@ -3,7 +3,7 @@ import type { Job } from 'bullmq';
 
 // REDIS_URL wird via test-setup.ts gesetzt
 if (!process.env.REDIS_URL) {
-  process.env.REDIS_URL = 'redis://192.168.1.154:6379';
+  process.env.REDIS_URL = 'redis://localhost:6379';
 }
 
 const { getQueue, registerWorker, shutdownWorkers, defaultJobOpts } = await import('../../lib/queues.js');
