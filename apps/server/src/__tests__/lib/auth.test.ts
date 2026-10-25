@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import jwt from 'jsonwebtoken';
 import {
   signAccessToken,
   verifyAccessToken,
@@ -9,9 +10,65 @@ import {
 } from '../../lib/auth.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 
+const ORIGINAL_JWT_SECRET = process.env.JWT_SECRET;
+const ORIGINAL_JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
+const ORIGINAL_JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
+
 beforeAll(() => {
   process.env.JWT_SECRET = process.env.JWT_SECRET ?? 'a'.repeat(64);
   process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET ?? 'b'.repeat(64);
+});
+
+afterEach(() => {
+  if (ORIGINAL_JWT_SECRET === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = ORIGINAL_JWT_SECRET;
+  if (ORIGINAL_JWT_ACCESS_SECRET === undefined) delete process.env.JWT_ACCESS_SECRET;
+  else process.env.JWT_ACCESS_SECRET = ORIGINAL_JWT_ACCESS_SECRET;
+  if (ORIGINAL_JWT_REFRESH_SECRET === undefined) delete process.env.JWT_REFRESH_SECRET;
+  else process.env.JWT_REFRESH_SECRET = ORIGINAL_JWT_REFRESH_SECRET;
+});
+
+describe('auth.jwt secret resolution', () => {
+  it('prefers JWT_SECRET over JWT_ACCESS_SECRET', () => {
+    process.env.JWT_SECRET = 'a'.repeat(64);
+    process.env.JWT_ACCESS_SECRET = 'c'.repeat(64);
+    const token = signAccessToken({ sub: '9', role: 'CONSUMER', email: 'a@b.c' });
+    expect(jwt.verify(token, 'a'.repeat(64))).toMatchObject({ sub: '9' });
+    expect(() => jwt.verify(token, 'c'.repeat(64))).toThrow();
+  });
+
+  it('falls back to JWT_ACCESS_SECRET when JWT_SECRET is unset', () => {
+    delete process.env.JWT_SECRET;
+    process.env.JWT_ACCESS_SECRET = 'c'.repeat(64);
+    const token = signAccessToken({ sub: '9', role: 'CONSUMER', email: 'a@b.c' });
+    const decoded = verifyAccessToken(token);
+    expect(decoded.sub).toBe('9');
+    expect(jwt.verify(token, 'c'.repeat(64))).toMatchObject({ sub: '9' });
+  });
+
+  it('treats an empty JWT_SECRET as unset and uses JWT_ACCESS_SECRET', () => {
+    process.env.JWT_SECRET = '';
+    process.env.JWT_ACCESS_SECRET = 'd'.repeat(64);
+    const token = signAccessToken({ sub: '4', role: 'ADMIN', email: 'a@b.c' });
+    expect(jwt.verify(token, 'd'.repeat(64))).toMatchObject({ sub: '4' });
+  });
+
+  it('signs service tokens with JWT_ACCESS_SECRET when refresh and JWT_SECRET are unset', () => {
+    delete process.env.JWT_SECRET;
+    delete process.env.JWT_REFRESH_SECRET;
+    process.env.JWT_ACCESS_SECRET = 'e'.repeat(64);
+    const token = signServiceToken(['health-probe']);
+    expect(verifyServiceToken(token, 'health-probe').scope).toContain('health-probe');
+    expect(jwt.verify(token, 'e'.repeat(64))).toMatchObject({ scope: ['health-probe'] });
+  });
+
+  it('rejects a too-short JWT_ACCESS_SECRET fallback', () => {
+    delete process.env.JWT_SECRET;
+    process.env.JWT_ACCESS_SECRET = 'short';
+    expect(() => signAccessToken({ sub: '1', role: 'CONSUMER', email: 'a@b.c' })).toThrow(
+      /at least 32 chars/,
+    );
+  });
 });
 
 describe('auth.signAccessToken', () => {

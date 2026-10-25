@@ -1,11 +1,51 @@
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import { AnimatePresence } from 'motion/react';
+import { NotFound } from './pages/errors/NotFound.js';
+import { ServerError } from './pages/errors/ServerError.js';
 import { SignInPage } from './pages/auth/SignIn.js';
 import { SignUpPage } from './pages/auth/SignUp.js';
 import { AuthGuard } from './lib/AuthGuard.js';
 import { OnboardingWizard } from './pages/onboarding/OnboardingWizard.js';
 import { DiscoverPage } from './pages/discover/DiscoverPage.js';
 import { GroupDetail } from './pages/groups/GroupDetail.js';
+
+// W13-5: Code-Splitting — schwere Routes erst bei Bedarf laden.
+// Recharts (~58 KB gz) nur für ADMIN/MUNICIPAL geladen.
+// dnd-kit (~30 KB gz) nur für Producer-Kanban geladen.
+const ProducerOrdersKanbanPage = lazy(() =>
+  import('./pages/orders/producer/ProducerOrdersKanbanPage.js').then((m) => ({
+    default: m.ProducerOrdersKanbanPage,
+  })),
+);
+const AnalyticsPage = lazy(() =>
+  import('./pages/admin/Analytics.js').then((m) => ({ default: m.AnalyticsPage })),
+);
+const MunicipalDashboard = lazy(() =>
+  import('./pages/municipal/MunicipalDashboard.js').then((m) => ({ default: m.MunicipalDashboard })),
+);
+
+/** Suspense-Wrapper für lazy Routes mit Loading-Skeleton-Fallback. */
+function withSuspense(LazyComponent: React.LazyExoticComponent<React.ComponentType<unknown>>) {
+  return function SuspenseWrapper(props: object) {
+    return (
+      <Suspense
+        fallback={
+          <div className="container py-8 text-center text-muted-foreground" data-testid="route-loading">
+            <span className="material-symbols-outlined text-4xl animate-pulse">hourglass_empty</span>
+            <p className="mt-2 text-sm">Lädt…</p>
+          </div>
+        }
+      >
+        <LazyComponent {...props} />
+      </Suspense>
+    );
+  };
+}
+
+const LazyKanban = withSuspense(ProducerOrdersKanbanPage);
+const LazyAnalytics = withSuspense(AnalyticsPage);
+const LazyMunicipal = withSuspense(MunicipalDashboard);
 import { ProductDetail } from './pages/products/ProductDetail.js';
 import { ProfilePage } from './pages/me/ProfilePage.js';
 import { LandingPage } from './pages/LandingPage.js';
@@ -14,7 +54,6 @@ import { CartPage } from './pages/cart/CartPage.js';
 import { CheckoutPage } from './pages/checkout/CheckoutPage.js';
 import { OrdersListPage } from './pages/orders/OrdersListPage.js';
 import { OrderDetailPage } from './pages/orders/OrderDetailPage.js';
-import { ProducerOrdersKanbanPage } from './pages/orders/producer/ProducerOrdersKanbanPage.js';
 import { GroupDashboard } from './pages/groups/producer/GroupDashboard.js';
 import { GroupProducts } from './pages/groups/producer/GroupProducts.js';
 import { GroupMembers } from './pages/groups/producer/GroupMembers.js';
@@ -42,8 +81,6 @@ import { BlogPage, BlogPostPage } from './pages/public/Blog.js';
 import { BetaSignupsPage } from './pages/admin/BetaSignups.js';
 import { PlatformSettingsPage } from './pages/admin/PlatformSettings.js';
 import { MediaLibraryPage } from './pages/admin/MediaLibrary.js';
-import { AnalyticsPage } from './pages/admin/Analytics.js';
-import { MunicipalDashboard } from './pages/municipal/MunicipalDashboard.js';
 import { PublicRegionsPage } from './pages/dorflife/PublicRegionsPage.js';
 import { RoleGuard } from './lib/RoleGuard.js';
 
@@ -171,7 +208,7 @@ function AnimatedRoutes() {
             path="/groups/:groupId/orders"
             element={
               <AuthGuard>
-                <ProducerOrdersKanbanPage />
+                <LazyKanban />
               </AuthGuard>
             }
           />
@@ -251,7 +288,7 @@ function AnimatedRoutes() {
             path="/admin/analytics"
             element={
               <AdminGuard>
-                <AnalyticsPage />
+                <LazyAnalytics />
               </AdminGuard>
             }
           />
@@ -307,7 +344,7 @@ function AnimatedRoutes() {
             path="/municipal"
             element={
               <RoleGuard roles={['MUNICIPAL', 'ADMIN']}>
-                <MunicipalDashboard />
+                <LazyMunicipal />
               </RoleGuard>
             }
           />
@@ -324,7 +361,10 @@ function AnimatedRoutes() {
           <Route path="/dorflife/regions" element={<PublicRegionsPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogPostRoute />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* W13-1: Dedizierte 500-Page für manuelle Tests */}
+          <Route path="/500" element={<ServerError />} />
+          {/* W13-1: 404-Catch-all statt Redirect zur Startseite */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </PageTransition>
     </AnimatePresence>

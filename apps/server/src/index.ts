@@ -1,3 +1,4 @@
+import './load-env.js';
 import { createApp } from './app.js';
 import { logger } from './lib/logger.js';
 import { shutdownWorkers } from './lib/queues.js';
@@ -5,12 +6,13 @@ import { loadWorkers } from './workers/index.js';
 import { initWebSocket } from './lib/websocket.js';
 
 const port = Number(process.env.PORT ?? 3001);
+const host = process.env.HOST ?? '0.0.0.0';
 const app = createApp();
 
-const server = app.listen(port, () => {
+const server = app.listen(port, host, () => {
   logger.info(
-    { port, service: 'wirtschaft-server', env: process.env.NODE_ENV ?? 'development' },
-    `wirtschaft-server listening on :${port}`,
+    { port, host, service: 'wirtschaft-server', env: process.env.NODE_ENV ?? 'development' },
+    `wirtschaft-server listening on ${host}:${port}`,
   );
   logger.info(`Health:     http://localhost:${port}/health`);
   logger.info(`Readiness:  http://localhost:${port}/health/ready`);

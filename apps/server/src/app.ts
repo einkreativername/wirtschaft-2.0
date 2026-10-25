@@ -5,7 +5,7 @@ import cookieParser from 'cookie-parser';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { createRateLimiter } from './middleware/rate-limit.js';
-import { allowedOrigins, getCorsOrigins } from './middleware/cors.js';
+import { getCorsOrigins, resolveCorsOrigin } from './middleware/cors.js';
 import authRouter from './routes/auth.js';
 import userRouter from './routes/user.js';
 import groupRouter from './routes/group.js';
@@ -33,7 +33,7 @@ export const APP_NAME = 'wirtschaft-server';
 export const APP_VERSION = '0.1.0';
 
 // Production-mode warning: explicit CORS_ALLOWED_ORIGINS required
-if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) {
+if (process.env.NODE_ENV === 'production' && getCorsOrigins().length === 0) {
   logger.warn(
     '⚠️  CORS_ALLOWED_ORIGINS is empty in production. All cross-origin requests will be blocked. Set CORS_ALLOWED_ORIGINS=https://your-frontend.com',
   );
@@ -73,13 +73,12 @@ export function createApp(): Express {
   // Production-safe CORS-Whitelist (env-basiert)
   // In test env we use the simple `cors({ credentials: true })` because some cors options
   // can deadlock supertest. Production uses the whitelist from CORS_ALLOWED_ORIGINS.
-  const corsOrigins = getCorsOrigins();
   if (process.env.NODE_ENV === 'test') {
     app.use(cors({ credentials: true, origin: true }));
   } else {
     app.use(
       cors({
-        origin: corsOrigins.length > 0 ? corsOrigins : true,
+        origin: resolveCorsOrigin(),
         credentials: true,
       }),
     );

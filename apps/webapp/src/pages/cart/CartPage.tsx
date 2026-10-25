@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useCart, useUpdateCartItem, useRemoveCartItem, useClearCart, type CartItem } from '@/lib/cart';
+import { CartEmpty } from '@/components/cart/CartEmpty';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,16 +31,7 @@ export function CartPage() {
   const totalCents = subtotalCents + platformFeeCents;
 
   if (items.length === 0) {
-    return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <span className="material-symbols-outlined text-6xl mb-4 text-muted-foreground block">shopping_cart</span>
-        <h1 className="text-2xl font-bold mb-2">Dein Warenkorb ist leer</h1>
-        <p className="text-muted-foreground mb-6">
-          Entdecke regionale Produkte in deiner Nähe.
-        </p>
-        <Button onClick={() => navigate('/discover')}>Jetzt entdecken</Button>
-      </div>
-    );
+    return <CartEmpty />;
   }
 
   return (

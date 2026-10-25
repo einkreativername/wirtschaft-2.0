@@ -21,6 +21,21 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * W13-1: NetworkError — typisierter Fehler für Network-Failures
+ * (Server nicht erreichbar, CORS, DNS-Failure, offline).
+ * Wird vom ApiClient geworfen, wenn der zugrundeliegende `fetch` einen TypeError wirft.
+ * Erkennbar am `name === 'NetworkError'` und/oder `instanceof NetworkError`.
+ */
+export class NetworkError extends Error {
+  public originalError: unknown;
+  constructor(message: string, originalError?: unknown) {
+    super(message);
+    this.name = 'NetworkError';
+    this.originalError = originalError;
+  }
+}
+
 export interface ApiClientOptions {
   getAccessToken: () => string | null;
   setAccessToken: (token: string | null) => void;
@@ -75,15 +90,25 @@ export class ApiClient {
   }
 
   private async fetch(path: string, init: RequestInit): Promise<Response> {
-    const response = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
-        ...((init.headers as Record<string, string> | undefined) ?? {}),
-      },
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}${path}`, {
+        ...init,
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+          ...((init.headers as Record<string, string> | undefined) ?? {}),
+        },
+      });
+    } catch (err) {
+      // W13-1: Network-Failure als typisierten NetworkError werfen, nicht generic Error.
+      // Browser-`fetch` wirft TypeError("Failed to fetch" / "Load failed") bei Netzwerkfehlern.
+      if (err instanceof TypeError) {
+        throw new NetworkError(`Network request failed: ${path}`, err);
+      }
+      throw err;
+    }
     return response;
   }
 

@@ -1,9 +1,11 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Button } from './ui/button.js';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card.js';
+import { ErrorState } from './ui/ErrorState';
+import { captureException } from '@/lib/sentry';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  /** Optional eigene Fallback-UI (z.B. inline statt page) */
+  fallback?: (err: Error, reset: () => void) => ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -13,7 +15,7 @@ interface ErrorBoundaryState {
 
 /**
  * ErrorBoundary — fängt unerwartete Crashes im React-Tree ab.
- * Zeigt eine Reset-Page mit "Erneut versuchen"-Button.
+ * W13-1: nutzt jetzt ErrorState-Component + Sentry-Reporting.
  */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false, error: null };
@@ -25,6 +27,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, info: ErrorInfo) {
     // eslint-disable-next-line no-console
     console.error('ErrorBoundary caught:', error, info);
+    captureException(error, { source: 'ErrorBoundary', componentStack: info.componentStack });
   }
 
   reset = () => {
@@ -32,26 +35,26 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   render() {
-    if (this.state.hasError) {
+    if (this.state.hasError && this.state.error) {
+      if (this.props.fallback) {
+        return this.props.fallback(this.state.error, this.reset);
+      }
       return (
-        <div className="container flex items-center justify-center min-h-[calc(100vh-4rem)]">
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle>Etwas ist schiefgelaufen</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-muted-foreground">
-                Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut.
-              </p>
-              {this.state.error && (
-                <pre className="text-xs bg-muted p-2 rounded overflow-auto max-h-32">
-                  {this.state.error.message}
-                </pre>
-              )}
-              <Button onClick={this.reset}>Erneut versuchen</Button>
-            </CardContent>
-          </Card>
-        </div>
+        <ErrorState
+          icon="error_outline"
+          title="Etwas ist schiefgelaufen"
+          description="Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
+          action={{ onClick: this.reset, label: 'Erneut versuchen' }}
+          secondaryAction={{ to: '/', label: 'Zur Startseite' }}
+          testId="error-boundary"
+        >
+          <pre
+            data-testid="error-boundary-detail"
+            className="text-xs bg-muted p-2 rounded overflow-auto max-h-32 text-left"
+          >
+            {this.state.error.message}
+          </pre>
+        </ErrorState>
       );
     }
     return this.props.children;

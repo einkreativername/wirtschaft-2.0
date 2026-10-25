@@ -17,6 +17,7 @@ import {
   useMarkThreadRead,
   type MessageThread,
 } from '@/lib/messages';
+import { MessagesEmpty } from '@/components/messages/MessagesEmpty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -70,11 +71,7 @@ export function MessagesPage() {
               ))}
             </div>
           ) : threads.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground" data-testid="threads-empty">
-              <span className="material-symbols-outlined text-4xl block mb-2">forum</span>
-              <p className="text-sm">Noch keine Konversationen.</p>
-              <p className="text-xs mt-1">Kontaktiere einen Producer von einer Produkt-Seite.</p>
-            </div>
+            <MessagesEmpty />
           ) : (
             <ul data-testid="threads-list">
               {threads.map((t) => (

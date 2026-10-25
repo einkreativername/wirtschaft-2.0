@@ -137,24 +137,26 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: (id) => {
-          if (id.includes('node_modules')) {
-            if (id.includes('maplibre-gl')) return 'vendor-maplibre';
-            if (id.includes('recharts')) return 'vendor-recharts';
-            if (id.includes('@sentry')) return 'vendor-sentry';
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
-              return 'vendor-react';
-            }
-            if (id.includes('@tanstack')) return 'vendor-tanstack';
-            if (id.includes('motion')) return 'vendor-motion';
-            if (id.includes('@radix-ui') || id.includes('sonner') || id.includes('next-themes') || id.includes('clsx') || id.includes('tailwind-merge') || id.includes('class-variance')) {
-              return 'vendor-shadcn';
-            }
-            if (id.includes('i18next') || id.includes('react-i18next')) {
-              return 'vendor-i18n';
-            }
-            return 'vendor-misc';
+          if (!id.includes('node_modules')) return undefined;
+          // W13-5: Reihenfolge wichtig — spezifischere Patterns zuerst,
+          // damit z.B. 'react-i18next' nicht in 'vendor-react' landet
+          // und einen Cycle mit react-dom erzeugt.
+          if (id.includes('maplibre-gl')) return 'vendor-maplibre';
+          if (id.includes('recharts')) return 'vendor-recharts';
+          if (id.includes('@sentry')) return 'vendor-sentry';
+          if (id.includes('@dnd-kit')) return 'vendor-dndkit';
+          if (id.includes('@tanstack')) return 'vendor-tanstack';
+          if (id.includes('motion')) return 'vendor-motion';
+          if (id.includes('i18next') || id.includes('react-i18next')) return 'vendor-i18n';
+          if (id.includes('react-helmet-async') || id.includes('helmet-async')) return 'vendor-helmet';
+          if (id.includes('@radix-ui') || id.includes('sonner') || id.includes('next-themes') || id.includes('clsx') || id.includes('tailwind-merge') || id.includes('class-variance')) {
+            return 'vendor-shadcn';
           }
-          return undefined;
+          // React-Kern/-DOM/-Router als letztes (fängt alles übrige react-* ab)
+          if (id.includes('react-dom') || id.includes('react-router') || id.includes('/react/')) {
+            return 'vendor-react';
+          }
+          return 'vendor-misc';
         },
       },
     },

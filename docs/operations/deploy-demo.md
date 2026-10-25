@@ -1,0 +1,167 @@
+# WIRtschaft 2.0 — Colleague-Demo Deploy
+
+Stand: 2026-08-19. Ziel: in 15 Min lauffähige Demo auf Vercel + Railway.
+
+## Status-Übersicht
+
+| Komponente | URL / Pfad | Status |
+|---|---|---|
+| Webapp (Frontend) | https://wirtschaft-2-0.vercel.app | ✅ live (Marketing/Landing) |
+| Webapp-Projekt | Vercel `wirtschaft-2-0` (knaux-Account) | ✅ erstellt + verlinkt |
+| ENV auf Vercel | 5 Variablen gesetzt (siehe unten) | ✅ |
+| Server (Backend) | Railway (noch nicht deployed) | ⏳ manuell |
+| API-Base für Webapp | `https://wirtschaft-2-0-api.up.railway.app` (Platzhalter) | ⏳ nach Railway-Deploy updaten |
+
+## Was schon steht (Webapp)
+
+Die Webapp ist live unter **https://wirtschaft-2-0.vercel.app**. Marketing,
+Landing, Beta-Banner, statische Pages funktionieren sofort. **Alles was einen
+Login braucht (Discover, Karte, Produkte, Orders, Messages) zeigt noch
+Netzwerkfehler / 401**, bis der Server steht.
+
+ENV-Variablen auf Vercel (Production):
+- `VITE_API_BASE=https://wirtschaft-2-0-api.up.railway.app` *(Platzhalter)*
+- `VITE_VAPID_PUBLIC_KEY=<key aus .env.development>`
+- `VITE_MAPTILER_STYLE=streets-v2`
+- `VITE_SHOW_BETA_BANNER=true`
+- `VITE_RELEASE=demo-2026-08-19`
+
+## Railway-Deploy (Server) — 10 Min
+
+### Voraussetzungen
+- Railway-Account mit aktivem Projekt (oder neues erstellen)
+- Railway CLI installiert: `brew install railway` (oder `npm i -g @railway/cli`)
+- Eingeloggt: `railway login`
+
+### Schritt-für-Schritt
+
+1. **Railway-Projekt erstellen** (im Dashboard oder CLI):
+   ```bash
+   cd /Users/sk/Projects/wirtschaft-2.0
+   railway init --name wirtschaft-2-0
+   ```
+
+2. **Postgres hinzufügen** (im Dashboard: "+ New" → "Database" → "PostgreSQL"):
+   ```bash
+   railway add --plugin postgresql
+   ```
+   → setzt automatisch `DATABASE_URL` für den Service.
+
+3. **Redis hinzufügen** (für BullMQ-Jobs):
+   ```bash
+   railway add --plugin redis
+   ```
+   → setzt automatisch `REDIS_URL`.
+
+4. **Server-Service konfigurieren**:
+   - **Root Directory: leer lassen** (Repository-Root, nicht `apps/server`).
+     Der Docker-Build-Kontext muss Lockfile, `packages/shared` und
+     `apps/server` sehen. `railway.toml` liegt deshalb im Repo-Root und setzt
+     `dockerfilePath = "apps/server/Dockerfile"`.
+   - Im Dashboard: "Settings" → "Build" → **Builder: Dockerfile**,
+     **Dockerfile Path: `apps/server/Dockerfile`**.
+
+5. **ENV-Variablen setzen** (im Service-Dashboard → "Variables"):
+
+   | Variable | Wert |
+   |---|---|
+   | `NODE_ENV` | `production` |
+   | `LOG_LEVEL` | `info` |
+   | `CORS_ALLOWED_ORIGINS` | `https://wirtschaft-2-0.vercel.app,https://wirtschaft-2-0-knaux.vercel.app` |
+   | `JWT_SECRET` | `openssl rand -hex 64` (min. 32 Zeichen; `JWT_ACCESS_SECRET` gilt nur als Alias, wenn `JWT_SECRET` fehlt) |
+   | `JWT_REFRESH_SECRET` | `openssl rand -hex 64` (optional, sonst fällt der Service-Token auf `JWT_SECRET` zurück) |
+   | `VAPID_PUBLIC_KEY` | via `npx web-push generate-vapid-keys` (optional, Push fällt sonst aus) |
+   | `VAPID_PRIVATE_KEY` | via `npx web-push generate-vapid-keys` |
+   | `VAPID_SUBJECT` | `mailto:hello@wirtschaft.local` |
+   | `EMAIL_FROM` | Absender, den `lib/email.ts` liest (Default `noreply@wirtschaft.local`) |
+   | `BASE_URL` | Link-Basis in Mails, gelesen von `getBaseUrl()` (Default `http://localhost:5173`) |
+   | `RESEND_API_KEY` | optional; ohne Key werden Mails nur geloggt |
+   | `SEED_DEMO_DATA` | `1` oder `true` (legt Test-User + Konstanz-Daten an) |
+   | `DEMO_MODE` | `1` oder `true` schaltet `POST /auth/demo-login` frei. Vor Real-Launch aus. |
+   | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | leer lassen (nur Warnung im Log) |
+   | `PLAUSIBLE_API_KEY` / `PLAUSIBLE_SITE_ID` | leer lassen |
+
+   `ENCRYPTION_KEY` und `SMTP_*` liest der Server derzeit nicht. Nicht setzen.
+   `DATABASE_URL` und `REDIS_URL` werden automatisch von den Plugins gesetzt.
+   Die Migrationen legen das Schema `wirtschaft2` an und brauchen die Extension `pg_trgm`.
+   Geprüft gegen Postgres 18.6 (Railway liefert voraussichtlich 18, nicht 16).
+
+6. **Deploy triggern**:
+   ```bash
+   railway up
+   ```
+   Oder via Dashboard "Deploy" → "Trigger Deploy". Beim ersten Build läuft
+   das Dockerfile durch (ca. 3-5 Min), dann startet der Server.
+
+7. **Logs checken**:
+   ```bash
+   railway logs --service wirtschaft-2-0
+   ```
+   Erwartete Ausgabe:
+   ```
+   ▶️  WIRtschaft server starting...
+   ▶️  Running DB migrations...
+   ✅ 12 migration(s) applied
+   ▶️  Seeding demo data...
+   ✅ Starting node server...
+   wirtschaft-server listening on :3001
+   ```
+
+8. **Healthcheck verifizieren**:
+   ```bash
+   curl https://<railway-url>/health
+   # → {"status":"ok",...}
+   ```
+
+### Railway-URL notieren
+
+Die generierte URL sieht aus wie `https://wirtschaft-2-0-api.up.railway.app`
+(oder ähnlich). Steht im Service-Dashboard unter "Settings" → "Domains".
+
+## VITE_API_BASE updaten (Webapp → Server verbinden)
+
+Sobald die Railway-URL feststeht:
+
+```bash
+cd /Users/sk/Projects/wirtschaft-2.0/apps/webapp
+vercel env rm VITE_API_BASE production
+echo "https://<deine-railway-url>" | vercel env add VITE_API_BASE production
+vercel deploy --prod --yes
+```
+
+Oder via Dashboard: Vercel-Projekt → Settings → Environment Variables →
+`VITE_API_BASE` → Edit → neue URL → Save → Deployments → "Redeploy".
+
+## Test-User nach Seeding
+
+`SEED_DEMO_DATA=1` oder `SEED_DEMO_DATA=true` legt automatisch an (Passwort überall `Test1234!`):
+- `audit-consumer@wirtschaft.local` (Verbraucher)
+- `audit-producer@wirtschaft.local` (Erzeuger)
+- `audit-admin@wirtschaft.local` (Admin)
+- `audit-muni@wirtschaft.local` (Kommune)
+- + Konstanz-Sample-Daten (Groups, Produkte, Reviews)
+
+## Quick-Reference
+
+| Was | Wo |
+|---|---|
+| Webapp live | https://wirtschaft-2-0.vercel.app |
+| Vercel-Projekt | https://vercel.com/knaux/wirtschaft-2-0 |
+| Vercel-Logs | `cd apps/webapp && vercel logs wirtschaft-2-0.vercel.app` |
+| Railway-Logs | `railway logs --service wirtschaft-2-0` |
+| Re-Deploy Webapp | `cd apps/webapp && vercel build --prod && vercel deploy --prebuilt --prod --yes` |
+| Re-Deploy Server | `railway up` oder via Dashboard |
+| ENV updaten (Webapp) | `cd apps/webapp && vercel env add NAME value production` |
+| ENV updaten (Server) | `railway variables --set "KEY=value"` |
+
+## Bekannte Limitierungen (Demo-Stand)
+
+- **Stripe**: Webhook-Secret fehlt → Checkout-Endpoint 500 (kein Crash, aber kein Payment-Flow)
+- **SMTP**: leer → Registrierungs-/Reset-Emails werden nur geloggt
+- **VAPID-Push**: Private Key fehlt ggf. → Push-Notifications fallen aus
+- **MapTiler-Key**: leer → nutzt OpenFreeMap-Fallback (kostenlos, evtl. langsamer)
+- **Plausible**: leer → Analytics aus
+- **TLS/Cert**: Railway handled automatisch via `*.up.railway.app`
+
+Für den Colleague-Showcase reicht: Login + Discover + Karte + Produkt-Detail.
+Stripe/Push/Email sind nice-to-have, nicht Show-Stopper.

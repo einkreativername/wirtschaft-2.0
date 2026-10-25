@@ -130,16 +130,6 @@ describe('ApiClient', () => {
   });
 
   it('coalesces parallel 401s into a single refresh (Welle 12 #W12-1)', async () => {
-    let refreshCount = 0;
-    const mockFetch = vi.fn(async (url: string) => {
-      if (url.includes('/auth/refresh')) {
-        refreshCount++;
-        await new Promise((r) => setTimeout(r, 10));
-        return { ok: true, status: 200, json: async () => ({ accessToken: 'new-token' }) };
-      }
-      return { ok: false, status: 401, json: async () => ({ message: 'Expired' }) };
-    });
-
     // Welle 12 #W12-1: onUnauthorized zählt einfach — coalescing ist im performRefresh,
     // nicht im onUnauthorized. Daher testen wir hier nur, dass performRefresh den
     // refreshHandler nur 1× aufruft, auch wenn 5 parallele 401s reinkommen.
@@ -153,10 +143,6 @@ describe('ApiClient', () => {
         await new Promise((r) => setTimeout(r, 5));
       }),
     });
-
-    // Wir monkey-patchen die interne fetch-Methode via global.fetch, dann brauchen
-    // wir mockFetch NICHT für den refresh — der onUnauthorized mock zählt selbst.
-    void mockFetch; // keep linter happy (mockFetch not used, only for clarity)
 
     // 5 parallele Requests — alle returnen 401
     global.fetch = vi.fn(async () => ({

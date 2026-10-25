@@ -1,5 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { corsOptions, getCorsOrigins } from '../../middleware/cors.js';
+import { afterEach, describe, it, expect } from 'vitest';
+import { corsOptions, getCorsOrigins, resolveCorsOrigin } from '../../middleware/cors.js';
+
+const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+const ORIGINAL_CORS = process.env.CORS_ALLOWED_ORIGINS;
+
+afterEach(() => {
+  if (ORIGINAL_NODE_ENV === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = ORIGINAL_NODE_ENV;
+  if (ORIGINAL_CORS === undefined) delete process.env.CORS_ALLOWED_ORIGINS;
+  else process.env.CORS_ALLOWED_ORIGINS = ORIGINAL_CORS;
+});
 
 describe('CORS-Whitelist (config)', () => {
   it('exports a CorsOptions with origin array', () => {
@@ -28,5 +38,21 @@ describe('CORS-Whitelist (config)', () => {
     process.env['CORS_ALLOWED_ORIGINS'] = 'https://app.example.com';
     const origins = getCorsOrigins();
     expect(origins).toEqual(['https://app.example.com']);
+  });
+
+  it('returns no origins in production when CORS_ALLOWED_ORIGINS is unset', () => {
+    delete process.env.CORS_ALLOWED_ORIGINS;
+    process.env.NODE_ENV = 'production';
+    expect(getCorsOrigins()).toEqual([]);
+    expect(resolveCorsOrigin()).toBe(false);
+  });
+
+  it('uses the trimmed CORS_ALLOWED_ORIGINS list in production', () => {
+    process.env.NODE_ENV = 'production';
+    process.env.CORS_ALLOWED_ORIGINS = 'https://wirtschaft-2-0.vercel.app, https://www.example.com';
+    expect(resolveCorsOrigin()).toEqual([
+      'https://wirtschaft-2-0.vercel.app',
+      'https://www.example.com',
+    ]);
   });
 });

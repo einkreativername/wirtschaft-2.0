@@ -1,6 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth-context';
 
+export interface MyGroup {
+  id: number;
+  name: string;
+  type: string;
+  subcategory: string | null;
+  isVerified: boolean;
+  roleInGroup: 'OWNER' | 'STAFF' | 'MEMBER' | 'VIEWER';
+}
+
 export interface GroupMember {
   userId: number;
   roleInGroup: 'OWNER' | 'STAFF' | 'MEMBER' | 'VIEWER';
@@ -25,6 +34,20 @@ export function useGroup(id: number | string) {
     queryKey: ['group', id],
     queryFn: () => api.request<{ id: number; name: string; type: string; subcategory: string | null; isVerified: boolean }>(`/groups/${id}`),
     enabled: !!id,
+  });
+}
+
+/**
+ * W12-14: Producer-Group-Dropdown Header — eigene Group-Memberships.
+ * GET /groups/me → { groups: MyGroup[] }
+ */
+export function useMyGroups() {
+  const { api, isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ['my-groups'],
+    queryFn: () => api.request<{ groups: MyGroup[] }>('/groups/me'),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
   });
 }
 

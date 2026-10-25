@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useOrders, type OrderSummary } from '@/lib/orders';
 import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
+import { OrdersEmpty } from '@/components/orders/OrdersEmpty';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 
@@ -48,15 +48,7 @@ export function OrdersListPage() {
           ))}
         </div>
       ) : data?.orders.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            <span className="material-symbols-outlined text-6xl mx-auto mb-2 opacity-30 block">shopping_cart</span>
-            <p>Keine Bestellungen in dieser Kategorie.</p>
-            <Button asChild variant="link" className="mt-2">
-              <Link to="/discover">Jetzt entdecken</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <OrdersEmpty />
       ) : (
         <div className="space-y-3" data-testid="orders-list">
           {data?.orders.map((o: OrderSummary) => (

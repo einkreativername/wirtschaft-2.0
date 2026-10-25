@@ -34,12 +34,11 @@ function setSearchPath(client: PoolClient) {
   });
 }
 
+// Zwei Pool-Objekte, auch wenn beide dieselbe URL nutzen. Ohne Hook auf dem
+// Read-Pool sucht dbRead in public, sobald die Rolle keinen search_path hat
+// (frisches Railway-Postgres, ohne docker-entrypoint-initdb.d).
 writePool.on('connect', setSearchPath);
-// Für Read-Pool nur Hook setzen, wenn's eine separate Connection ist,
-// sonst doppeltes SET search_path auf derselben Connection.
-if (DATABASE_READ_URL) {
-  readPool.on('connect', setSearchPath);
-}
+readPool.on('connect', setSearchPath);
 
 export const db = drizzle(writePool, { schema });
 // Welle 9 #9.2: Read-Connection für SELECT-Queries.

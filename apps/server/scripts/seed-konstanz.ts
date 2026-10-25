@@ -8,7 +8,7 @@
  * Setup:  cd apps/server && npx tsx scripts/seed-konstanz.ts
  * Reset:  cd apps/server && npx tsx scripts/seed-konstanz.ts --reset
  */
-import { db } from '../src/db/client.js';
+import { db, readPool, writePool } from '../src/db/client.js';
 import { users, groups, userGroups, products } from '../src/db/schema.js';
 import { hash } from 'bcryptjs';
 import { sql } from 'drizzle-orm';
@@ -295,7 +295,14 @@ async function main() {
   console.log(`  Gruppen: ${createdGroups.length}`);
 }
 
-main().catch((err) => {
-  console.error('Seed failed:', err);
-  process.exit(1);
-});
+main()
+  .then(async () => {
+    await writePool.end();
+    await readPool.end();
+  })
+  .catch(async (err) => {
+    console.error('Seed failed:', err);
+    await writePool.end().catch(() => undefined);
+    await readPool.end().catch(() => undefined);
+    process.exit(1);
+  });

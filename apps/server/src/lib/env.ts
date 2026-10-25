@@ -7,6 +7,19 @@
 
 const NODE_ENV = process.env.NODE_ENV ?? 'development';
 
+function firstNonEmpty(primary: string | undefined, fallback: string | undefined): string {
+  if (primary && primary.length > 0) return primary;
+  if (fallback && fallback.length > 0) return fallback;
+  return '';
+}
+
+/** `1` und `true` (Gross/Klein) schalten ein. Alles andere ist aus. */
+export function isEnabledFlag(value: string | undefined): boolean {
+  if (!value) return false;
+  const normalized = value.trim().toLowerCase();
+  return normalized === '1' || normalized === 'true';
+}
+
 export const env = {
   // Runtime
   NODE_ENV,
@@ -21,10 +34,10 @@ export const env = {
   // Redis
   REDIS_URL: process.env.REDIS_URL ?? '',
 
-  // Auth
+  // Auth — JWT_SECRET ist kanonisch, JWT_ACCESS_SECRET ein Alias (Railway-Doku).
+  JWT_SECRET: firstNonEmpty(process.env.JWT_SECRET, process.env.JWT_ACCESS_SECRET),
   JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET ?? '',
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET ?? '',
-  ENCRYPTION_KEY: process.env.ENCRYPTION_KEY ?? '',
 
   // Push (Welle 4 Plan 05)
   VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY ?? '',
@@ -45,6 +58,13 @@ export const env = {
   // Plausible Analytics (Welle 11 #11-6)
   PLAUSIBLE_API_KEY: process.env.PLAUSIBLE_API_KEY ?? '',
   PLAUSIBLE_SITE_ID: process.env.PLAUSIBLE_SITE_ID ?? '',
+
+  // W13-4 Demo-Mode (1-Click-Login als Demo-User)
+  // Aktiviert POST /api/auth/demo-login. Default: off.
+  // Akzeptiert "1" und "true". Getter, damit Tests die Env nach dem Import setzen können.
+  get DEMO_MODE(): boolean {
+    return isEnabledFlag(process.env.DEMO_MODE);
+  },
 };
 
 // Production-Warnings (silent in test/dev)

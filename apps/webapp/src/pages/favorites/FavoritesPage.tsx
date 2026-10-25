@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFavorites } from '@/lib/favorites';
+import { FavoritesEmpty } from '@/components/favorites/FavoritesEmpty';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -46,17 +47,7 @@ export function FavoritesPage() {
           ))}
         </div>
       ) : total === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center" data-testid="favorites-empty">
-            <span className="material-symbols-outlined text-6xl text-muted-foreground mx-auto mb-3 block">favorite</span>
-            <p className="text-muted-foreground">
-              Du hast noch keine Favoriten gespeichert.
-            </p>
-            <Link to="/discover" className="text-primary hover:underline mt-2 inline-block">
-              Jetzt entdecken
-            </Link>
-          </CardContent>
-        </Card>
+        <FavoritesEmpty />
       ) : (
         <div className="space-y-3" data-testid="favorites-list">
           {groups.map((g) => (
