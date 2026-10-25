@@ -1,6 +1,6 @@
 import { useState, useMemo, lazy, Suspense, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../lib/auth-context.js';
 import { useUserLocation } from '../../lib/useUserLocation.js';
@@ -125,6 +125,7 @@ export function DiscoverPage() {
       >
         <span className="text-sm font-medium">Filter:</span>
         <select
+          aria-label="Kategorie filtern"
           value={subcategory}
           onChange={(e) => setParam('subcategory', e.target.value)}
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
@@ -138,6 +139,7 @@ export function DiscoverPage() {
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">Radius:</span>
           <Input
+            aria-label="Radius in Kilometern"
             type="number"
             min={10}
             max={200}
@@ -321,17 +323,19 @@ function DiscoverList({
           <h4 className="text-sm font-medium text-muted-foreground mt-6">Produkte</h4>
           {products.map((p) => (
             <motion.div key={p.id} whileHover={{ y: -2 }} layout>
-              <Card className="cursor-pointer hover:shadow-md" onClick={() => onNavigate(`/products/${p.id}`)}>
-                <CardContent className="pt-4">
-                  <div className="flex items-baseline justify-between">
-                    <h4 className="font-medium truncate">{p.name}</h4>
-                    <span className="text-primary font-semibold">{(p.priceCents / 100).toFixed(2)} €</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    <Badge variant="secondary">{p.category}</Badge> · {p.unit} · {p.distanceKm.toFixed(1)} km
-                  </p>
-                </CardContent>
-              </Card>
+              <Link to={`/products/${p.id}`} className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Card className="cursor-pointer hover:shadow-md">
+                  <CardContent className="pt-4">
+                    <div className="flex items-baseline justify-between">
+                      <h4 className="font-medium truncate">{p.name}</h4>
+                      <span className="text-primary font-semibold">{(p.priceCents / 100).toFixed(2)} €</span>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      <Badge variant="secondary">{p.category}</Badge> · {p.unit} · {p.distanceKm.toFixed(1)} km
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
             </motion.div>
           ))}
         </>
