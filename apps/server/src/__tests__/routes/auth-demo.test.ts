@@ -45,7 +45,7 @@ describe('POST /auth/demo-login (W13-4)', () => {
     }
   });
 
-  it('returns 404 when DEMO_MODE is set to anything other than "1"', async () => {
+  it('returns 404 when DEMO_MODE is set to anything other than "1" or "true"', async () => {
     process.env.DEMO_MODE = '0';
     // Same caveat as above — env is cached
     const res = await request(app).post('/auth/demo-login');

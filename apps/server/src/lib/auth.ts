@@ -18,9 +18,27 @@ const REFRESH_TOKEN_TTL_DAYS = 30;
 
 let cachedSecret: string | null = null;
 
+/** Leere Strings zählen als nicht gesetzt, damit ein Alias greifen kann. */
+function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
+  for (const value of values) {
+    if (value !== undefined && value.length > 0) return value;
+  }
+  return undefined;
+}
+
+/**
+ * Access-Token-Secret. Kanonisch ist JWT_SECRET.
+ * JWT_ACCESS_SECRET bleibt als Alias gültig (ältere Doku und Railway-Setups).
+ */
+function resolveAccessSecret(): string | undefined {
+  return firstNonEmpty(process.env.JWT_SECRET, process.env.JWT_ACCESS_SECRET);
+}
+
 function getSecret(): string {
-  if (cachedSecret) return cachedSecret;
-  const secret = process.env.JWT_SECRET;
+  const secret = resolveAccessSecret();
+  // Cache nur wiederverwenden, wenn der aufgelöste Wert noch derselbe ist.
+  // Sonst bleibt ein früher gelesener JWT_SECRET hängen, obwohl die Env sich geändert hat.
+  if (cachedSecret && secret === cachedSecret) return cachedSecret;
   if (!secret) {
     throw new Error('JWT_SECRET env var is required');
   }
@@ -35,7 +53,11 @@ function getSecret(): string {
 }
 
 function getServiceSecret(): string {
-  const secret = process.env.JWT_REFRESH_SECRET ?? process.env.JWT_SECRET;
+  const secret = firstNonEmpty(
+    process.env.JWT_REFRESH_SECRET,
+    process.env.JWT_SECRET,
+    process.env.JWT_ACCESS_SECRET,
+  );
   if (!secret) {
     throw new Error('JWT_REFRESH_SECRET or JWT_SECRET required');
   }

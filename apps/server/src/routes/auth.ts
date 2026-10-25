@@ -375,7 +375,7 @@ router.get('/me', requireAuth(), async (req: Request, res: Response, next: NextF
 
 // ─── POST /auth/demo-login ────────────────────────────────────────────
 // W13-4: 1-Click-Login als Demo-User (kein Passwort).
-// Nur aktiv wenn DEMO_MODE=1 (Server-ENV) — sonst 404.
+// Nur aktiv wenn DEMO_MODE=1 oder DEMO_MODE=true (Server-ENV) — sonst 404.
 // Rate-Limit wird durch das übergeordnete /auth-Limit (10/15min) abgedeckt.
 
 router.post('/demo-login', async (req: Request, res: Response, next: NextFunction) => {

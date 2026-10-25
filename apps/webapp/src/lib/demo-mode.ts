@@ -5,8 +5,8 @@
  * - VITE_DEMO_MODE=true → Feature aktiv
  * - VITE_DEMO_MODE=false/undefined → Feature inaktiv
  *
- * Auf der Server-Seite muss DEMO_MODE=1 gesetzt sein, sonst gibt der
- * /api/auth/demo-login Endpoint 404 zurück.
+ * Auf der Server-Seite muss DEMO_MODE=1 oder DEMO_MODE=true gesetzt sein,
+ * sonst gibt der /api/auth/demo-login Endpoint 404 zurück.
  *
  * See: docs/superpowers/plans/welle-13/welle-13-04-onboarding-demo.md
  */
